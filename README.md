@@ -1,422 +1,471 @@
 # PeakPerplexity
 
-**Wie überrascht ist ein KI-Modell von einem Massenspektrum?**
+**English** · [Deutsch](README.de.md)
 
-PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein Modell ist, das Millionen echter Spektren gesehen hat. Ziel ist es, Spektralbibliotheken automatisch auf verrauschte, kaputte oder falsch zugeordnete Einträge zu prüfen.
+**How surprised is an AI model by a mass spectrum?**
 
-> **Status:** Konzept / Ideenphase, noch kein Code. Dieses Dokument hält die Idee, ihren technischen Hintergrund und den geplanten Weg fest.
+PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a model that has seen millions of real spectra. The goal is to check spectral libraries automatically for noisy, broken or mis-assigned entries.
 
-### Wie dieses Dokument aufgebaut ist
+> **Status:** proof of concept. Stage 1 runs as a GitHub Action on public MassBank data; results are added to this README after every run ([section 7](#7-results)).
 
-Der Text beginnt ganz einfach und wird Schritt für Schritt technischer. Man kann jederzeit aufhören zu lesen und hat trotzdem verstanden, worum es geht.
+![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run1/figures/example_noise.png)
 
-| Teil | Für wen | Inhalt |
+*Each line is a peak, colored by how surprised the model is by it (light = expected, dark = surprising). Bottom: the same spectrum with random noise peaks added (▼). The model was never told which peaks were added, yet it finds most of them surprising.*
+
+### How this document is organized
+
+The text starts very simple and gets more technical step by step. You can stop reading at any point and still know what this is about.
+
+| Part | For whom | Content |
 |---|---|---|
-| [1. Die Idee in einfachen Worten](#1-die-idee-in-einfachen-worten) | alle | Worum es geht, ganz ohne Fachbegriffe |
-| [2. Die Grundlagen beider Welten](#2-die-grundlagen-beider-welten) | Einsteiger aus Chemie *oder* Informatik | Massenspektrometrie und Sprachmodelle in je fünf Minuten |
-| [3. Vorhersage ist Kompression](#3-vorhersage-ist-kompression) | Interessierte | Wahrscheinlichkeit, Bits, arithmetische Kodierung |
-| [4. Zwei Arten, ein Modell zu trainieren](#4-zwei-arten-ein-modell-zu-trainieren) | Interessierte | Maskiert, autoregressiv und beides zusammen |
-| [5. Das Ausgangsmodell: DreaMS](#5-das-ausgangsmodell-dreams) | Fachleute | Daten, Architektur, Trainingsziele |
-| [6. Der Ansatz von PeakPerplexity](#6-der-ansatz-von-peakperplexity) | Fachleute | Die drei Stufen mit Formeln |
-| [7. Offene Fragen, Risiken, Validierung](#7-offene-fragen-risiken-und-validierung) | Fachleute | Was schiefgehen kann und wie wir es prüfen |
-| [8. Umsetzung und nächste Schritte](#8-umsetzung-und-nächste-schritte) | Entwickler | Python, ONNX, .NET |
-| [Glossar](#glossar) · [Quellen](#quellen) | alle | Begriffe und Literatur |
+| [1. The idea in plain words](#1-the-idea-in-plain-words) | everyone | What this is about, no jargon |
+| [2. Background from both worlds](#2-background-from-both-worlds) | newcomers from chemistry *or* computer science | Mass spectrometry and language models, five minutes each |
+| [3. Prediction is compression](#3-prediction-is-compression) | curious readers | Probability, bits, arithmetic coding |
+| [4. Two ways to train a model](#4-two-ways-to-train-a-model) | curious readers | Masked, autoregressive, and both together |
+| [5. The starting model: DreaMS](#5-the-starting-model-dreams) | specialists | Data, architecture, training objectives |
+| [6. The PeakPerplexity approach](#6-the-peakperplexity-approach) | specialists | The three stages, with formulas |
+| [7. Results](#7-results) | everyone | What was detected and what was not, with example spectra |
+| [8. Open questions, risks and validation](#8-open-questions-risks-and-validation) | specialists | What can go wrong and how we test it |
+| [9. Implementation and roadmap](#9-implementation-and-roadmap) | developers | Python, GitHub Actions, ONNX, .NET |
+| [Glossary](#glossary) · [Sources](#sources) | everyone | Terms and literature |
 
 ---
 
-## 1. Die Idee in einfachen Worten
+## 1. The idea in plain words
 
-Stell dir vor, du hast dein Leben lang deutsche Texte gelesen. Dann liest du den Satz:
+Imagine you have read German or English texts all your life. Then you read the sentence:
 
-> *„Der Hund bellt laut im Kühlschrank.“*
+> *"The dog barks loudly inside the fridge."*
 
-Grammatisch ist alles richtig, trotzdem stutzt du. Das letzte Wort hast du nicht erwartet, es **überrascht** dich. Genau diese Überraschung kann man messen.
+The grammar is fine, yet you pause. You did not expect the last words: they **surprise** you. This surprise can be measured.
 
-Ein Computermodell, das sehr viele Texte gelesen hat, kann für jedes Wort sagen, wie wahrscheinlich es an dieser Stelle ist. Unwahrscheinliche Wörter sind überraschend, und ein Text voller Überraschungen ist verdächtig: vielleicht ein Tippfehler, vielleicht Unsinn.
+A computer model that has read a lot of text can say, for every word, how likely it is at this position. Unlikely words are surprising, and a text full of surprises is suspicious: maybe a typo, maybe nonsense.
 
-**PeakPerplexity überträgt diese Idee auf Messdaten aus der Chemie.** Ein Massenspektrum ist eine Art „Fingerabdruck“ eines Moleküls. Ein Modell, das Millionen solcher Fingerabdrücke gesehen hat, weiß, wie echte Spektren aussehen. Zeigt man ihm ein Spektrum mit Störsignalen oder ein Spektrum, das zu einem falschen Molekül gespeichert wurde, ist es überrascht.
+**PeakPerplexity applies this idea to measurement data from chemistry.** A mass spectrum is a kind of "fingerprint" of a molecule. A model that has seen millions of such fingerprints knows what real spectra look like. Show it a spectrum with interference signals, or one stored under the wrong molecule, and it is surprised.
 
-**Wozu?** Chemiker identifizieren unbekannte Stoffe, indem sie ihr gemessenes Spektrum mit großen Nachschlagewerken vergleichen, den *Spektralbibliotheken*. Stehen dort fehlerhafte Einträge, führen sie zu falschen Ergebnissen. PeakPerplexity soll solche Einträge automatisch aufspüren.
+**Why?** Chemists identify unknown substances by comparing their measured spectrum with large reference collections, the *spectral libraries*. Faulty entries in these libraries lead to wrong results. PeakPerplexity is meant to find such entries automatically.
 
-**Woher kommt die Idee?** Aus der Datenkompression. Die besten modernen Packprogramme arbeiten genau so: Sie lassen ein Modell vorhersagen, was als Nächstes kommt, und speichern nur die Überraschung. Je weniger überraschend etwas ist, desto kleiner wird die Datei. Wie gut sich etwas packen lässt, ist also ein Maß dafür, wie *normal* es ist.
+**Where does the idea come from?** From data compression. The best modern compressors work exactly like this: a model predicts what comes next, and only the surprise is stored. The less surprising something is, the smaller the file. How well something compresses is therefore a measure of how *normal* it is.
 
 ---
 
-## 2. Die Grundlagen beider Welten
+## 2. Background from both worlds
 
-Dieses Projekt sitzt zwischen zwei Fachgebieten. Hier je eine kurze Einführung für alle, die aus der jeweils anderen Richtung kommen.
+This project sits between two fields. Here is a short introduction for readers coming from either side.
 
-### 2.1 Massenspektrometrie in fünf Minuten (für Nicht-Chemiker)
+### 2.1 Mass spectrometry in five minutes (for non-chemists)
 
-1. **Wiegen von Molekülen.** Ein Massenspektrometer macht Moleküle elektrisch geladen (*Ionen*) und misst ihre Masse, genauer das Verhältnis von Masse zu Ladung, kurz **m/z**.
-2. **Zerbrechen und nochmal wiegen.** Bei der *Tandem-Massenspektrometrie (MS/MS)* wird ein bestimmtes Ion ausgewählt (das **Präkursor-Ion**), durch Stöße mit Gas in Bruchstücke zerlegt, und dann werden die Bruchstücke gewogen.
-3. **Das Spektrum.** Das Ergebnis ist eine Liste von **Peaks**: Jeder Peak ist ein Paar aus *m/z* (wie schwer ist das Bruchstück?) und *Intensität* (wie häufig kam es vor?). Weil ein Molekül nach den Regeln der Chemie bricht, ist dieses Muster typisch für seine Struktur, ein chemischer Fingerabdruck.
-4. **Spektralbibliotheken.** Sammlungen von Referenzspektren mit bekannter Struktur, etwa *GNPS* oder *MassBank*. Eine Messung wird identifiziert, indem man das ähnlichste Referenzspektrum sucht.
-5. **Was schiefgehen kann:**
-   - **Rauschen:** Störpeaks, die nicht vom Molekül stammen.
-   - **Chimäre Spektren:** Zwei verschiedene Moleküle wurden gleichzeitig ausgewählt und zerlegt, ihre Bruchstücke sind vermischt.
-   - **Falsche Annotation:** Das Spektrum ist sauber, aber unter der falschen Struktur gespeichert.
-   - **Falsche Metadaten:** z. B. eine falsche Präkursormasse oder kaputte Exporte.
+1. **Weighing molecules.** A mass spectrometer charges molecules electrically (turning them into *ions*) and measures their mass, more precisely the ratio of mass to charge, **m/z**.
+2. **Break and weigh again.** In *tandem mass spectrometry (MS/MS)* one specific ion is selected (the **precursor ion**), broken into fragments by collisions with gas, and the fragments are weighed.
+3. **The spectrum.** The result is a list of **peaks**: each peak is a pair of *m/z* (how heavy is the fragment?) and *intensity* (how often did it occur?). Because a molecule breaks according to the rules of chemistry, this pattern is characteristic of its structure: a chemical fingerprint.
+4. **Spectral libraries.** Collections of reference spectra with known structures, e.g. *GNPS* or *MassBank*. A measurement is identified by searching for the most similar reference spectrum.
+5. **What can go wrong:**
+   - **Noise:** interference peaks that do not come from the molecule.
+   - **Chimeric spectra:** two different molecules were selected and fragmented together, so their fragments are mixed.
+   - **Wrong annotation:** the spectrum is clean but stored under the wrong structure.
+   - **Wrong metadata:** e.g. a wrong precursor mass, or broken exports.
 
-### 2.2 Sprachmodelle in fünf Minuten (für Nicht-Informatiker)
+### 2.2 Language models in five minutes (for non-computer scientists)
 
-1. **Was ein Sprachmodell tut.** Es lernt für Textbausteine, sogenannte **Tokens** (Wörter oder Wortteile), wie wahrscheinlich sie in einem bestimmten Zusammenhang sind.
-2. **Lernen ohne Lehrer.** Niemand muss die Daten vorher beschriften: Die Aufgabe steckt im Text selbst. Man versteckt einen Teil und lässt das Modell raten. Das heißt **selbstüberwachtes Lernen** und funktioniert deshalb mit riesigen Datenmengen.
-3. **Zwei Arten zu raten:**
-   - **Lückentext** (*maskiertes* Modell, bekanntestes Beispiel: BERT): Einzelne Tokens werden verdeckt, das Modell ergänzt sie mithilfe des Textes links *und* rechts davon.
-   - **Weiterschreiben** (*autoregressives* Modell, bekanntestes Beispiel: GPT): Das Modell sagt immer das nächste Token voraus und sieht nur, was davor stand.
-4. **Der Transformer.** Die heute übliche Bauart solcher Modelle. Ihr Kern, die *Attention*, lässt jedes Element einer Eingabe auf alle anderen schauen und gewichten, welche gerade wichtig sind.
-5. **Die Brücke zur Chemie.** Ein Spektrum ist auch nur eine Folge von Bausteinen, nämlich von Peaks. Man kann also dieselben Verfahren nutzen und ein Modell auf Hunderten Millionen *unbeschrifteter* Spektren trainieren.
+1. **What a language model does.** It learns how likely text building blocks, so-called **tokens** (words or parts of words), are in a given context.
+2. **Learning without a teacher.** Nobody has to label the data beforehand: the task is hidden in the text itself. Part of it is hidden and the model has to guess it. This is called **self-supervised learning**, and it therefore works with huge amounts of data.
+3. **Two ways of guessing:**
+   - **Fill in the blank** (*masked* model, best-known example: BERT): individual tokens are hidden, the model fills them in using the text to the left *and* right.
+   - **Continue writing** (*autoregressive* model, best-known example: GPT): the model always predicts the next token and only sees what came before.
+4. **The transformer.** Today's standard architecture for such models. Its core, *attention*, lets every element of an input look at all others and weigh which ones matter right now.
+5. **The bridge to chemistry.** A spectrum is also just a sequence of building blocks, namely peaks. The same methods can therefore be used to train a model on hundreds of millions of *unlabeled* spectra.
 
-### 2.3 Wahrscheinlichkeit, Überraschung, Bits
+### 2.3 Probability, surprise, bits
 
-Die Überraschung über ein Ereignis mit Wahrscheinlichkeit $p$ misst man in **Bits**:
+The surprise about an event with probability $p$ is measured in **bits**:
 
-$$\text{Surprisal}(x) = -\log_2 p(x)$$
+$$\text{surprisal}(x) = -\log_2 p(x)$$
 
-| Ereignis | Wahrscheinlichkeit | Überraschung |
+| Event | Probability | Surprise |
 |---|---|---|
-| Münzwurf zeigt Kopf | 1/2 | 1 Bit |
-| Würfel zeigt eine Sechs | 1/6 | ≈ 2,6 Bit |
-| Eine bestimmte von 1.024 Möglichkeiten | 1/1024 | 10 Bit |
+| A coin shows heads | 1/2 | 1 bit |
+| A die shows a six | 1/6 | ≈ 2.6 bits |
+| One specific out of 1,024 options | 1/1024 | 10 bits |
 
-Für eine ganze Folge (einen Satz oder ein Spektrum) addiert man die Überraschungen aller Bausteine. Diese Summe heißt **negative Log-Likelihood**. Teilt man durch die Zahl der Bausteine, erhält man **Bits pro Token**, hier **Bits pro Peak**.
+For a whole sequence (a sentence or a spectrum) the surprises of all building blocks are added up. This sum is the **negative log-likelihood**. Divided by the number of building blocks it gives **bits per token**, here **bits per peak**.
 
-Die **Perplexität** ist daraus abgeleitet:
+**Perplexity** is derived from it:
 
-$$\text{Perplexität} = 2^{\text{Bits pro Peak}}$$
+$$\text{perplexity} = 2^{\text{bits per peak}}$$
 
-Anschaulich: *Zwischen wie vielen gleich wahrscheinlichen Möglichkeiten musste das Modell im Schnitt raten?* Eine Perplexität von 8 heißt: Das Modell war so unsicher, als hätte es zwischen 8 Möglichkeiten würfeln müssen. Daher der Name des Projekts.
-
----
-
-## 3. Vorhersage ist Kompression
-
-### 3.1 Der Grundgedanke
-
-Claude Shannon hat gezeigt: Ein Ereignis mit Wahrscheinlichkeit $p$ lässt sich im besten Fall mit $-\log_2 p$ Bits speichern. Häufiges kurz, Seltenes lang (wie beim Morsealphabet, wo das häufige „E“ nur ein Punkt ist). Wer also gut *vorhersagt*, kann gut *komprimieren*, und umgekehrt.
-
-### 3.2 Arithmetische Kodierung
-
-Das Verfahren, das diesen Grenzwert praktisch erreicht, heißt **arithmetische Kodierung**:
-
-1. Man startet mit dem Zahlenintervall $[0, 1)$.
-2. Für jedes Token teilt man das aktuelle Intervall in Stücke, deren Breite den vorhergesagten Wahrscheinlichkeiten entspricht, und wählt das Stück des tatsächlichen Tokens.
-3. Am Ende bleibt ein winziges Intervall übrig. Seine Breite ist das Produkt aller Wahrscheinlichkeiten. Um eine Zahl darin eindeutig zu beschreiben, braucht man etwa $-\log_2(\text{Breite})$ Bits, also genau die Summe der Überraschungen (plus höchstens zwei Bits).
-
-Koppelt man einen arithmetischen Kodierer an ein gutes Vorhersagemodell, entsteht ein Kompressor. Die Bedingung: Beim Entpacken muss **exakt dasselbe Modell** exakt dieselben Wahrscheinlichkeiten berechnen, sonst bricht alles zusammen.
-
-### 3.3 Sprachmodelle als Packprogramme
-
-- Beim **Hutter Prize** geht es darum, 1 GB Wikipedia-Text (*enwik9*) so klein wie möglich zu bekommen. Die Spitzenreiter sind inzwischen Kompressoren mit neuronalen Vorhersagemodellen.
-- Das DeepMind-Paper ***Language Modeling Is Compression*** zeigt, dass große Sprachmodelle in Verbindung mit arithmetischer Kodierung sogar Bilder und Audio besser packen als spezialisierte Formate.
-
-### 3.4 Was das für uns heißt
-
-Für PeakPerplexity brauchen wir **den Kodierer gar nicht**. Uns interessiert nur die Zahl, die er minimiert: *Wie viele Bits bräuchte man, um dieses Spektrum mit diesem Modell zu speichern?* Viele Bits heißt unerwartet, und unerwartet heißt verdächtig.
+Intuitively: *among how many equally likely options did the model have to guess, on average?* A perplexity of 8 means the model was as unsure as if it had to roll a die with 8 sides. Hence the name of the project.
 
 ---
 
-## 4. Zwei Arten, ein Modell zu trainieren
+## 3. Prediction is compression
 
-Ein Spektrum $S$ bestehe aus $n$ Peaks $x_1, \dots, x_n$. Die beiden Trainingsarten aus 2.2 liefern unterschiedliche Arten von Wahrscheinlichkeiten.
+### 3.1 The basic idea
 
-### 4.1 Maskiertes Modellieren (Lückentext, BERT-Stil)
+Claude Shannon showed that an event with probability $p$ can at best be stored in $-\log_2 p$ bits. Frequent things short, rare things long (like in Morse code, where the frequent "E" is a single dot). Whoever *predicts* well can *compress* well, and vice versa.
 
-- **Training:** Ein Teil der Tokens wird verdeckt (bei BERT 15 %, bei DreaMS 30 % der Peaks). Das Modell lernt, sie aus dem Rest zu rekonstruieren.
-- **Stärke:** Es sieht den Kontext in beide Richtungen und lernt dadurch sehr gute **Repräsentationen** (*Embeddings*), z. B. für die Suche nach ähnlichen Spektren.
-- **Schwäche:** Es liefert nur bedingte Wahrscheinlichkeiten der Form $p(x_i \mid \text{Rest})$, aber **keine echte Wahrscheinlichkeit für das ganze Spektrum**.
+### 3.2 Arithmetic coding
 
-**Ausweg: die Pseudo-Log-Likelihood (PLL).** Man verdeckt jeden Peak einmal einzeln und summiert, wie überrascht das Modell jeweils ist:
+The method that reaches this limit in practice is **arithmetic coding**:
+
+1. Start with the interval $[0, 1)$.
+2. For each token, split the current interval into pieces whose widths match the predicted probabilities, and keep the piece of the actual token.
+3. At the end a tiny interval remains. Its width is the product of all probabilities. Describing a number inside it takes about $-\log_2(\text{width})$ bits: exactly the sum of the surprises (plus at most two bits).
+
+Coupling an arithmetic coder with a good prediction model gives a compressor. The catch: decompression needs **exactly the same model** computing exactly the same probabilities, otherwise everything breaks.
+
+### 3.3 Language models as compressors
+
+- The **Hutter Prize** challenges contestants to compress 1 GB of Wikipedia text (*enwik9*) as much as possible. The leaders are now compressors with neural prediction models.
+- The DeepMind paper ***Language Modeling Is Compression*** shows that large language models combined with arithmetic coding even compress images and audio better than specialized formats.
+
+### 3.4 What this means for us
+
+PeakPerplexity **does not need the coder itself**. We only need the number it minimizes: *how many bits would it take to store this spectrum with this model?* Many bits means unexpected, and unexpected means suspicious.
+
+---
+
+## 4. Two ways to train a model
+
+Let a spectrum $S$ consist of $n$ peaks $x_1, \dots, x_n$. The two training styles from 2.2 give different kinds of probabilities.
+
+### 4.1 Masked modeling (fill in the blank, BERT style)
+
+- **Training:** part of the tokens is hidden (15 % for BERT, 30 % of the peaks for DreaMS). The model learns to reconstruct them from the rest.
+- **Strength:** it sees context in both directions and therefore learns very good **representations** (*embeddings*), e.g. for searching similar spectra.
+- **Weakness:** it only gives conditional probabilities of the form $p(x_i \mid \text{rest})$, but **no true probability for the whole spectrum**.
+
+**Workaround: the pseudo-log-likelihood (PLL).** Hide each peak once, on its own, and add up how surprised the model is each time:
 
 $$\mathrm{PLL}(S) = \sum_{i=1}^{n} \log p_\theta\left(x_i \mid S_{\setminus i}\right)$$
 
-- Das ist keine normierte Wahrscheinlichkeit, hat sich aber als Bewertungsmaß bewährt: in der Sprachverarbeitung (*Masked Language Model Scoring*, Salazar et al. 2020), bei Protein-Sprachmodellen zur Bewertung von Mutationen, und in der Teilchenphysik am LHC, wo schlecht rekonstruierbare Ereignisse als Anomalien gelten.
-- **Kosten:** ein Modelldurchlauf pro Peak statt einem pro Spektrum.
+- This is not a normalized probability, but it has proven itself as a score: in language processing (*Masked Language Model Scoring*, Salazar et al. 2020), in protein language models for scoring mutations, and in particle physics at the LHC, where events that reconstruct poorly count as anomalies.
+- **Cost:** one model pass per peak instead of one per spectrum.
 
-### 4.2 Autoregressives Modellieren (Weiterschreiben, GPT-Stil)
+### 4.2 Autoregressive modeling (continue writing, GPT style)
 
-- **Training:** Das Modell sagt jeweils das nächste Token aus allen vorherigen voraus.
-- **Stärke:** Nach der Kettenregel ergibt das Produkt dieser Vorhersagen die **exakte Wahrscheinlichkeit** der ganzen Folge:
+- **Training:** the model always predicts the next token from all previous ones.
+- **Strength:** by the chain rule, the product of these predictions is the **exact probability** of the whole sequence:
 
 $$\log p_\theta(S) = \sum_{i=1}^{n} \log p_\theta\left(x_i \mid x_1, \dots, x_{i-1}\right)$$
 
-  Das lässt sich in einem einzigen Durchlauf berechnen und direkt an einen arithmetischen Kodierer übergeben.
-- **Schwäche:** Es braucht eine **Reihenfolge**. Text hat eine natürliche, ein Spektrum nicht: Peaks sind eine ungeordnete Menge.
+  It can be computed in a single pass and handed directly to an arithmetic coder.
+- **Weakness:** it needs an **order**. Text has a natural one, a spectrum does not: peaks are an unordered set.
 
-### 4.3 Beides verbinden
+### 4.3 Combining both
 
-Bei Sprachmodellen gibt es erprobte Mischformen:
+Language models have proven hybrids:
 
-| Verfahren | Idee |
+| Method | Idea |
 |---|---|
-| **XLNet** | Autoregressiv, aber über *zufällige Reihenfolgen* der Tokens. Liefert echte Likelihoods und trotzdem Kontext von beiden Seiten. |
-| **GLM** | *Autoregressive blank infilling*: Lücken werden maskiert und dann Token für Token autoregressiv aufgefüllt. |
-| **UL2** | *Mixture of Denoisers*: mischt verschiedene Lückentext-Aufgaben und Weiterschreiben in einem Training. |
+| **XLNet** | Autoregressive, but over *random orders* of the tokens. Gives true likelihoods and still context from both sides. |
+| **GLM** | *Autoregressive blank infilling*: gaps are masked and then filled token by token, autoregressively. |
+| **UL2** | *Mixture of denoisers*: mixes several fill-in-the-blank tasks and continuation in one training run. |
 
-**Für Spektren besonders interessant ist XLNet:** Wenn ein Modell lernt, Peaks in *beliebiger* Reihenfolge vorherzusagen, ist das Problem der fehlenden natürlichen Reihenfolge elegant gelöst. Eine solche Kombination für Massenspektren haben wir in einer ersten Suche nicht gefunden.
+**XLNet is particularly interesting for spectra:** if a model learns to predict peaks in *any* order, the missing natural order is no longer a problem. We have not found such a combination for mass spectra in a first search.
 
 ---
 
-## 5. Das Ausgangsmodell: DreaMS
+## 5. The starting model: DreaMS
 
-**DreaMS** (*Deep Representations Empowering the Annotation of Mass Spectra*, Bushuiev et al., Pluskal-Labor, *Nature Biotechnology* 2025) ist ein Transformer, der selbstüberwacht auf MS/MS-Spektren vortrainiert wurde. Es ist der naheliegende Startpunkt, weil es bereits genau das maskierte Peak-Modell ist, das wir für die Pseudo-Log-Likelihood brauchen.
+**DreaMS** (*Deep Representations Empowering the Annotation of Mass Spectra*, Bushuiev et al., Pluskal lab, *Nature Biotechnology* 2025) is a transformer pre-trained self-supervised on MS/MS spectra. It is the natural starting point because it already is exactly the masked peak model we need for the pseudo-log-likelihood.
 
-### 5.1 Trainingsdaten: GeMS
+### 5.1 Training data: GeMS
 
-- Gewonnen aus dem GNPS-Teil des Datenrepositoriums **MassIVE**: 249.422 Dateien mit 814 Mio. MS/MS-Spektren, nach Entfernen leerer oder defekter Spektren 714 Mio.
-- Gefiltert in drei Qualitätsstufen: **GeMS-A** (42 Mio.), **GeMS-B** (100 Mio.), **GeMS-C** (201 Mio.).
-- Filter u. a.: nur **positiver Ionisierungsmodus**, nur **einfach geladene** Präkursoren, Präkursor- und maximales m/z **≤ 1.000 Da**, Spektren im **Centroid**-Format.
-- Doppelte und sehr ähnliche Spektren wurden per *Locality-Sensitive Hashing* ausgedünnt. Vortrainiert wurde auf **GeMS-A10**.
+- Mined from the GNPS part of the data repository **MassIVE**: 249,422 files with 814 million MS/MS spectra, 714 million after removing empty or corrupted ones.
+- Filtered into three quality tiers: **GeMS-A** (42 M), **GeMS-B** (100 M), **GeMS-C** (201 M).
+- Filters include: **positive ionization mode** only, **singly charged** precursors only, precursor and maximum m/z **≤ 1,000 Da**, spectra in **centroid** format.
+- Duplicates and very similar spectra were thinned out with *locality-sensitive hashing*. Pre-training used **GeMS-A10**.
 
-### 5.2 Architektur
+### 5.2 Architecture
 
-- **Transformer-Encoder** mit 7 Schichten, 8 Attention-Köpfen, 1.024-dimensionalem Hidden State, rund **116 Mio. Parameter**.
-- **Peaks als Menge:** keine Positionskodierung, die Reihenfolge der Peaks spielt keine Rolle.
-- **Kodierung eines Peaks:**
-  - m/z über **Fourier-Features** (Sinus und Kosinus bei festen Frequenzen): niedrige Frequenzen erfassen die ganzzahlige Masse, hohe den Nachkommaanteil.
-  - Intensität und rohes m/z über einen eigenen, flachen Zweig. Beide Teile werden aneinandergehängt.
-  - Die Attention bekommt zusätzlich die **Fourier-Differenzen aller Peak-Paare**. So kann das Modell **Neutralverluste** (Massendifferenzen zwischen Bruchstücken) direkt erkennen.
-- **Präkursor-Token:** Die Präkursormasse wird als zusätzlicher Peak (künstliche Intensität 1,1) vorangestellt, nie maskiert, und sammelt als „Hauptknoten“ die Information des ganzen Spektrums. Sein Ausgabevektor ist das **DreaMS-Embedding** (1.024 Dimensionen).
-- **Maximale Peakzahl:** 60 im Vortraining, 100 beim Feintuning. Bei mehr Peaks werden die intensivsten behalten.
+- **Transformer encoder** with 7 layers, 8 attention heads, 1,024-dimensional hidden state, about **116 M parameters**.
+- **Peaks as a set:** no positional encoding, the order of the peaks does not matter.
+- **Encoding of a peak:**
+  - m/z through **Fourier features** (sine and cosine at fixed frequencies): low frequencies capture the integer mass, high frequencies the decimal part.
+  - Intensity and raw m/z through a separate, shallow branch. Both parts are concatenated.
+  - Attention additionally receives the **Fourier differences of all peak pairs**, so the model can directly recognize **neutral losses** (mass differences between fragments).
+- **Precursor token:** the precursor mass is prepended as an extra peak (artificial intensity 1.1), never masked, and acts as a "master node" that collects information from the whole spectrum. Its output vector is the **DreaMS embedding** (1,024 dimensions).
+- **Maximum number of peaks:** 60 in pre-training, 100 for fine-tuning. With more peaks, the most intense ones are kept.
 
-### 5.3 Trainingsziele
+### 5.3 Training objectives
 
-1. **Maskierte Peak-Vorhersage** (Gewicht 0,8):
-   - 30 % der Peaks werden maskiert, **ausgewählt proportional zur Intensität**.
-   - Beim maskierten Peak wird nur das m/z verdeckt (ersetzt durch −1), **die Intensität bleibt sichtbar**.
-   - Das Modell sagt eine **Wahrscheinlichkeitsverteilung über 20.000 m/z-Fächer** (*Bins*) von 0 bis 1.000 Da voraus, jedes also 0,05 Da breit. Es ist eine Klassifikation mit Softmax, keine Regression.
-   - **Verlustfunktion:** laut Trainingsskript (`dreams/training/pre_train.sh`) **Focal Loss mit γ = 5**, nicht die reine Kreuzentropie. Focal Loss multipliziert die Kreuzentropie mit $(1 - p_t)^{\gamma}$, wobei $p_t$ die Wahrscheinlichkeit des richtigen Fachs ist. Leicht vorhersagbare Peaks zählen dadurch im Training kaum noch, schwierige fast voll. Das hat Folgen für unsere Bits (siehe 5.5).
-2. **Retentionsreihenfolge** (Gewicht 0,2): Zwei Spektren aus derselben LC-MS/MS-Messung. Das Modell sagt voraus, welches Molekül zuerst aus der Chromatographiesäule kam.
+1. **Masked peak prediction** (weight 0.8):
+   - 30 % of the peaks are masked, **sampled in proportion to their intensity**.
+   - Only the m/z of a masked peak is hidden (replaced by −1); **its intensity stays visible**.
+   - The model predicts a **probability distribution over 20,000 m/z bins** from 0 to 1,000 Da, each 0.05 Da wide. This is classification with a softmax, not regression.
+   - **Loss function:** according to the training script (`dreams/training/pre_train.sh`) a **focal loss with γ = 5**, not plain cross-entropy. Focal loss multiplies the cross-entropy by $(1 - p_t)^{\gamma}$, where $p_t$ is the probability of the correct bin. Easy peaks thus hardly count in training, hard ones almost fully. This matters for our bits (see 5.5).
+2. **Retention order** (weight 0.2): two spectra from the same LC-MS/MS run; the model predicts which molecule left the chromatography column first.
 
-### 5.4 Verfügbarkeit: Welche Datei wir brauchen
+### 5.4 Availability: which file we need
 
-- **Code:** [github.com/pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS), MIT-Lizenz.
-- **Gewichte:** auf [Zenodo](https://zenodo.org/records/10997887) (Lizenz CC BY 4.0) und [Hugging Face](https://huggingface.co/roman-bushuiev/DreaMS) (`roman-bushuiev/DreaMS`):
+- **Code:** [github.com/pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS), MIT license.
+- **Weights:** on [Zenodo](https://zenodo.org/records/10997887) (license CC BY 4.0) and [Hugging Face](https://huggingface.co/roman-bushuiev/DreaMS) (`roman-bushuiev/DreaMS`):
 
-| Datei | Größe | Inhalt |
+| File | Size | Content |
 |---|---|---|
-| **`ssl_model.ckpt`** | ≈ 1,4 GB | Pretraining-Checkpoint **mit** dem Vorhersagekopf für maskierte Peaks (`ff_out`). **Die Datei, die PeakPerplexity braucht.** |
-| `embedding_model.ckpt` | ≈ 1,2 GB | Kontrastiv nachtrainiertes Einbettungsmodell, ohne Peak-Kopf |
-| `embedding_model_massspecgym.ckpt` | ≈ 1,2 GB | Variante des Einbettungsmodells (laut Name für MassSpecGym) |
-| `DreaMS_embedding_model_torchscript.pt` | 468 MB | Einbettungsmodell als TorchScript, ohne Peak-Kopf |
+| **`ssl_model.ckpt`** | ≈ 1.4 GB | Pre-training checkpoint **with** the masked-peak prediction head (`ff_out`). **The file PeakPerplexity needs.** |
+| `embedding_model.ckpt` | ≈ 1.2 GB | Contrastively fine-tuned embedding model, without the peak head |
+| `embedding_model_massspecgym.ckpt` | ≈ 1.2 GB | Variant of the embedding model (for MassSpecGym, judging by its name) |
+| `DreaMS_embedding_model_torchscript.pt` | 468 MB | Embedding model as TorchScript, without the peak head |
 
-- **Größe:** 468 MB entsprechen ziemlich genau 116 Mio. Parametern × 4 Byte (float32). Die `.ckpt`-Dateien sind etwa dreimal so groß, vermutlich weil sie zusätzlich die Optimizer-Zustände aus dem Training enthalten. Das ist beim ersten Laden zu prüfen. Für den ONNX-Export zählen nur die Gewichte: grob ein halbes Gigabyte in float32, quantisiert deutlich weniger.
-- **Stolperstein beim Laden:** Die bequeme Schnittstelle der DreaMS-Bibliothek (`PreTrainedModel.from_ckpt` in `dreams/api.py`, darauf bauen z. B. die Einbettungsfunktionen auf) **entfernt den Vorhersagekopf standardmäßig**. Die Funktion `remove_unused_backbone_parameters` löscht `ff_out`, `mz_masking_loss` und `ro_out`. Für PeakPerplexity muss der Checkpoint deshalb entweder direkt über die Modellklasse geladen werden (`DreaMS.load_from_checkpoint`) oder mit `remove_unused_backbone_parameters=False`.
+- **Size (confirmed in run 1):** 116.1 M parameters (464 MB in float32), of which 20.5 M sit in the head `ff_out`. The rest of the 1.4 GB are **optimizer states** from training (928 MB). An ONNX export only needs the weights: about half a gigabyte in float32, much less when quantized.
+- **Pitfall when loading:** the convenience interface of the DreaMS library (`PreTrainedModel.from_ckpt` in `dreams/api.py`, which e.g. the embedding functions build on) **removes the prediction head by default**: `remove_unused_backbone_parameters` deletes `ff_out`, `mz_masking_loss` and `ro_out`. PeakPerplexity therefore loads the checkpoint directly through the model class (`DreaMS.load_from_checkpoint`).
 
-### 5.5 Warum DreaMS so gut passt, und wo es hakt
+### 5.5 Why DreaMS fits so well, and where it falls short
 
-**Passt:** Der Kopf der maskierten Peak-Vorhersage gibt bereits eine **normierte Verteilung über m/z-Fächer** aus. Für jeden Peak lässt sich $p(\text{richtiges Fach} \mid \text{Rest})$ also direkt ablesen. Für Stufe 1 ist **kein neues Training nötig**.
+**Fits:** the masked peak head already outputs a **normalized distribution over m/z bins**. For every peak, $p(\text{correct bin} \mid \text{rest})$ can be read off directly. Stage 1 needs **no new training**.
 
-**Hakt:**
-- **Die Wahrscheinlichkeiten sind nicht kalibriert.** Weil mit Focal Loss (γ = 5) statt reiner Kreuzentropie trainiert wurde, sind die Softmax-Ausgaben keine Maximum-Likelihood-Schätzung mehr. Focal Loss belohnt hohe Sicherheit bei leichten Fällen kaum, erwartet hatten wir deshalb zu vorsichtige Wahrscheinlichkeiten. **Der erste Lauf (8.3) zeigt das Gegenteil, aber nur schwach:** T* = 1,15, das Modell ist also leicht zu selbstsicher, und die Kalibrierung senkt die mittleren Bits nur von 8,89 auf 8,82. Folgen:
-  - Für eine **Rangfolge** (welches Spektrum ist verdächtiger als ein anderes?) ist das vermutlich unkritisch.
-  - Die **absoluten Bits** sind aber keine echte Informationsmenge, und die Brücke zur Kompression gilt nur näherungsweise.
-  - Abhilfe: nachträglich kalibrieren (siehe Stufe 1) oder den Kopf später mit reiner Kreuzentropie nachtrainieren.
-- **Nur m/z wird vorhergesagt.** Die Intensität ist Eingabe, nicht Ziel. Die PLL misst also: *Liegen die Peaks an plausiblen Stellen?*, nicht: *Sind die Intensitäten plausibel?*
-- **Auflösung 0,05 Da.** Die Bits hängen von der Fächerbreite ab. Fehler unterhalb dieser Auflösung sind unsichtbar.
-- **Trainingsbereich:** positiver Modus, Ladung 1, ≤ 1.000 Da, höchstens 60 Peaks. Spektren außerhalb davon (z. B. negativer Modus) sind für das Modell fremd und würden fälschlich als verdächtig gelten. Sie müssen ausgeschlossen oder getrennt behandelt werden.
-- **Maskierung proportional zur Intensität:** Schwache Peaks wurden im Training selten maskiert, die Vorhersagen für sie sind vermutlich weniger verlässlich.
+**Falls short:**
+- **The probabilities are not calibrated by design.** Because training used focal loss (γ = 5) instead of plain cross-entropy, the softmax outputs are no longer a maximum-likelihood estimate. We expected overly cautious probabilities. **Run 1 shows the opposite, but only weakly:** the best temperature is T* = 1.15, so the model is slightly overconfident, and calibration only lowers the mean bits from 8.89 to 8.82. In practice this hardly matters.
+- **Only m/z is predicted.** Intensity is an input, not a target. The PLL therefore measures *are the peaks at plausible positions?*, not *are the intensities plausible?*
+- **Resolution 0.05 Da.** Bits depend on the bin width; small mass deviations already count as a miss (see 7.1).
+- **Training domain:** positive mode, charge 1, ≤ 1,000 Da, at most 60 peaks. Spectra outside it (e.g. negative mode) are foreign to the model and would falsely look suspicious; they must be excluded or handled separately.
+- **Masking proportional to intensity:** weak peaks were rarely masked in training, so predictions for them may be less reliable.
+- **Small fragments:** peaks below m/z 50 are a blind spot (see 7.1).
 
 ---
 
-## 6. Der Ansatz von PeakPerplexity
+## 6. The PeakPerplexity approach
 
-### Stufe 1: Ist das Spektrum für sich plausibel?
+### Stage 1: Is the spectrum plausible on its own?
 
-Für ein Spektrum mit Peaks $(m_i, I_i)$, $i = 1, \dots, n$:
+For a spectrum with peaks $(m_i, I_i)$, $i = 1, \dots, n$:
 
-$$b_i = -\log_2 p_\theta\left(\mathrm{bin}(m_i) \mid S \text{ mit maskiertem Peak } i\right)$$
+$$b_i = -\log_2 p_\theta\left(\mathrm{bin}(m_i) \mid S \text{ with peak } i \text{ masked}\right)$$
 
-Daraus mehrere Kennzahlen:
+From these, several scores:
 
-| Kennzahl | Formel | Findet |
+| Score | Formula | Finds |
 |---|---|---|
-| **Bits pro Peak** | $\bar b = \frac{1}{n}\sum_i b_i$ | allgemein ungewöhnliche Spektren |
-| **Perplexität** | $2^{\bar b}$ | dasselbe, anschaulicher |
-| **Maximum** | $\max_i b_i$ | einzelne absurde Peaks |
-| **Peak-Karte** | alle $b_i$ | *welche* Peaks stören, zur Visualisierung |
+| **Bits per peak** | $\bar b = \frac{1}{n}\sum_i b_i$ | generally unusual spectra |
+| **Perplexity** | $2^{\bar b}$ | the same, more intuitive |
+| **Maximum** | $\max_i b_i$ | single absurd peaks |
+| **Peak map** | all $b_i$ | *which* peaks are off, for visualization |
 
-**Orientierungswert:** Ein Modell, das nichts gelernt hat und alle 20.000 Fächer für gleich wahrscheinlich hält, braucht $\log_2 20000 \approx 14{,}3$ Bits pro Peak. Echte Spektren sollten deutlich darunter liegen.
+**Reference:** a model that has learned nothing and considers all 20,000 bins equally likely needs $\log_2 20000 \approx 14.3$ bits per peak. Real spectra should be clearly below that.
 
-**Technische Feinheit:** DreaMS hat im Training 30 % der Peaks gleichzeitig verdeckt gesehen, nicht einen einzelnen. Alternativ zur klassischen PLL kann man daher mehrfach zufällige 30-%-Teilmengen maskieren und die Überraschung je Peak mitteln (Monte-Carlo-Schätzung), um näher an der Trainingssituation zu bleiben.
+**Normalization and calibration:** bits per peak instead of the sum, so that long spectra do not automatically score worse. In addition the values can be calibrated by peak count, precursor mass, instrument and collision energy, e.g. as a percentile among comparable spectra.
 
-**Normierung und Kalibrierung:** Bits pro Peak statt Summe, damit lange Spektren nicht automatisch schlechter abschneiden. Zusätzlich die Werte nach Peakzahl, Präkursormasse, Instrument und Kollisionsenergie kalibrieren, z. B. als Perzentil innerhalb vergleichbarer Spektren.
+**Calibrating the probabilities:** simplest via *temperature scaling*: the logits $z$ of the head are divided by a single temperature $T$, $p_T = \mathrm{softmax}(z / T)$, with $T$ chosen to minimize the mean negative log-likelihood on held-out clean spectra. Run 1 found this unnecessary (T* = 1.15, almost no effect).
 
-**Wahrscheinlichkeiten kalibrieren (wegen Focal Loss, siehe 5.5):** Am einfachsten mit *Temperature Scaling*. Die Logits $z$ des Kopfes werden durch eine einzige Temperatur $T$ geteilt, $p_T = \mathrm{softmax}(z / T)$. $T$ wird so gewählt, dass die mittlere negative Log-Likelihood auf einem Satz sauberer, zurückgehaltener Spektren minimal wird. Das kostet kein neues Training, ändert die Rangfolge der Fächer nicht und macht die Bits deutlich aussagekräftiger.
+**Finds:** noise, artifacts, random peaks. Results in [section 7](#7-results).
 
-**Laden:** `ssl_model.ckpt` direkt über die Modellklasse laden, damit der Kopf `ff_out` erhalten bleibt (siehe 5.4).
+### Stage 2: Does the spectrum fit the stated structure?
 
-**Findet:** Rauschen, chimäre Spektren, Artefakte, kaputte Exporte.
+A clean spectrum stored under the **wrong structure** looks completely normal to stage 1. This needs a signal that includes the structure:
 
-### Stufe 2: Passt das Spektrum zur angegebenen Struktur?
+- **FLARE score:** rates how well a structure explains a spectrum (peak-to-atom similarity), see [FLARE.Net](https://github.com/Agredo/FLARE.Net) and [FLARE.onnx](https://github.com/Agredo/FLARE.onnx).
+- Optionally: **predicted vs. measured CCS value** (ion mobility), see [CCSPredict.Net](https://github.com/Agredo/CCSPredict.Net).
 
-Ein sauberes Spektrum, das unter der **falschen Struktur** gespeichert ist, sieht für Stufe 1 völlig normal aus. Dafür braucht es ein Signal, das die Struktur einbezieht:
+Combining both axes gives a simple classification:
 
-- **FLARE-Score:** Bewertet, wie gut eine Struktur ein Spektrum erklärt (Peak-zu-Atom-Ähnlichkeit), siehe [FLARE.Net](https://github.com/Agredo/FLARE.Net) und [FLARE.onnx](https://github.com/Agredo/FLARE.onnx).
-- Optional: **vorhergesagter vs. gemessener CCS-Wert** (Ionenmobilität), siehe [CCSPredict.Net](https://github.com/Agredo/CCSPredict.Net).
-
-Die Kombination beider Achsen ergibt eine einfache Einteilung:
-
-|  | **passt zur Struktur** | **passt nicht zur Struktur** |
+|  | **fits the structure** | **does not fit the structure** |
 |---|---|---|
-| **Spektrum plausibel** | ✅ in Ordnung | ⚠️ Verdacht auf falsche Annotation |
-| **Spektrum unplausibel** | ⚠️ Rauschen, Struktur vermutlich trotzdem richtig | ❌ Kandidat zum Aussortieren |
+| **spectrum plausible** | ✅ fine | ⚠️ suspected wrong annotation |
+| **spectrum implausible** | ⚠️ noise, structure probably still right | ❌ candidate for removal |
 
-Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ ist der eigenständige Teil dieses Projekts.
+This combination of "spectrum alone" and "spectrum given structure" is the original part of this project.
 
-### Stufe 3: Echte Likelihood (später)
+### Stage 3: True likelihood (later)
 
-- DreaMS um einen **autoregressiven Kopf** erweitern oder hybrid weitertrainieren (Abschnitt 4.3).
-- Reihenfolge entweder fest (z. B. nach m/z, oder vom Präkursor abwärts, passend zu Neutralverlusten) oder **XLNet-artig über zufällige Reihenfolgen**.
-- Gewinn: echte, normierte Bits pro Spektrum in **einem** Durchlauf statt einem pro Peak.
-- Nebenprodukt: ein echter **neuronaler Kompressor für Spektralbibliotheken**. Damit lässt sich die Idee aus Abschnitt 3 sehr anschaulich demonstrieren.
-
----
-
-## 7. Offene Fragen, Risiken und Validierung
-
-### 7.1 Offene Design-Fragen
-
-- **Reihenfolge** für das autoregressive Ziel: fest oder permutiert?
-- **Tokenisierung von m/z:** Fächer wie bei DreaMS, zweistufig (ganzzahliger Anteil + Massendefekt) oder relativ zum Vorgänger bzw. Präkursor (Neutralverluste)?
-- **Intensitäten** mitmodellieren (diskretisiert) oder weglassen?
-- **Aggregation:** Mittelwert, Maximum, Verteilung, oder eine Kombination?
-- **Rechenaufwand** der PLL: Batching aller Einzelmaskierungen eines Spektrums in einem Durchlauf.
-
-### 7.2 Risiken
-
-1. **Neuheit ist nicht dasselbe wie Fehler.** DreaMS kennt vor allem *typische* Spektren. Seltene, aber korrekte Spektren (ungewöhnliche Substanzklassen) werden ebenfalls überraschend sein. Gegenmaßnahme: Auswertung getrennt nach Substanzklasse und nach Nähe zu den Trainingsdaten.
-2. **Falsche Annotationen** sind mit Stufe 1 unsichtbar, nur Stufe 2 adressiert sie.
-3. **Kalibrierung:** Ohne Normierung misst der Score vor allem Peakzahl, Masse und Gerätetyp.
-4. **Trainingsbereich von DreaMS** (positiver Modus, ≤ 1.000 Da, ≤ 60 Peaks): Alles außerhalb muss gesondert behandelt werden.
-5. **Kalibrierung der Wahrscheinlichkeiten:** Durch das Training mit Focal Loss sind die absoluten Bits ohne Nachkalibrierung nur bedingt aussagekräftig.
-6. **Neuheit des Ansatzes** ist bisher nur durch eine kurze, gezielte Recherche gestützt, nicht durch eine vollständige Literaturrecherche.
-
-### 7.3 Stand der Forschung (kurze Recherche)
-
-- **Nicht gefunden:** eine Kombination aus maskierter und autoregressiver bzw. kompressionsbasierter Likelihood zur Qualitätsprüfung von MS/MS-Spektren.
-- **Vorhanden, als Bausteine:**
-  - Selbstüberwachte Spektrenmodelle: DreaMS (maskiert), dIon.
-  - Rekonstruktions-Score als Anomalie-Maß: Sprachverarbeitung, Teilchenphysik.
-  - Likelihood-Modelle für Spektren gegeben ein Peptid: Proteomik.
-  - Bibliotheks-Bereinigung heute: überwiegend **regelbasiert** (matchms-Pipeline, Spectraverse, STRIKER für Metadaten).
-
-### 7.4 Validierung
-
-- **Absichtlich Fehler einbauen** und prüfen, ob der Score sie findet:
-  - Rauschpeaks hinzufügen,
-  - zwei Spektren mischen (chimär),
-  - Strukturen zwischen Einträgen vertauschen (Test für Stufe 2),
-  - Präkursormasse verschieben.
-- **Gegen einfache Baselines antreten:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer. PeakPerplexity muss besser sein, sonst lohnt es sich nicht.
-- **Metriken:** ROC-AUC und PR-AUC für die Erkennung der eingebauten Fehler.
-- **Realitätscheck:** die auffälligsten Einträge aus GNPS und MassBank von Hand sichten.
+- Extend DreaMS with an **autoregressive head** or continue training it in a hybrid way (section 4.3).
+- Order either fixed (e.g. by m/z, or from the precursor downwards, matching neutral losses) or **XLNet-style over random orders**.
+- Benefit: true, normalized bits per spectrum in **one** pass instead of one per peak.
+- By-product: a real **neural compressor for spectral libraries**, a very tangible demonstration of the idea from section 3.
 
 ---
 
-## 8. Umsetzung und nächste Schritte
+## 7. Results
 
-### 8.1 Technischer Weg
+Results are added here after every run. Raw numbers per run are in `results/run*/` (`summary.md`, `scores.csv`, `peaks.csv`, figures).
 
-1. **Forschung in Python:** DreaMS (PyTorch) laden, PLL berechnen, Benchmark mit eingebauten Fehlern.
-2. **Export nach ONNX** nach dem Muster von [FLARE.onnx](https://github.com/Agredo/FLARE.onnx): exportieren, numerisch gegen das Original prüfen, optional quantisieren.
-3. **PeakPerplexity.Net:** .NET-Bibliothek und Kommandozeilenwerkzeug, das MGF-Dateien einliest, pro Spektrum Bits, Perplexität und Peak-Karte ausgibt und einen Bericht erzeugt.
-4. **Visualisierung:** überraschende Peaks im Spektrum farbig markieren (SciPlot), Strukturen mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+**How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above 14.3 bits the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50.
 
-### 8.2 Erste Experimente (GitHub Action)
+### 7.1 Run 1 (7 December 2026): first stage-1 test
 
-Die Stufe 1 läuft als GitHub Action [`.github/workflows/dreams-pll.yml`](.github/workflows/dreams-pll.yml), bei jedem Push auf `scripts/` oder von Hand über *Run workflow*:
+**Setup.** 120 clean MassBank spectra (60 for calibration, 60 for evaluation) plus 60 corrupted copies per error type, and the 5 DreaMS example spectra. Scored on a GitHub CPU runner, 3.1 s per spectrum. Details: [`results/run1/summary.md`](results/run1/summary.md). The sample is small; the AUC values are rough (about ± 0.1).
 
-1. installiert DreaMS (fester Commit) mit CPU-PyTorch,
-2. lädt `ssl_model.ckpt` von Hugging Face sowie Spektren (DreaMS-Beispiele und MassBank),
-3. [`scripts/inspect_checkpoint.py`](scripts/inspect_checkpoint.py): prüft, was im Checkpoint steckt (Trainingseinstellungen, Kopf `ff_out`, Optimizer-Zustände),
-4. [`scripts/score_spectra.py`](scripts/score_spectra.py): berechnet Bits pro Peak (Einzelmaskierung und MC-30), passt die Temperatur an und vergleicht saubere mit absichtlich gestörten Spektren (Rauschpeaks, chimär, falsche Präkursormasse, zufällige m/z), jeweils gegen spektrale Entropie und Peakzahl,
-5. schreibt die Ergebnisse nach [`results/`](results/) (`summary.md`, `checkpoint.md`, `scores.csv`, `peaks.csv`).
+**Error types we built in on purpose:**
+- **+ noise peaks:** random peaks between m/z 50 and the precursor, with intensities taken from the spectrum's own peaks, so they cannot be spotted by intensity alone.
+- **chimeric:** the fragments of a second, random library compound mixed in (co-isolation).
+- **wrong precursor m/z:** the precursor mass of another spectrum, still above all fragments.
+- **random m/z (extreme case):** every peak moved to a random position. A sanity check.
 
-### 8.3 Erste Ergebnisse (Lauf vom 7. Dezember 2026)
+**Overview: one value per spectrum**
 
-Details in [`results/summary.md`](results/summary.md). Stichprobe: 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Varianten. Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
+![Box plots of the mean bits per peak for clean and corrupted spectra](results/run1/figures/distribution.png)
 
-| Frage | Ergebnis |
+| Question | Result |
 |---|---|
-| Checkpoint wie erwartet? | Ja: 116,1 Mio. Parameter (464 MB), davon 20,5 Mio. im Kopf `ff_out`; die Optimizer-Zustände (928 MB) erklären die 1,4 GB; `mask_mz_hot`, Focal Loss γ = 5, Fächer 0,05 Da, 30 % Maskierung |
-| Wie überrascht ist das Modell von sauberen Spektren? | ≈ 9–10 Bits pro Peak statt 14,3 ohne Wissen. Es hat also gelernt, trifft das exakte 0,05-Da-Fach aber nur in ≈ 5 % der Fälle |
-| Erkennt es eingefügte Rauschpeaks? | **Ja, auf Peak-Ebene gut:** 16,5 statt 9,5 Bits, ROC-AUC 0,91. Auf Spektrum-Ebene AUC 0,73, besser als spektrale Entropie (0,61) und Peakzahl (0,60) |
-| Erkennt es chimäre Spektren? | **Nein** (AUC 0,49): Fragmente eines zweiten echten Moleküls wirken genauso plausibel. Das war erwartet, dafür braucht es Stufe 2 |
-| Erkennt es eine falsche Präkursormasse? | Kaum (AUC 0,58) |
-| Sanity-Check zufällige m/z | Bestanden (AUC 0,90, 13,8 Bits pro Peak) |
-| Temperatur-Kalibrierung | T* = 1,15, kaum Effekt |
+| How surprised is the model by clean spectra? | ≈ 9–10 bits per peak instead of 14.3 without knowledge. It has learned something, but it hits the exact 0.05 Da bin in only ≈ 5 % of cases |
+| Does it detect added noise peaks? | **Yes, at the peak level:** 16.5 instead of 9.5 bits, AUC 0.91 (0.95 above m/z 50). Within a single spectrum the median separation is 0.96. **At the spectrum level** AUC 0.73 (0.80 without peaks below m/z 50), better than spectral entropy (0.61) and peak count (0.60) |
+| Also weak noise peaks? | **Yes:** even added peaks below 5 % relative intensity are recognized (AUC 0.88), as long as they are among the 60 strongest peaks |
+| Does it detect chimeric spectra? | **No** (AUC 0.49): fragments of a second real molecule look just as plausible. Expected: this is what stage 2 is for |
+| Does it detect a wrong precursor mass? | Hardly (AUC 0.58) |
+| Sanity check: random m/z | Passed (AUC 0.90; 0.97 without peaks below m/z 50) |
+| Does calibration matter? | No: T* = 1.15, mean bits 8.89 → 8.82 |
 
-**Auffälligste „saubere“ Bibliotheksspektren:**
-- Ein echter Fehler: Ein b-Alanin-Spektrum (Präkursor m/z 90,0) enthält einen Peak bei m/z 499,7, also weit über dem Präkursor, und dazu ungewöhnliche Werte wie 16,4 und 30,2.
-- Neuheit statt Fehler: Mehrere Spektren mit vielen sehr kleinen Bruchstücken unter m/z ≈ 45 (z. B. 31,0, 36,0, 38,0). Diese Peaks bekommt das Modell fast ans Ende seiner Rangliste. Vermutlich kommen solche kleinen Massen in den Trainingsdaten selten vor, weil viele Geräte erst ab etwa m/z 50 messen. Das ist eine Hypothese und noch nicht geprüft.
+**What was detected: added noise peaks**
 
-**Folgerungen für den nächsten Lauf:**
-- Tolerantere Bewertung: die Wahrscheinlichkeit über ± 0,1 Da (± 2 Fächer) summieren, damit kleine Massenabweichungen nicht wie grobe Fehler zählen.
-- Peaks unter m/z 50 getrennt ausweisen statt mitzuzählen.
-- Größere Stichprobe, damit die AUC-Werte belastbar werden.
+The figure at the top of this README shows a typical case (the example closest to the median over all spectra). The peak-level view over all spectra:
 
-### 8.4 Nächste Schritte
+![Histograms of single-peak surprisal: original vs. added peaks, for noise and for chimeric spectra](results/run1/figures/peak_level.png)
 
-1. `ssl_model.ckpt` laden, ohne den Kopf zu entfernen. Die gespeicherten Trainingsparameter prüfen (`train_objective = mask_mz_hot`, `focal_loss_gamma = 5`, `hot_mz_bin_size = 0.05`) und nachsehen, ob Optimizer-Zustände enthalten sind.
-2. Die PLL für einen kleinen MassBank-Ausschnitt berechnen, mit und ohne Temperature Scaling.
-3. Benchmark mit eingebauten Fehlern bauen.
-4. Gegen die Baselines vergleichen.
-5. FLARE-Score als Stufe 2 dazunehmen.
-6. Erst wenn das trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
+*Left: added noise peaks (orange) are clearly more surprising than the original peaks (blue). Right: fragments of a second molecule are just as unsurprising as the original ones.*
+
+![ROC curves: PeakPerplexity vs. spectral entropy vs. peak count for clean vs. noisy spectra](results/run1/figures/roc_noise.png)
+
+**What was not detected: chimeric spectra**
+
+![A library spectrum and its chimeric version; the mixed-in fragments of a second molecule are not more surprising](results/run1/figures/example_chimeric.png)
+
+*The ▼ peaks come from a different molecule, but each of them is a chemically plausible fragment. A model that only sees the spectrum cannot know that they belong to the wrong molecule.*
+
+**A real error in the library**
+
+Among the most surprising "clean" library spectra is a real error: a β-alanine spectrum (precursor m/z 90.0) with a peak at m/z 499.7, far above the precursor, plus odd values such as 16.4 and 30.2. Honest caveat: a simple rule ("no fragments above the precursor") would also have found this one.
+
+![b-Ala spectrum from MassBank with a peak far above the precursor](results/run1/figures/example_library_error.png)
+
+**A blind spot: small fragments below m/z 50**
+
+Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and none of them was among the model's top-10 guesses. Several of the most "suspicious" clean spectra are suspicious only for this reason. Our hypothesis (not yet tested): such small masses are rare in the training data because many instruments only measure from about m/z 50. This is **novelty, not error**.
+
+![Imazamox spectrum with many small fragments below m/z 50 that the model finds very surprising](results/run1/figures/example_low_mass.png)
+
+**Other observations**
+- The model is weaker at higher masses: top-10 hit rate 29 % for m/z 50–100, 21 % for 100–200, 8 % above 200.
+- 4 of 120 clean spectra are above 14.3 bits per peak: there the model is confidently wrong.
+- Run 1 read both MassBank files (NIST and RIKEN format), which probably contain the same records twice. From run 2 on only the NIST format is used.
+
+**Conclusions for run 2**
+- Score peaks below m/z 50 separately instead of averaging them in.
+- Tolerant scoring: sum the probability over ± 0.1 Da (± 2 bins), so that small mass deviations do not count like gross errors.
+- Split spectra with more than 60 peaks into windows so that every peak gets a score.
+- A dedicated test with weak noise peaks.
+- A larger sample, and a breakdown by instrument type (novelty vs. error).
+- Drop MC-30 and temperature scaling: no relevant effect in run 1.
 
 ---
 
-## Glossar
+## 8. Open questions, risks and validation
 
-| Begriff | Bedeutung |
+### 8.1 Open design questions
+
+- **Order** for the autoregressive objective: fixed or permuted?
+- **Tokenizing m/z:** bins as in DreaMS, two-level (integer part + mass defect), or relative to the previous peak or precursor (neutral losses)?
+- **Intensities:** model them (discretized) or leave them out?
+- **Aggregation:** mean, maximum, distribution, or a combination?
+- **Cost** of the PLL: batching all single-peak masks of a spectrum into one pass (done since run 1).
+
+### 8.2 Risks
+
+1. **Novelty is not the same as error.** DreaMS mainly knows *typical* spectra. Rare but correct spectra (unusual compound classes, small fragments, other instruments) will also be surprising. Run 1 already shows this for fragments below m/z 50. Countermeasure: evaluate separately by compound class, instrument and distance to the training data.
+2. **Wrong annotations** are invisible to stage 1; only stage 2 addresses them (confirmed by the chimeric test in run 1).
+3. **Calibration:** without normalization the score mostly measures peak count, mass and instrument type.
+4. **Training domain of DreaMS** (positive mode, ≤ 1,000 Da, ≤ 60 peaks): everything outside must be handled separately.
+5. **Novelty of the approach** is so far only backed by a short, targeted search, not by a full literature review.
+
+### 8.3 State of research (short search)
+
+- **Not found:** a combination of masked and autoregressive or compression-based likelihood for quality control of MS/MS spectra.
+- **Existing, as building blocks:**
+  - Self-supervised spectrum models: DreaMS (masked), dIon.
+  - Reconstruction score as an anomaly measure: language processing, particle physics.
+  - Likelihood models for spectra given a peptide: proteomics.
+  - Library cleaning today: mostly **rule-based** (matchms pipeline, Spectraverse, STRIKER for metadata).
+
+### 8.4 Validation
+
+- **Success criterion for the proof of concept:** noisy spectra are separated from clean ones with **AUC > 0.9** at the spectrum level, **clearly better than spectral entropy**, and this holds on more than one data set (MassBank and GNPS). Status after run 1: 0.73 (0.80 without peaks below m/z 50) vs. 0.61.
+- **Built-in errors** (done since run 1): noise peaks, chimeric spectra, swapped precursors, random m/z.
+- **Real ground truth** (planned): MassBank and GNPS hold several spectra of the same compound under the same conditions, and raw data on MassIVE often contain repeated scans of the same precursor. Peaks that appear in all replicates are real; peaks that appear only once are likely noise. This tests the score on real noise instead of noise we made ourselves.
+- **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
+- **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
+- **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries.
+
+---
+
+## 9. Implementation and roadmap
+
+### 9.1 What exists
+
+| File | Purpose |
 |---|---|
-| **m/z** | Masse-zu-Ladung-Verhältnis eines Ions, die „Position“ eines Peaks |
-| **Peak** | Ein Signal im Spektrum: m/z und Intensität |
-| **MS/MS** | Tandem-Massenspektrometrie: Ion auswählen, zerlegen, Bruchstücke messen |
-| **Präkursor** | Das ausgewählte Ion, bevor es zerlegt wird |
-| **Neutralverlust** | Massendifferenz zwischen zwei Peaks, entspricht einem abgespaltenen ungeladenen Stück |
-| **Chimäres Spektrum** | Mischung der Bruchstücke zweier Moleküle |
-| **Spektralbibliothek** | Sammlung von Referenzspektren mit bekannter Struktur |
-| **Token** | Ein Baustein, den ein Modell verarbeitet (Wort, Wortteil, hier: Peak) |
-| **Transformer / Attention** | Modellbauart, bei der jedes Element alle anderen gewichtet betrachtet |
-| **Selbstüberwachtes Lernen** | Training ohne Beschriftung, die Aufgabe steckt in den Daten selbst |
-| **Maskiertes Modell** | Lernt, verdeckte Bausteine aus dem Rest zu ergänzen (Lückentext) |
-| **Autoregressives Modell** | Lernt, den nächsten Baustein aus den vorherigen vorherzusagen |
-| **Embedding** | Ein Zahlenvektor, der den Inhalt (hier: ein Spektrum) zusammenfasst |
-| **Surprisal** | Überraschung in Bits: $-\log_2 p$ |
-| **Log-Likelihood** | Summe der logarithmierten Wahrscheinlichkeiten aller Bausteine |
-| **Pseudo-Log-Likelihood** | Ersatz dafür bei maskierten Modellen: jeden Baustein einzeln verdecken und aufsummieren |
-| **Perplexität** | $2^{\text{Bits pro Baustein}}$, „zwischen wie vielen Möglichkeiten musste geraten werden?“ |
-| **Arithmetische Kodierung** | Kompressionsverfahren, das mit Wahrscheinlichkeiten eines Modells fast optimal packt |
-| **Focal Loss** | Abgewandelte Kreuzentropie, die leichte Fälle im Training heruntergewichtet; verzerrt die ausgegebenen Wahrscheinlichkeiten |
-| **Kalibrierung** | Wahrscheinlichkeiten eines Modells so anpassen, dass sie der tatsächlichen Trefferhäufigkeit entsprechen |
-| **Temperature Scaling** | Einfachste Kalibrierung: alle Logits durch eine gelernte Zahl $T$ teilen |
+| [`.github/workflows/dreams-pll.yml`](.github/workflows/dreams-pll.yml) | GitHub Action: installs DreaMS (pinned commit) with CPU PyTorch, downloads `ssl_model.ckpt` and the spectra, runs the scripts, commits the results |
+| [`scripts/inspect_checkpoint.py`](scripts/inspect_checkpoint.py) | Checks what is inside the checkpoint (training settings, head `ff_out`, optimizer states) |
+| [`scripts/score_spectra.py`](scripts/score_spectra.py) | Bits per peak, corruption benchmark, comparison with spectral entropy and peak count |
+| [`scripts/pp_data.py`](scripts/pp_data.py) | MGF/MSP parsers, corruptions, ROC-AUC (numpy only) |
+| [`scripts/make_figures.py`](scripts/make_figures.py) | Example spectra and plots for this README (no model needed) |
+| [`results/`](results/) | One folder per run with summary, CSV files and figures |
+
+### 9.2 Roadmap
+
+1. ✅ Load `ssl_model.ckpt` with its head and check the stored training settings (run 1).
+2. ✅ Bits per peak for MassBank spectra, benchmark with built-in errors, baselines (run 1).
+3. ⏳ Run 2: tolerant scoring, low-mass peaks separate, windows for spectra with more than 60 peaks, weak-noise test, larger sample, breakdown by instrument.
+4. Real ground truth from replicate spectra.
+5. Novelty vs. error: rare compound classes and instruments.
+6. FLARE score as stage 2.
+7. **.NET:** export DreaMS with head to ONNX following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx) (export, verify numerically against PyTorch, optionally quantize), then **PeakPerplexity.Net**: a .NET library and command-line tool that reads MGF/MSP files and outputs bits, perplexity and a peak map per spectrum, with visualization via [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+8. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
 
-## Quellen
+## Glossary
 
-**Kompression und Bewertung mit Sprachmodellen**
+| Term | Meaning |
+|---|---|
+| **m/z** | Mass-to-charge ratio of an ion, the "position" of a peak |
+| **Peak** | A signal in the spectrum: m/z and intensity |
+| **MS/MS** | Tandem mass spectrometry: select an ion, break it, measure the fragments |
+| **Precursor** | The selected ion before it is broken |
+| **Base peak** | The most intense peak of a spectrum (relative intensity 1.0) |
+| **Neutral loss** | Mass difference between two peaks, corresponds to a split-off uncharged piece |
+| **Chimeric spectrum** | Mixture of the fragments of two molecules |
+| **Spectral library** | Collection of reference spectra with known structures |
+| **Token** | A building block a model processes (word, part of a word, here: a peak) |
+| **Transformer / attention** | Model architecture in which every element looks at all others, weighted |
+| **Self-supervised learning** | Training without labels; the task is hidden in the data itself |
+| **Masked model** | Learns to fill in hidden building blocks from the rest (fill in the blank) |
+| **Autoregressive model** | Learns to predict the next building block from the previous ones |
+| **Embedding** | A vector of numbers summarizing the content (here: a spectrum) |
+| **Surprisal** | Surprise in bits: $-\log_2 p$ |
+| **Log-likelihood** | Sum of the log probabilities of all building blocks |
+| **Pseudo-log-likelihood** | Substitute for it in masked models: hide each building block once and add up |
+| **Perplexity** | $2^{\text{bits per building block}}$, "among how many options did it have to guess?" |
+| **Arithmetic coding** | Compression method that packs almost optimally using a model's probabilities |
+| **Focal loss** | Modified cross-entropy that down-weights easy cases in training; distorts the output probabilities |
+| **Calibration** | Adjusting a model's probabilities so they match how often it is actually right |
+| **Temperature scaling** | Simplest calibration: divide all logits by one learned number $T$ |
+| **ROC-AUC** | Probability that a randomly chosen bad example gets a higher score than a randomly chosen good one; 1.0 = perfect, 0.5 = chance |
+
+---
+
+## Sources
+
+**Compression and scoring with language models**
 - [Language Modeling Is Compression](https://arxiv.org/abs/2309.10668) (Delétang et al.)
 - [Masked Language Model Scoring](https://aclanthology.org/2020.acl-main.240.pdf) (Salazar et al., ACL 2020)
 - [Event Tokenization and Masked-Token Prediction for Anomaly Detection at the Large Hadron Collider](https://arxiv.org/abs/2509.26218)
 
-**Massenspektrometrie und maschinelles Lernen**
-- [Self-supervised learning of molecular representations from millions of tandem mass spectra using DreaMS](https://doi.org/10.1038/s41587-025-02663-3) (Nature Biotechnology), [Code](https://github.com/pluskal-lab/DreaMS), [Dokumentation](https://dreams-docs.readthedocs.io/)
+**Mass spectrometry and machine learning**
+- [Self-supervised learning of molecular representations from millions of tandem mass spectra using DreaMS](https://doi.org/10.1038/s41587-025-02663-3) (Nature Biotechnology), [code](https://github.com/pluskal-lab/DreaMS), [documentation](https://dreams-docs.readthedocs.io/)
 - [dIon: Fragmentation-Based Invariance for Self-Supervised Learning of Tandem Mass Spectra](https://arxiv.org/abs/2610.06282)
 - [Learning Concave Conditional Likelihood Models for Improved Analysis of Tandem Mass Spectra](https://arxiv.org/abs/1909.02136)
 - [Spectral entropy outperforms MS/MS dot product similarity for small-molecule compound identification](https://www.nature.com/articles/s41592-021-01331-z) (Nature Methods)
 
-**Bereinigung von Spektralbibliotheken**
+**Cleaning spectral libraries**
 - [Reproducible MS/MS library cleaning pipeline in matchms](https://jcheminf.biomedcentral.com/articles/10.1186/s13321-024-00878-1)
 - [Comprehensive Curation and Harmonization of Small-Molecule MS/MS Libraries in Spectraverse](https://pubs.acs.org/ancham/article/98/5/3934/5076608/Comprehensive-Curation-and-Harmonization-of-Small)
 - [STRIKER: a spectral metadata repairing tool](https://link.springer.com/article/10.1186/s13321-026-01150-4)
 
-**Training und Kalibrierung**
-- [Focal Loss for Dense Object Detection](https://arxiv.org/abs/1708.02002) (Lin et al., 2017)
-- [On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) (Guo et al., 2017): Temperature Scaling
+**Data**
+- [MassBank-data releases](https://github.com/MassBank/MassBank-data/releases) (spectra used in the runs)
 
-**Hybride Trainingsziele (Sprachmodelle)**
+**Training and calibration**
+- [Focal Loss for Dense Object Detection](https://arxiv.org/abs/1708.02002) (Lin et al., 2017)
+- [On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) (Guo et al., 2017): temperature scaling
+
+**Hybrid training objectives (language models)**
 - XLNet (Yang et al., 2019), GLM (Du et al., 2022), UL2 (Tay et al., 2022)
