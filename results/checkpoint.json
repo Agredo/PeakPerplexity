@@ -1,0 +1,63 @@
+{
+  "file_size_mb": 1392.7,
+  "top_level_keys": [
+    "callbacks",
+    "epoch",
+    "global_step",
+    "hparams_name",
+    "hyper_parameters",
+    "loops",
+    "lr_schedulers",
+    "optimizer_states",
+    "pytorch-lightning_version",
+    "state_dict"
+  ],
+  "epoch": 6,
+  "global_step": 71500,
+  "hyper_parameters": {
+    "train_objective": "'mask_mz_hot'",
+    "focal_loss_gamma": "5.0",
+    "hot_mz_bin_size": "0.05",
+    "frac_masks": "0.3",
+    "mask_intens_strategy": "'intens_p'",
+    "mask_val": "-1",
+    "max_peaks_n": "60",
+    "n_layers": "7",
+    "n_heads": "8",
+    "d_fourier": "980",
+    "d_peak": "44",
+    "fourier_strategy": "'lin_float_int'",
+    "graphormer_mz_diffs": "True",
+    "ret_order_loss_w": "0.2",
+    "mz_shift_aug_p": "0.2",
+    "mz_shift_aug_max": "50.0",
+    "prec_intens": "1.1",
+    "charge_feature": "False",
+    "lr": "0.0001",
+    "batch_size": "256",
+    "dataset_pth": "PosixPath('/scratch/project/open-26-5/msml/msml/data/MassIVE/data/msvn/msvn_A_FH1000_K10.hdf5')",
+    "dformat": "<msml.utils.dformats.DataFormatA object at 0x76af158831d0>"
+  },
+  "parameters_total": 116057426,
+  "parameters_mb": 464.2,
+  "parameters_per_module": {
+    "transformer_encoder": 88111104,
+    "ff_out": 20500000,
+    "ff_fourier": 7432148,
+    "fourier_enc": 11994,
+    "ro_out": 2048,
+    "ff_peak": 132
+  },
+  "ff_out_present": true,
+  "ff_out_shapes": {
+    "ff_out.ff.0.weight": [
+      20000,
+      1024
+    ],
+    "ff_out.ff.0.bias": [
+      20000
+    ]
+  },
+  "optimizer_states_present": true,
+  "optimizer_states_mb": 928.4
+}
