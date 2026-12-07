@@ -1,0 +1,122 @@
+{
+  "auc": {
+    "noise": {
+      "bits_per_peak": 0.7983086172344689,
+      "bits_per_peak_exact": 0.789563126252505,
+      "bits_per_peak_all": 0.744148,
+      "max_bits": 0.9106452905811623,
+      "spectral_entropy": 0.589536,
+      "n_peaks_model": 0.595868
+    },
+    "noise_weak": {
+      "bits_per_peak": 0.7597995991983968,
+      "bits_per_peak_exact": 0.7521523046092184,
+      "bits_per_peak_all": 0.715504,
+      "max_bits": 0.8753106212424849,
+      "spectral_entropy": 0.554328,
+      "n_peaks_model": 0.595776
+    },
+    "chimeric": {
+      "bits_per_peak": 0.5642124248496994,
+      "bits_per_peak_exact": 0.5624689378757515,
+      "bits_per_peak_all": 0.572808,
+      "max_bits": 0.7025731462925852,
+      "spectral_entropy": 0.713196,
+      "n_peaks_model": 0.73837
+    },
+    "wrong_precursor": {
+      "bits_per_peak": 0.5820819996706841,
+      "bits_per_peak_exact": 0.5650298593178341,
+      "bits_per_peak_all": 0.567292,
+      "max_bits": 0.5644475323392275,
+      "spectral_entropy": 0.500186,
+      "n_peaks_model": 0.5
+    },
+    "random_mz": {
+      "bits_per_peak": 0.9687454909819639,
+      "bits_per_peak_exact": 0.9742685370741483,
+      "bits_per_peak_all": 0.905476,
+      "max_bits": 0.8372665330661323,
+      "spectral_entropy": 0.499962,
+      "n_peaks_model": 0.5
+    }
+  },
+  "peak_auc": {
+    "noise": {
+      "pooled": 0.9243185434446742,
+      "within_median": 0.9604130808950087,
+      "within_share_gt_0_8": 0.8785249457700651
+    },
+    "noise_weak": {
+      "pooled": 0.9099660389990791,
+      "within_median": 0.9436400462962963,
+      "within_share_gt_0_8": 0.8391304347826087
+    },
+    "chimeric": {
+      "pooled": 0.5183732052825304,
+      "within_median": 0.5882352941176471,
+      "within_share_gt_0_8": 0.2097902097902098
+    }
+  },
+  "mz_ranges": {
+    "0-50": {
+      "n": 312,
+      "bits": 24.061387820512817,
+      "top10": 0.0
+    },
+    "50-100": {
+      "n": 3471,
+      "bits": 7.291789397868049,
+      "top10": 0.26188418323249785
+    },
+    "100-200": {
+      "n": 7280,
+      "bits": 7.49429848901099,
+      "top10": 0.18228021978021977
+    },
+    "200-400": {
+      "n": 4569,
+      "bits": 8.49156182972204,
+      "top10": 0.08032392208360692
+    },
+    "400-1000": {
+      "n": 599,
+      "bits": 9.728594323873121,
+      "top10": 0.07345575959933222
+    }
+  },
+  "by_instrument": {
+    "LC-ESI-QTOF": {
+      "n": 217,
+      "mean": 7.468333146782845,
+      "median": 7.42854108537248
+    },
+    "LC-ESI-QFT": {
+      "n": 119,
+      "mean": 7.304677514205238,
+      "median": 7.451518844878042
+    },
+    "LC-ESI-ITFT": {
+      "n": 82,
+      "mean": 7.193264199129347,
+      "median": 7.284107735463528
+    },
+    "LC-ESI-QQ": {
+      "n": 42,
+      "mean": 8.773401147945895,
+      "median": 8.890255416354872
+    },
+    "ESI-QTOF": {
+      "n": 21,
+      "mean": 7.41842249985029,
+      "median": 7.055069756354868
+    },
+    "ESI-TOF": {
+      "n": 6,
+      "mean": 9.135694196294374,
+      "median": 9.124146744196223
+    }
+  },
+  "seconds_per_spectrum": 2.6221666666666668,
+  "n_scores": 3005
+}
