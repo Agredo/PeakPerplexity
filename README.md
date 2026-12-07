@@ -324,7 +324,17 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 3. **PeakPerplexity.Net:** .NET-Bibliothek und Kommandozeilenwerkzeug, das MGF-Dateien einliest, pro Spektrum Bits, Perplexität und Peak-Karte ausgibt und einen Bericht erzeugt.
 4. **Visualisierung:** überraschende Peaks im Spektrum farbig markieren (SciPlot), Strukturen mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 
-### 8.2 Nächste Schritte
+### 8.2 Erste Experimente (GitHub Action)
+
+Die Stufe 1 läuft als GitHub Action [`.github/workflows/dreams-pll.yml`](.github/workflows/dreams-pll.yml), bei jedem Push auf `scripts/` oder von Hand über *Run workflow*:
+
+1. installiert DreaMS (fester Commit) mit CPU-PyTorch,
+2. lädt `ssl_model.ckpt` von Hugging Face sowie Spektren (DreaMS-Beispiele und MassBank),
+3. [`scripts/inspect_checkpoint.py`](scripts/inspect_checkpoint.py): prüft, was im Checkpoint steckt (Trainingseinstellungen, Kopf `ff_out`, Optimizer-Zustände),
+4. [`scripts/score_spectra.py`](scripts/score_spectra.py): berechnet Bits pro Peak (Einzelmaskierung und MC-30), passt die Temperatur an und vergleicht saubere mit absichtlich gestörten Spektren (Rauschpeaks, chimär, falsche Präkursormasse, zufällige m/z), jeweils gegen spektrale Entropie und Peakzahl,
+5. schreibt die Ergebnisse nach [`results/`](results/) (`summary.md`, `checkpoint.md`, `scores.csv`, `peaks.csv`).
+
+### 8.3 Nächste Schritte
 
 1. `ssl_model.ckpt` laden, ohne den Kopf zu entfernen. Die gespeicherten Trainingsparameter prüfen (`train_objective = mask_mz_hot`, `focal_loss_gamma = 5`, `hot_mz_bin_size = 0.05`) und nachsehen, ob Optimizer-Zustände enthalten sind.
 2. Die PLL für einen kleinen MassBank-Ausschnitt berechnen, mit und ohne Temperature Scaling.
