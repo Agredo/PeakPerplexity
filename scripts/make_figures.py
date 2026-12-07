@@ -35,6 +35,8 @@ BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 CMAP = LinearSegmentedColormap.from_list(
     "surprisal", ["#84b9f3", "#519ced", "#257de0", "#1b64be", "#0f4a96", "#0e3d7e"])
 BITS_MIN, BITS_MAX = 4.0, 20.0
+REF = {"bits": pp.UNIFORM_BITS, "bits_tol": pp.UNIFORM_BITS - math.log2(5)}
+ref_bits = pp.UNIFORM_BITS  # set in main() depending on the bits column
 LOW_MASS = 50.0
 
 LABELS = {
@@ -152,7 +154,7 @@ def plot_spectrum(ax, spec: dict, precursor: float, title: str, show_xlabel=True
             if any(abs(mz[j] - m) < 0.025 * xmax for m in labelled):
                 continue
             labelled.append(mz[j])
-            if scored[j] and bits[j] >= 12:
+            if scored[j] and bits[j] >= ref_bits - 2:
                 ax.text(mz[j], inten[j] + (0.10 if inj[j] else 0.03), f"{bits[j]:.0f}", ha="center", va="bottom",
                         fontsize=7.5, color=TEXT)
     ax.set_xlim(0, xmax)
@@ -168,9 +170,11 @@ def add_colorbar(fig, axes):
     sm = plt.cm.ScalarMappable(norm=Normalize(BITS_MIN, BITS_MAX), cmap=CMAP)
     cb = fig.colorbar(sm, ax=axes, fraction=0.025, pad=0.01)
     cb.set_label("surprisal of a peak (bits)", color=TEXT)
-    cb.set_ticks([BITS_MIN, 8, 12, pp.UNIFORM_BITS, BITS_MAX])
-    cb.set_ticklabels([f"≤{BITS_MIN:.0f}", "8", "12", "14.3 = no knowledge", f"≥{BITS_MAX:.0f}"])
-    cb.ax.axhline(pp.UNIFORM_BITS, color=TEXT, linewidth=1)
+    ticks = sorted({BITS_MIN, 8.0, round(ref_bits, 1), 16.0, BITS_MAX})
+    cb.set_ticks(ticks)
+    cb.set_ticklabels([f"≤{t:.0f}" if t == BITS_MIN else f"≥{t:.0f}" if t == BITS_MAX
+                       else f"{t:.1f} = no knowledge" if abs(t - ref_bits) < 0.06 else f"{t:.0f}" for t in ticks])
+    cb.ax.axhline(ref_bits, color=TEXT, linewidth=1)
     cb.outline.set_visible(False)
 
 
@@ -187,7 +191,7 @@ def legend_handles(include_injected: bool, injected_label: str):
 
 def within_auc(spec):
     b, inj = spec["bits"], spec["injected"]
-    ok = np.isfinite(b)
+    ok = np.isfinite(b) & (spec["mz"] >= LOW_MASS)
     if (inj & ok).sum() < 3 or (~inj & ok).sum() < 5:
         return float("nan")
     return pp.roc_auc(b[ok & ~inj], b[ok & inj])
@@ -280,8 +284,8 @@ def fig_distribution(scores, score_col, out: Path):
     ax.set_yticks(range(1, len(conds) + 1))
     ax.set_yticklabels([f"{LABELS[c]}  (n={len(d)})" for c, d in zip(conds, data)])
     ax.invert_yaxis()
-    ax.axvline(pp.UNIFORM_BITS, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
-    ax.text(pp.UNIFORM_BITS, 0.995, " model without any knowledge", transform=ax.get_xaxis_transform(),
+    ax.axvline(ref_bits, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+    ax.text(ref_bits, 0.995, " model without any knowledge", transform=ax.get_xaxis_transform(),
             fontsize=8, color=TEXT2, va="top", ha="left")
     ax.set_xlabel("mean surprisal per spectrum (bits per peak)")
     ax.set_title("How surprised is DreaMS? One value per spectrum", loc="left")
@@ -313,7 +317,7 @@ def fig_peak_level(spectra, out: Path):
                 label=f"original peaks (n={real.size})")
         ax.hist(np.clip(inj, 0, 35.9), bins=bins, density=True, histtype="step", linewidth=2, color=ORANGE,
                 label=f"added peaks (n={inj.size})")
-        ax.axvline(pp.UNIFORM_BITS, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+        ax.axvline(ref_bits, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
         ax.set_title(f"{LABELS[cond]}: AUC {auc:.2f}", loc="left")
         ax.set_xlabel("surprisal of a single peak (bits)")
         ax.legend(frameon=False, fontsize=8, loc="upper right")
@@ -321,6 +325,38 @@ def fig_peak_level(spectra, out: Path):
             ax.spines[side].set_visible(False)
         ax.set_yticks([])
     axes[0].set_ylabel("share of peaks")
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def fig_instrument(scores, score_col, out: Path, min_n: int = 8):
+    groups = defaultdict(list)
+    for s in scores:
+        if s["cond"] == "clean" and np.isfinite(fnum(s[score_col])):
+            groups[s.get("instrument_type") or "unknown"].append(fnum(s[score_col]))
+    items = sorted([(k, v) for k, v in groups.items() if len(v) >= min_n], key=lambda kv: np.median(kv[1]))
+    if len(items) < 2:
+        return
+    fig, ax = plt.subplots(figsize=(9, 0.42 * len(items) + 1.4), layout="constrained")
+    try:
+        orient = dict(orientation="horizontal")
+        plt.figure().add_subplot().boxplot([[0, 1]], **orient)
+        plt.close()
+    except TypeError:
+        orient = dict(vert=False)
+    ax.boxplot([v for _, v in items], **orient, widths=0.55, patch_artist=True, showfliers=False,
+               medianprops=dict(color=TEXT, linewidth=1.5),
+               boxprops=dict(facecolor="#cce3fd", edgecolor=BLUE, linewidth=1.2),
+               whiskerprops=dict(color=BLUE), capprops=dict(color=BLUE))
+    ax.set_yticks(range(1, len(items) + 1))
+    ax.set_yticklabels([f"{k}  (n={len(v)})" for k, v in items])
+    ax.axvline(ref_bits, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+    ax.set_xlabel("mean surprisal per clean spectrum (bits per peak)")
+    ax.set_title("Clean spectra by instrument type: does the model just dislike unfamiliar instruments?", loc="left")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
     fig.savefig(out, dpi=160)
     plt.close(fig)
 
@@ -334,7 +370,7 @@ def roc_curve(neg, pos):
 
 
 def fig_roc(scores, score_col, cond, out: Path):
-    clean = [s for s in scores if s["condition"] == "clean_eval"]
+    clean = [s for s in scores if s["cond"] == "clean"]
     bad = [s for s in scores if s["cond"] == cond]
     if not clean or not bad:
         return
@@ -373,8 +409,10 @@ def main():
     out = a.out or (a.results / "figures")
     out.mkdir(parents=True, exist_ok=True)
 
+    global ref_bits
     peak_rows = load_csv(a.results / "peaks.csv")
     bits_col = a.bits_col or ("bits_tol" if "bits_tol" in peak_rows[0] else "bits")
+    ref_bits = REF[bits_col]
     spectra = group_peaks(peak_rows, bits_col)
     scores = load_csv(a.results / "scores.csv")
     for s in scores:
@@ -412,6 +450,9 @@ def main():
                    note="small fragments are rare in the training data → very high surprisal")
         made.append("example_low_mass.png")
     fig_distribution(scores, a.score_col, out / "distribution.png")
+    if any(s.get("instrument_type") for s in scores):
+        fig_instrument(scores, a.score_col, out / "by_instrument.png")
+        made.append("by_instrument.png")
     fig_peak_level(spectra, out / "peak_level.png")
     fig_roc(scores, a.score_col, "noise", out / "roc_noise.png")
     made += ["distribution.png", "peak_level.png", "roc_noise.png"]

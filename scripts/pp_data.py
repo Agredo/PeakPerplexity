@@ -251,6 +251,21 @@ def add_noise_peaks(spec: Spectrum, rng: np.random.Generator, frac: float = 0.3,
     return _merge(out, add_mz, add_int)
 
 
+def add_weak_noise_peaks(spec: Spectrum, rng: np.random.Generator, frac: float = 0.3, max_peaks: int = 60,
+                         rel_lo: float = 0.005, rel_hi: float = 0.03) -> Spectrum:
+    """Like add_noise_peaks, but every added peak is weak (0.5-3 % of the base peak), as typical baseline noise."""
+    out = _copy(spec, "noise_weak")
+    n_ref = min(spec.n_peaks, max_peaks)
+    k = max(3, round(frac * n_ref))
+    lo = 50.0 if spec.precursor_mz > 80 else 10.0
+    hi = max(lo + 5.0, spec.precursor_mz - 1.0)
+    add_mz = rng.uniform(lo, hi, size=k)
+    add_mz = add_mz[np.min(np.abs(add_mz[:, None] - spec.mz[None, :]), axis=1) > 0.1]
+    add_int = rng.uniform(rel_lo, rel_hi, size=add_mz.size) * spec.intensity.max()
+    out.injected_mz = add_mz.copy()
+    return _merge(out, add_mz, add_int)
+
+
 def make_chimeric(spec: Spectrum, other: Spectrum, scale: float = 0.5) -> Spectrum:
     """Mix in the fragments of a second compound (co-isolation)."""
     out = _copy(spec, "chimeric")

@@ -1,4 +1,4 @@
-name: DreaMS surprisal (Stufe 1)
+name: DreaMS surprisal (stage 1)
 
 on:
   push:
@@ -9,12 +9,12 @@ on:
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
     inputs:
+      run_name:
+        description: "Folder under results/ (e.g. run3)"
+        default: "run2"
       n_spectra:
-        description: "Anzahl sauberer Bibliotheksspektren (Hälfte Kalibrierung, Hälfte Auswertung)"
-        default: "120"
-      mc_rounds:
-        description: "Runden für MC-30 (0 = aus)"
-        default: "6"
+        description: "Clean MassBank spectra (each also as corrupted copies)"
+        default: "500"
 
 permissions:
   contents: write
@@ -25,13 +25,18 @@ concurrency:
 
 env:
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
-  N_SPECTRA: ${{ inputs.n_spectra || '120' }}
-  MC_ROUNDS: ${{ inputs.mc_rounds || '6' }}
+  RUN_NAME: ${{ inputs.run_name || 'run2' }}
+  N_SPECTRA: ${{ inputs.n_spectra || '500' }}
+  NUM_SHARDS: "6"
 
 jobs:
   score:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
 
@@ -46,7 +51,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install torch==2.2.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements-ci.txt
-          python -c "import torch, dreams; print('torch', torch.__version__)"
 
       - name: Cache DreaMS checkpoint
         uses: actions/cache@v4
@@ -60,54 +64,71 @@ jobs:
           import os
           from huggingface_hub import hf_hub_download
           p = hf_hub_download(repo_id="roman-bushuiev/DreaMS", filename="ssl_model.ckpt")
-          print(p, os.path.getsize(p))
           with open(os.environ["GITHUB_ENV"], "a") as fh:
               fh.write(f"CKPT={p}\n")
           EOF
 
-      - name: Download spectra (DreaMS examples + MassBank)
+      - name: Download spectra (DreaMS examples + MassBank, NIST format)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p data/examples data/massbank
           curl -fsSL -o data/examples/example_5_spectra.mgf \
             "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
-          gh release view --repo MassBank/MassBank-data --json tagName,assets --jq '.tagName, (.assets[] | "\(.name) \(.size)")' || true
-          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NIST.msp' -D data/massbank \
-            || gh release download --repo MassBank/MassBank-data --pattern '*.msp' -D data/massbank \
-            || echo "MassBank download failed, falling back to the example spectra"
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
           ls -la data/examples data/massbank
 
-      - name: "Schritt 1: Checkpoint untersuchen"
-        run: python scripts/inspect_checkpoint.py --ckpt "$CKPT" --out results
-
-      - name: "Schritt 2: Bits pro Peak berechnen"
+      - name: Score shard ${{ matrix.shard }}
         run: |
           python scripts/score_spectra.py --ckpt "$CKPT" \
-            --library data/massbank/*.msp \
+            --library data/massbank/MassBank_NISTformat.msp \
             --examples data/examples/example_5_spectra.mgf \
-            --n-spectra "$N_SPECTRA" --mc-rounds "$MC_ROUNDS" --out results
-
-      - name: Write job summary
-        if: always()
-        run: |
-          [ -f results/checkpoint.md ] && cat results/checkpoint.md >> "$GITHUB_STEP_SUMMARY"
-          [ -f results/summary.md ] && cat results/summary.md >> "$GITHUB_STEP_SUMMARY"
-          true
+            --n-spectra "$N_SPECTRA" --shard ${{ matrix.shard }} --num-shards "$NUM_SHARDS" \
+            --out shard/${{ matrix.shard }}
 
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: results
-          path: results/
+          name: shard-${{ matrix.shard }}
+          path: shard/
+
+  summarize:
+    needs: score
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install numpy and matplotlib
+        run: pip install numpy matplotlib
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          path: shards
+          merge-multiple: true
+
+      - name: Merge, summarize, draw figures
+        run: |
+          ls -la shards
+          python scripts/summarize.py --shards shards --out "results/$RUN_NAME" --title "PeakPerplexity $RUN_NAME"
+          python scripts/make_figures.py --results "results/$RUN_NAME"
+          cat "results/$RUN_NAME/summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ env.RUN_NAME }}
+          path: results/${{ env.RUN_NAME }}/
 
       - name: Commit results
-        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add results/
+          git add "results/$RUN_NAME"
           git diff --cached --quiet && exit 0
-          git commit -m "CI: Ergebnisse DreaMS-Surprisal (${GITHUB_SHA::7}) [skip ci]"
+          git commit -m "CI: results $RUN_NAME (${GITHUB_SHA::7}) [skip ci]"
           git pull --rebase
           git push
