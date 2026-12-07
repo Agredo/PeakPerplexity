@@ -369,28 +369,34 @@ def roc_curve(neg, pos):
     return np.array(fpr), np.array(tpr)
 
 
-def fig_roc(scores, score_col, cond, out: Path):
+def fig_roc(scores, score_col, conds, out: Path):
     clean = [s for s in scores if s["cond"] == "clean"]
-    bad = [s for s in scores if s["cond"] == cond]
-    if not clean or not bad:
+    conds = [c for c in conds if any(s["cond"] == c for s in scores)]
+    if not clean or not conds:
         return
-    fig, ax = plt.subplots(figsize=(4.8, 4.4), constrained_layout=True)
-    for col, label, color in [(score_col, "PeakPerplexity (bits/peak)", BLUE),
-                              ("spectral_entropy", "spectral entropy", ORANGE),
-                              ("n_peaks_model", "number of peaks", AQUA)]:
-        n = np.array([fnum(s[col]) for s in clean])
-        p = np.array([fnum(s[col]) for s in bad])
-        fpr, tpr = roc_curve(n[np.isfinite(n)], p[np.isfinite(p)])
-        ax.plot(fpr, tpr, color=color, linewidth=2, label=f"{label}: AUC {pp.roc_auc(n, p):.2f}")
-    ax.plot([0, 1], [0, 1], color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
-    ax.set_xlabel("clean spectra flagged (false positive rate)")
-    ax.set_ylabel("corrupted spectra flagged (true positive rate)")
-    ax.set_title(f"Clean vs. {LABELS[cond].lower()}", loc="left")
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1.01)
+    fig, axes = plt.subplots(1, len(conds), figsize=(4.8 * len(conds), 4.6), layout="constrained")
+    axes = np.atleast_1d(axes)
+    for ax, cond in zip(axes, conds):
+        bad = [s for s in scores if s["cond"] == cond]
+        for col, label, color, ls in [(score_col, "PeakPerplexity, mean bits/peak", BLUE, "-"),
+                                      ("max_bits", "PeakPerplexity, max bits", BLUE, (0, (5, 2))),
+                                      ("spectral_entropy", "spectral entropy", ORANGE, "-"),
+                                      ("n_peaks_model", "number of peaks", AQUA, "-")]:
+            n = np.array([fnum(s.get(col)) for s in clean])
+            p = np.array([fnum(s.get(col)) for s in bad])
+            if not np.isfinite(n).any():
+                continue
+            fpr, tpr = roc_curve(n[np.isfinite(n)], p[np.isfinite(p)])
+            ax.plot(fpr, tpr, color=color, linestyle=ls, linewidth=2, label=f"{label}: AUC {pp.roc_auc(n, p):.2f}")
+        ax.plot([0, 1], [0, 1], color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+        ax.set_xlabel("clean spectra flagged (false positive rate)")
+        ax.set_title(f"Clean vs. {LABELS[cond].lower()}", loc="left")
+        ax.legend(frameon=False, fontsize=8, loc="lower right")
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1.01)
+    axes[0].set_ylabel("corrupted spectra flagged (true positive rate)")
     fig.savefig(out, dpi=160)
     plt.close(fig)
 
@@ -437,24 +443,24 @@ def main():
     errs = [s for s in clean if spectra[s["sid"]]["mz"].max() > fnum(s["precursor_mz"]) + 5]
     if errs:
         s = max(errs, key=lambda x: fnum(x[a.score_col]))
-        fig_single(spectra, prec, s["sid"], f"Real library error: {s['name'][:50]} (precursor m/z {fnum(s['precursor_mz']):.1f})",
+        fig_single(spectra, prec, s["sid"], f"Real problem in the library: {s['name'][:40]}",
                    out / "example_library_error.png",
-                   note="peaks above the precursor m/z are physically impossible here")
+                   note=f"peaks above the precursor (m/z {fnum(s['precursor_mz']):.2f}) are impossible")
         made.append("example_library_error.png")
     # 4: low-mass blind spot
     low = [s for s in clean if (spectra[s["sid"]]["mz"] < LOW_MASS).sum() >= 3
            and spectra[s["sid"]]["mz"].max() <= fnum(s["precursor_mz"]) + 1]
     if low:
         s = max(low, key=lambda x: (spectra[x["sid"]]["mz"] < LOW_MASS).sum())
-        fig_single(spectra, prec, s["sid"], f"Blind spot below m/z 50: {s['name'][:50]}", out / "example_low_mass.png",
-                   note="small fragments are rare in the training data → very high surprisal")
+        fig_single(spectra, prec, s["sid"], f"Blind spot below m/z 50: {s['name'][:35]}", out / "example_low_mass.png",
+                   note="novelty, not error")
         made.append("example_low_mass.png")
     fig_distribution(scores, a.score_col, out / "distribution.png")
     if any(s.get("instrument_type") for s in scores):
         fig_instrument(scores, a.score_col, out / "by_instrument.png")
         made.append("by_instrument.png")
     fig_peak_level(spectra, out / "peak_level.png")
-    fig_roc(scores, a.score_col, "noise", out / "roc_noise.png")
+    fig_roc(scores, a.score_col, ["noise", "noise_weak"], out / "roc_noise.png")
     made += ["distribution.png", "peak_level.png", "roc_noise.png"]
     print("figures:", ", ".join(made))
 

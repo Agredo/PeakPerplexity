@@ -11,7 +11,7 @@ on:
     inputs:
       run_name:
         description: "Folder under results/ (e.g. run3)"
-        default: "run2"
+        default: "run3"
       n_spectra:
         description: "Clean MassBank spectra (each also as corrupted copies)"
         default: "500"
@@ -25,7 +25,7 @@ concurrency:
 
 env:
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
-  RUN_NAME: ${{ inputs.run_name || 'run2' }}
+  RUN_NAME: ${{ inputs.run_name || 'run3' }}
   N_SPECTRA: ${{ inputs.n_spectra || '500' }}
   NUM_SHARDS: "6"
 

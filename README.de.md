@@ -6,11 +6,11 @@
 
 PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein Modell ist, das Millionen echter Spektren gesehen hat. Ziel ist es, Spektralbibliotheken automatisch auf verrauschte, kaputte oder falsch zugeordnete Einträge zu prüfen.
 
-> **Status:** Proof of Concept. Stufe 1 läuft als GitHub Action auf öffentlichen MassBank-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)).
+> **Status:** Proof of Concept, bisher 2 Läufe. Stufe 1 läuft als GitHub Action auf öffentlichen MassBank-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand: Eingefügte Rauschpeaks werden mit einer ROC-AUC von 0,91 gefunden (spektrale Entropie: 0,59), chimäre Spektren nicht.
 
-![Ein Bibliotheksspektrum vor und nach dem Einfügen zufälliger Rauschpeaks. Jeder Peak ist danach eingefärbt, wie überraschend er für das Modell ist; die eingefügten Peaks (▼) sind deutlich dunkler.](results/run1/figures/example_noise.png)
+![Ein Bibliotheksspektrum vor und nach dem Einfügen zufälliger Rauschpeaks. Jeder Peak ist danach eingefärbt, wie überraschend er für das Modell ist; die eingefügten Peaks (▼) sind deutlich dunkler.](results/run2/figures/example_noise.png)
 
-*Jede Linie ist ein Peak, eingefärbt danach, wie überrascht das Modell von ihm ist (hell = erwartet, dunkel = überraschend). Unten: dasselbe Spektrum mit eingefügten Zufallspeaks (▼). Das Modell weiß nicht, welche Peaks eingefügt wurden, und findet die meisten davon trotzdem überraschend.*
+*Jede Linie ist ein Peak, eingefärbt danach, wie überrascht das Modell von ihm ist (hell = erwartet, dunkel = überraschend). Unten: dasselbe Spektrum mit eingefügten Zufallspeaks (▼). Das Modell weiß nicht, welche Peaks eingefügt wurden, und findet die meisten davon trotzdem überraschend. Das ist ein typischer Fall aus Lauf 2, kein ausgesuchter.*
 
 ### Wie dieses Dokument aufgebaut ist
 
@@ -218,10 +218,11 @@ Bei Sprachmodellen gibt es erprobte Mischformen:
 **Hakt:**
 - **Die Wahrscheinlichkeiten sind von der Konstruktion her nicht kalibriert.** Weil mit Focal Loss (γ = 5) statt reiner Kreuzentropie trainiert wurde, sind die Softmax-Ausgaben keine Maximum-Likelihood-Schätzung mehr. Erwartet hatten wir zu vorsichtige Wahrscheinlichkeiten. **Lauf 1 zeigt das Gegenteil, aber nur schwach:** Die beste Temperatur ist T* = 1,15, das Modell ist also leicht zu selbstsicher, und die Kalibrierung senkt die mittleren Bits nur von 8,89 auf 8,82. In der Praxis spielt das kaum eine Rolle.
 - **Nur m/z wird vorhergesagt.** Die Intensität ist Eingabe, nicht Ziel. Die PLL misst also: *Liegen die Peaks an plausiblen Stellen?*, nicht: *Sind die Intensitäten plausibel?*
-- **Auflösung 0,05 Da.** Die Bits hängen von der Fächerbreite ab; schon kleine Massenabweichungen zählen als Fehltreffer (siehe 7.1).
+- **Auflösung 0,05 Da.** Die Bits hängen von der Fächerbreite ab; schon kleine Massenabweichungen zählen als Fehltreffer. Seit Lauf 2 ist eine tolerante Bewertung (± 0,1 Da) der Haupt-Score, sie ändert die Ergebnisse aber kaum (Abschnitt 7).
 - **Trainingsbereich:** positiver Modus, Ladung 1, ≤ 1.000 Da, höchstens 60 Peaks. Spektren außerhalb davon (z. B. negativer Modus) sind für das Modell fremd und würden fälschlich als verdächtig gelten. Sie müssen ausgeschlossen oder getrennt behandelt werden.
 - **Maskierung proportional zur Intensität:** Schwache Peaks wurden im Training selten maskiert, die Vorhersagen für sie sind vermutlich weniger verlässlich.
-- **Kleine Bruchstücke:** Peaks unter m/z 50 sind ein blinder Fleck (siehe 7.1).
+- **Kleine Bruchstücke:** Peaks unter m/z 50 sind ein blinder Fleck (Abschnitt 7).
+- **Ungewohnte Geräte:** Spektren von Triple-Quadrupolen (Nominalmasse) sind deutlich überraschender als solche von QTOF- oder Orbitrap-Geräten (Abschnitt 7).
 
 ---
 
@@ -243,6 +244,12 @@ Daraus mehrere Kennzahlen:
 | **Peak-Karte** | alle $b_i$ | *welche* Peaks stören, zur Visualisierung |
 
 **Orientierungswert:** Ein Modell, das nichts gelernt hat und alle 20.000 Fächer für gleich wahrscheinlich hält, braucht $\log_2 20000 \approx 14{,}3$ Bits pro Peak. Echte Spektren sollten deutlich darunter liegen.
+
+**So umgesetzt seit Lauf 2:**
+- **Tolerante Bits:** $b_i^{\pm} = -\log_2 \sum_{|k - \mathrm{bin}(m_i)| \le 2} p_\theta(k \mid \dots)$, also die Wahrscheinlichkeit innerhalb von ± 0,1 Da. Blindes Raten kostet dann $\log_2 4000 \approx 12{,}0$ Bits.
+- **Haupt-Score:** mittlere tolerante Bits über alle Peaks mit m/z ≥ 50; Peaks unter m/z 50 werden getrennt ausgewiesen.
+- **Jeder Peak wird bewertet:** Spektren mit mehr als 60 Peaks werden in Fenster aufgeteilt: die 30 stärksten Peaks als gemeinsamer Kontext plus je 30 weitere Peaks pro Fenster.
+- **Der Basispeak wird nicht bewertet**, so wie DreaMS ihn auch im Training nie maskiert hat.
 
 **Normierung und Kalibrierung:** Bits pro Peak statt Summe, damit lange Spektren nicht automatisch schlechter abschneiden. Zusätzlich lassen sich die Werte nach Peakzahl, Präkursormasse, Instrument und Kollisionsenergie kalibrieren, z. B. als Perzentil innerhalb vergleichbarer Spektren.
 
@@ -279,9 +286,81 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 
 Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liegen in `results/run*/` (`summary.md`, `scores.csv`, `peaks.csv`, Abbildungen). Die Beschriftungen in den Abbildungen sind englisch.
 
-**So liest man die Beispielspektren:** Jede senkrechte Linie ist ein Peak, ihre Höhe ist die relative Intensität. Die Farbe zeigt, wie überrascht das Modell von diesem Peak ist: hellblau = erwartet, dunkelblau = überraschend, grau = Basispeak (nicht bewertet, wie im DreaMS-Training). Zahlen über Peaks sind ihre Bits; über 14,3 Bits liegt das Modell schlechter als blindes Raten. ▼ markiert Peaks, die wir absichtlich eingefügt haben. Der graue Bereich ist m/z unter 50.
+**So liest man die Beispielspektren:** Jede senkrechte Linie ist ein Peak, ihre Höhe ist die relative Intensität. Die Farbe zeigt, wie überrascht das Modell von diesem Peak ist: hellblau = erwartet, dunkelblau = überraschend, grau = Basispeak (nicht bewertet, wie im DreaMS-Training). Zahlen über Peaks sind ihre Bits; über der Markierung „no knowledge“ an der Farbskala (14,3 Bits exakt in Lauf 1, 12,0 Bits tolerant ab Lauf 2) liegt das Modell schlechter als blindes Raten. ▼ markiert Peaks, die wir absichtlich eingefügt haben. Der graue Bereich ist m/z unter 50. Beispielspektren für eingebaute Fehler zeigen immer den *typischen* Fall: das Spektrum, dessen Trennung dem Median über alle Spektren am nächsten liegt.
 
-### 7.1 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
+### 7.1 Lauf 2 (7. Dezember 2026, neuester Stand)
+
+**Was sich gegenüber Lauf 1 geändert hat**
+- **Mehr Daten:** 500 saubere MassBank-Spektren (nur NIST-Format) statt 120, jedes mit fünf gestörten Kopien, dazu die 5 DreaMS-Beispiele: 3.005 Spektren und 117.601 bewertete Peaks, gerechnet auf 6 GitHub-Rechnern parallel (2,6 s pro Spektrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
+- **Jeder Peak wird bewertet:** 62 der 500 Spektren haben mehr als 60 Peaks (bis zu 582); sie werden in Fenster aufgeteilt.
+- **Haupt-Score:** tolerante Bits (± 0,1 Da), gemittelt über Peaks mit m/z ≥ 50.
+- **Neue Fehlerart:** schwache Rauschpeaks mit nur 0,5–3 % des Basispeaks.
+- **Aufschlüsselung nach Gerätetyp.** MC-30 und Temperature Scaling entfallen.
+
+![Boxplots der mittleren Bits pro Peak je Spektrum für saubere und gestörte Spektren, Lauf 2](results/run2/figures/distribution.png)
+
+**Trennung sauberer und gestörter Spektren (ROC-AUC; 1,0 = perfekt, 0,5 = Zufall)**
+
+| Fehlerart | PeakPerplexity: mittlere Bits/Peak | PeakPerplexity: überraschendster Peak (Max-Bits) | Spektrale Entropie | Peakzahl | Eingefügte gegen echte Peaks (Peak-Ebene) |
+|---|---|---|---|---|---|
+| + Rauschpeaks | 0,80 | **0,91** | 0,59 | 0,60 | 0,92 |
+| + schwache Rauschpeaks (0,5–3 %) | 0,76 | 0,88 | 0,55 | 0,60 | 0,91 |
+| Chimär (2 Moleküle) | 0,56 | 0,70 | 0,71 | 0,74 | 0,52 |
+| Falsche Präkursormasse | 0,58 | 0,56 | 0,50 | 0,50 | – |
+| Zufällige m/z (Extremfall) | 0,97 | 0,84 | 0,50 | 0,50 | – |
+
+**Was erkannt wurde: Rauschen, auch schwaches**
+
+![ROC-Kurven für saubere gegen verrauschte und saubere gegen schwach verrauschte Spektren](results/run2/figures/roc_noise.png)
+
+- Der **überraschendste Peak** eines Spektrums trennt Spektren mit eingefügtem Rauschen von sauberen mit **AUC 0,91** (schwaches Rauschen: 0,88), weit vor der spektralen Entropie (0,59 bzw. 0,55).
+- Innerhalb eines typischen Spektrums liegen die eingefügten Peaks vor den echten: Trennung im Median 0,96 (schwaches Rauschen: 0,94); in 88 % (84 %) der Spektren liegt sie über 0,8.
+- **Erfolgskriterium** (AUC > 0,9, klar besser als spektrale Entropie): **für normales Rauschen mit dem Max-Score erreicht, für schwaches Rauschen noch nicht (0,88) und mit dem Mittelwert auch nicht (0,80).**
+- Zwei Einschränkungen: Das Maximum wächst mit der Zahl der Peaks (die Peakzahl allein erreicht aber nur 0,60), und unsere Rauschpeaks liegen an zufälligen Stellen. Das ist ein leichter Fall: Echtes Rauschen (Verunreinigungen, Isotopenpeaks, elektronische Spitzen) kann plausibler aussehen. Lauf 3 prüft echtes Rauschen.
+
+![Ein sauberes Spektrum und dasselbe Spektrum mit schwachen Rauschpeaks bei 0,5–3 % Intensität; die eingefügten Peaks sind dunkel](results/run2/figures/example_noise_weak.png)
+
+![Histogramme der Überraschung einzelner Peaks in Lauf 2: eingefügte Rauschpeaks sind deutlich überraschender, Bruchstücke eines zweiten Moleküls nicht](results/run2/figures/peak_level.png)
+
+**Was nicht erkannt wurde: chimäre Spektren und falsche Präkursoren**
+
+- Bruchstücke eines zweiten Moleküls sind genauso plausibel wie die echten (Peak-Ebene 0,52). Spektrale Entropie und Peakzahl schneiden hier besser ab (0,71 und 0,74), aber nur, weil ein chimäres Spektrum einfach mehr Peaks hat. Dafür braucht es Stufe 2.
+- Eine falsche Präkursormasse fällt kaum auf (0,58).
+
+![Ein sauberes Spektrum und seine chimäre Version, Lauf 2](results/run2/figures/example_chimeric.png)
+
+**Was die Änderungen gebracht haben**
+- Ohne die Peaks unter m/z 50 steigt die Trennung bei Rauschen von 0,74 auf 0,80 (gleicher Lauf, gleiche Spektren).
+- Die tolerante Bewertung (± 0,1 Da) spielt kaum eine Rolle: 0,79 exakt gegen 0,80 tolerant.
+
+**Wo das Modell unsicher ist (saubere Spektren)**
+- **Höhere Massen:** Das richtige Fach ist bei m/z 50–100 für 26 % der Peaks unter den 10 besten Tipps des Modells, über m/z 400 nur für 7 %; die Bits steigen von 7,3 auf 9,7.
+- **Schwache echte Peaks:** 8,5 Bits unter 1 % Intensität gegen 6,8 Bits über 20 %. Echte schwache Peaks sind also schon etwas überraschend, das macht schwaches Rauschen schwerer erkennbar.
+- **Unter m/z 50:** im Mittel 24 Bits, nie unter den 10 besten Tipps.
+
+![Ein kleines Molekül, dessen Bruchstücke unter m/z 50 für das Modell sehr überraschend sind](results/run2/figures/example_low_mass.png)
+
+**Neuheit gegen Fehler: Der Gerätetyp spielt eine Rolle**
+
+![Mittlere Bits pro Peak sauberer Spektren nach Gerätetyp](results/run2/figures/by_instrument.png)
+
+Saubere Spektren von Triple-Quadrupolen (LC-ESI-QQ, Nominalmasse) kosten im Mittel 8,8 Bits pro Peak, solche von QTOF- und Orbitrap-Geräten (QTOF, QFT, ITFT) 7,2–7,5. Ein Teil dessen, was der Score misst, ist also „ungewohntes Gerät“ und nicht „Fehler“. Scores müssen innerhalb eines Gerätetyps verglichen werden.
+
+**Echte Probleme in MassBank**
+
+![Ein L-Serin-Spektrum aus MassBank mit unplausiblen Peaks, zwei davon über dem Präkursor](results/run2/figures/example_library_error.png)
+
+- **L-Serin** (Q Exactive, MassBank-Eintrag MSBNK-mFam-MC20_001692): Der Basispeak bei m/z 60,045 ist ein plausibles Serin-Bruchstück, aber die neun übrigen Peaks haben Nachkommastellen, die für Bruchstücke von Serin unmöglich sind (z. B. m/z 81,28 und 92,52), und zwei davon liegen über dem Präkursor (113,78 und 119,45). Das sieht nach elektronischem Rauschen aus. Ehrlich gesagt: Eine Massendefekt-Regel hätte das auch gefunden.
+- **Glycyrrhizin** (Triple-Quadrupol, Kollisionsenergie 10): Das Spektrum enthält im Wesentlichen nur den unzerlegten Präkursor und seine Isotope in Nominalmasse. Eher ein Spektrum mit wenig Information als ein Fehler.
+- 40 der 500 sauberen Spektren haben einen Peak mehr als 1 Da über dem Präkursor; das sind vermutlich meist Isotopenpeaks des Präkursors, keine Fehler.
+
+**Als Nächstes: Lauf 3**
+- **Echte Wahrheit:** Wiederholungsspektren derselben Substanz mit gleichem Gerät und gleicher Kollisionsenergie in MassBank. Peaks, die in allen Wiederholungen vorkommen, sind echt; Einzelgänger sind wahrscheinlich Rauschen. So wird der Score an echtem Rauschen geprüft statt an selbstgemachtem.
+- **Kalibrierung je Gerätetyp** (Perzentil innerhalb vergleichbarer Spektren).
+- **Kombinierter Score:** z. B. der Mittelwert der drei überraschendsten Peaks, zwischen „Mittelwert“ und „Maximum“.
+- **GNPS** als zweiter Datensatz.
+
+### 7.2 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
 
 **Aufbau.** 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Kopien pro Fehlerart, dazu die 5 DreaMS-Beispielspektren. Gerechnet auf einem GitHub-CPU-Rechner, 3,1 s pro Spektrum. Details: [`results/run1/summary.md`](results/run1/summary.md). Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
 
@@ -307,7 +386,11 @@ Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liege
 
 **Was erkannt wurde: eingefügte Rauschpeaks**
 
-Die Abbildung ganz oben zeigt einen typischen Fall (das Beispiel, das dem Median über alle Spektren am nächsten liegt). Der Blick auf die Peak-Ebene über alle Spektren:
+Ein typischer Fall aus Lauf 1 (das Beispiel, das dem Median über alle Spektren am nächsten liegt):
+
+![Lauf 1: ein Bibliotheksspektrum vor und nach dem Einfügen von Rauschpeaks](results/run1/figures/example_noise.png)
+
+Der Blick auf die Peak-Ebene über alle Spektren:
 
 ![Histogramme der Überraschung einzelner Peaks: echte gegen eingefügte Peaks, für Rauschen und für chimäre Spektren](results/run1/figures/peak_level.png)
 
@@ -360,7 +443,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 
 ### 8.2 Risiken
 
-1. **Neuheit ist nicht dasselbe wie Fehler.** DreaMS kennt vor allem *typische* Spektren. Seltene, aber korrekte Spektren (ungewöhnliche Substanzklassen, kleine Bruchstücke, andere Geräte) werden ebenfalls überraschend sein. Lauf 1 zeigt das bereits für Bruchstücke unter m/z 50. Gegenmaßnahme: Auswertung getrennt nach Substanzklasse, Gerät und Nähe zu den Trainingsdaten.
+1. **Neuheit ist nicht dasselbe wie Fehler.** DreaMS kennt vor allem *typische* Spektren. Seltene, aber korrekte Spektren (ungewöhnliche Substanzklassen, kleine Bruchstücke, andere Geräte) werden ebenfalls überraschend sein. Lauf 1 zeigt das für Bruchstücke unter m/z 50, Lauf 2 für Spektren von Triple-Quadrupolen. Gegenmaßnahme: Auswertung getrennt nach Substanzklasse, Gerät und Nähe zu den Trainingsdaten.
 2. **Falsche Annotationen** sind mit Stufe 1 unsichtbar, nur Stufe 2 adressiert sie (durch den Chimär-Test in Lauf 1 bestätigt).
 3. **Kalibrierung:** Ohne Normierung misst der Score vor allem Peakzahl, Masse und Gerätetyp.
 4. **Trainingsbereich von DreaMS** (positiver Modus, ≤ 1.000 Da, ≤ 60 Peaks): Alles außerhalb muss gesondert behandelt werden.
@@ -377,8 +460,8 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 
 ### 8.4 Validierung
 
-- **Erfolgskriterium für den Proof of Concept:** Verrauschte Spektren werden auf Spektrum-Ebene mit **AUC > 0,9** von sauberen getrennt, **klar besser als die spektrale Entropie**, und das auf mehr als einem Datensatz (MassBank und GNPS). Stand nach Lauf 1: 0,73 (0,80 ohne Peaks unter m/z 50) gegen 0,61.
-- **Eingebaute Fehler** (seit Lauf 1): Rauschpeaks, chimäre Spektren, vertauschte Präkursoren, zufällige m/z.
+- **Erfolgskriterium für den Proof of Concept:** Verrauschte Spektren werden auf Spektrum-Ebene mit **AUC > 0,9** von sauberen getrennt, **klar besser als die spektrale Entropie**, und das auf mehr als einem Datensatz (MassBank und GNPS). Stand nach Lauf 2 (nur MassBank): 0,91 mit dem Max-Score für eingefügtes Rauschen (Entropie 0,59), 0,88 für schwaches Rauschen (Entropie 0,55); der Mittelwert erreicht 0,80 und 0,76. Es fehlen noch: echtes statt künstliches Rauschen und ein zweiter Datensatz.
+- **Eingebaute Fehler** (seit Lauf 1): Rauschpeaks, schwache Rauschpeaks (seit Lauf 2), chimäre Spektren, vertauschte Präkursoren, zufällige m/z.
 - **Echte Wahrheit** (geplant): MassBank und GNPS enthalten für viele Stoffe mehrere Spektren unter gleichen Bedingungen, und Rohdaten auf MassIVE enthalten oft wiederholte Messungen desselben Präkursors. Peaks, die in allen Wiederholungen auftauchen, sind echt; Einzelgänger sind wahrscheinlich Rauschen. So wird der Score an echtem Rauschen geprüft statt an selbstgemachtem.
 - **Neuheit gegen Fehler** (geplant): korrekte Spektren seltener Substanzklassen und Geräte mit den gestörten vergleichen.
 - **Vergleichsmaße:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer.
@@ -394,7 +477,8 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 |---|---|
 | [`.github/workflows/dreams-pll.yml`](.github/workflows/dreams-pll.yml) | GitHub Action: installiert DreaMS (fester Commit) mit CPU-PyTorch, lädt `ssl_model.ckpt` und die Spektren, führt die Skripte aus und committet die Ergebnisse |
 | [`scripts/inspect_checkpoint.py`](scripts/inspect_checkpoint.py) | Prüft, was im Checkpoint steckt (Trainingseinstellungen, Kopf `ff_out`, Optimizer-Zustände) |
-| [`scripts/score_spectra.py`](scripts/score_spectra.py) | Bits pro Peak, Test mit eingebauten Fehlern, Vergleich mit spektraler Entropie und Peakzahl |
+| [`scripts/score_spectra.py`](scripts/score_spectra.py) | Bits pro Peak (exakt und tolerant), Fenster für große Spektren, Test mit eingebauten Fehlern; läuft parallel in Shards |
+| [`scripts/summarize.py`](scripts/summarize.py) | Führt die Shards zusammen, berechnet alle AUCs und Aufschlüsselungen, schreibt `summary.md` |
 | [`scripts/pp_data.py`](scripts/pp_data.py) | MGF/MSP-Parser, Störungen, ROC-AUC (nur numpy) |
 | [`scripts/make_figures.py`](scripts/make_figures.py) | Beispielspektren und Diagramme für diese README (ohne Modell) |
 | [`results/`](results/) | Ein Ordner pro Lauf mit Zusammenfassung, CSV-Dateien und Abbildungen |
@@ -403,9 +487,9 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 
 1. ✅ `ssl_model.ckpt` mit Kopf laden und die gespeicherten Trainingseinstellungen prüfen (Lauf 1).
 2. ✅ Bits pro Peak für MassBank-Spektren, Test mit eingebauten Fehlern, Vergleichsmaße (Lauf 1).
-3. ⏳ Lauf 2: tolerante Bewertung, Peaks unter m/z 50 getrennt, Fenster für Spektren mit mehr als 60 Peaks, Test mit schwachem Rauschen, größere Stichprobe, Aufschlüsselung nach Gerät.
-4. Echte Wahrheit aus Wiederholungsspektren.
-5. Neuheit gegen Fehler: seltene Substanzklassen und Geräte.
+3. ✅ Lauf 2: tolerante Bewertung, Peaks unter m/z 50 getrennt, Fenster für Spektren mit mehr als 60 Peaks, Test mit schwachem Rauschen, 500 Spektren, Aufschlüsselung nach Gerät.
+4. ⏳ Lauf 3: echte Wahrheit aus Wiederholungsspektren, Kalibrierung je Gerätetyp, kombinierter Score, GNPS als zweiter Datensatz.
+5. Neuheit gegen Fehler: seltene Substanzklassen.
 6. FLARE-Score als Stufe 2.
 7. **.NET:** DreaMS mit Kopf nach ONNX exportieren nach dem Muster von [FLARE.onnx](https://github.com/Agredo/FLARE.onnx) (exportieren, numerisch gegen PyTorch prüfen, optional quantisieren), dann **PeakPerplexity.Net**: eine .NET-Bibliothek und ein Kommandozeilenwerkzeug, das MGF/MSP-Dateien einliest und pro Spektrum Bits, Perplexität und Peak-Karte ausgibt, mit Visualisierung über [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 8. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).

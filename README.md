@@ -6,11 +6,11 @@
 
 PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a model that has seen millions of real spectra. The goal is to check spectral libraries automatically for noisy, broken or mis-assigned entries.
 
-> **Status:** proof of concept. Stage 1 runs as a GitHub Action on public MassBank data; results are added to this README after every run ([section 7](#7-results)).
+> **Status:** proof of concept, 2 runs so far. Stage 1 runs as a GitHub Action on public MassBank data; results are added to this README after every run ([section 7](#7-results)). Latest: added noise peaks are found with ROC-AUC 0.91 (spectral entropy: 0.59); chimeric spectra are not.
 
-![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run1/figures/example_noise.png)
+![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
 
-*Each line is a peak, colored by how surprised the model is by it (light = expected, dark = surprising). Bottom: the same spectrum with random noise peaks added (▼). The model was never told which peaks were added, yet it finds most of them surprising.*
+*Each line is a peak, colored by how surprised the model is by it (light = expected, dark = surprising). Bottom: the same spectrum with random noise peaks added (▼). The model was never told which peaks were added, yet it finds most of them surprising. This is a typical case from run 2, not a hand-picked one.*
 
 ### How this document is organized
 
@@ -218,10 +218,11 @@ Language models have proven hybrids:
 **Falls short:**
 - **The probabilities are not calibrated by design.** Because training used focal loss (γ = 5) instead of plain cross-entropy, the softmax outputs are no longer a maximum-likelihood estimate. We expected overly cautious probabilities. **Run 1 shows the opposite, but only weakly:** the best temperature is T* = 1.15, so the model is slightly overconfident, and calibration only lowers the mean bits from 8.89 to 8.82. In practice this hardly matters.
 - **Only m/z is predicted.** Intensity is an input, not a target. The PLL therefore measures *are the peaks at plausible positions?*, not *are the intensities plausible?*
-- **Resolution 0.05 Da.** Bits depend on the bin width; small mass deviations already count as a miss (see 7.1).
+- **Resolution 0.05 Da.** Bits depend on the bin width; small mass deviations already count as a miss. A tolerant score (± 0.1 Da) is the main score since run 2, but it barely changes the results (section 7).
 - **Training domain:** positive mode, charge 1, ≤ 1,000 Da, at most 60 peaks. Spectra outside it (e.g. negative mode) are foreign to the model and would falsely look suspicious; they must be excluded or handled separately.
 - **Masking proportional to intensity:** weak peaks were rarely masked in training, so predictions for them may be less reliable.
-- **Small fragments:** peaks below m/z 50 are a blind spot (see 7.1).
+- **Small fragments:** peaks below m/z 50 are a blind spot (section 7).
+- **Unfamiliar instruments:** spectra from triple quadrupoles (nominal mass) are clearly more surprising than those from QTOF or Orbitrap instruments (section 7).
 
 ---
 
@@ -243,6 +244,12 @@ From these, several scores:
 | **Peak map** | all $b_i$ | *which* peaks are off, for visualization |
 
 **Reference:** a model that has learned nothing and considers all 20,000 bins equally likely needs $\log_2 20000 \approx 14.3$ bits per peak. Real spectra should be clearly below that.
+
+**As implemented since run 2:**
+- **Tolerant bits:** $b_i^{\pm} = -\log_2 \sum_{|k - \mathrm{bin}(m_i)| \le 2} p_\theta(k \mid \dots)$, i.e. the probability within ± 0.1 Da. Blind guessing then costs $\log_2 4000 \approx 12.0$ bits.
+- **Main score:** mean tolerant bits over all peaks with m/z ≥ 50; peaks below m/z 50 are reported separately.
+- **Every peak is scored:** spectra with more than 60 peaks are split into windows: the 30 strongest peaks as shared context plus 30 further peaks per window.
+- **The base peak is not scored**, just as DreaMS never masked it in training.
 
 **Normalization and calibration:** bits per peak instead of the sum, so that long spectra do not automatically score worse. In addition the values can be calibrated by peak count, precursor mass, instrument and collision energy, e.g. as a percentile among comparable spectra.
 
@@ -279,9 +286,81 @@ This combination of "spectrum alone" and "spectrum given structure" is the origi
 
 Results are added here after every run. Raw numbers per run are in `results/run*/` (`summary.md`, `scores.csv`, `peaks.csv`, figures).
 
-**How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above 14.3 bits the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50.
+**How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above the "no knowledge" mark on the color bar (14.3 bits exact in run 1, 12.0 bits tolerant from run 2 on) the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50. Example spectra for added errors are always the *typical* case: the spectrum whose separation is closest to the median over all spectra.
 
-### 7.1 Run 1 (7 December 2026): first stage-1 test
+### 7.1 Run 2 (7 December 2026, latest)
+
+**What changed against run 1**
+- **More data:** 500 clean MassBank spectra (NIST format only) instead of 120, each with five corrupted copies, plus the 5 DreaMS examples: 3,005 spectra and 117,601 scored peaks, computed on 6 GitHub runners in parallel (2.6 s per spectrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
+- **Every peak is scored:** 62 of the 500 spectra have more than 60 peaks (up to 582); they are split into windows.
+- **Main score:** tolerant bits (± 0.1 Da), averaged over peaks with m/z ≥ 50.
+- **New error type:** weak noise peaks at only 0.5–3 % of the base peak.
+- **Breakdown by instrument type.** MC-30 and temperature scaling dropped.
+
+![Box plots of the mean bits per peak per spectrum for clean and corrupted spectra, run 2](results/run2/figures/distribution.png)
+
+**Separation of clean and corrupted spectra (ROC-AUC; 1.0 = perfect, 0.5 = chance)**
+
+| Error type | PeakPerplexity: mean bits/peak | PeakPerplexity: most surprising peak (max bits) | Spectral entropy | Number of peaks | Added vs. original peaks (peak level) |
+|---|---|---|---|---|---|
+| + noise peaks | 0.80 | **0.91** | 0.59 | 0.60 | 0.92 |
+| + weak noise peaks (0.5–3 %) | 0.76 | 0.88 | 0.55 | 0.60 | 0.91 |
+| Chimeric (2 molecules) | 0.56 | 0.70 | 0.71 | 0.74 | 0.52 |
+| Wrong precursor m/z | 0.58 | 0.56 | 0.50 | 0.50 | – |
+| Random m/z (extreme) | 0.97 | 0.84 | 0.50 | 0.50 | – |
+
+**What was detected: noise, including weak noise**
+
+![ROC curves for clean vs. noisy and clean vs. weakly noisy spectra](results/run2/figures/roc_noise.png)
+
+- The **most surprising peak** of a spectrum separates spectra with added noise from clean ones with **AUC 0.91** (weak noise: 0.88), far ahead of spectral entropy (0.59 and 0.55).
+- Within a typical spectrum the added peaks rank above the original ones: median separation 0.96 (weak noise: 0.94); in 88 % (84 %) of the spectra it is above 0.8.
+- **Success criterion** (AUC > 0.9, clearly above spectral entropy): **met for normal noise with the max score, not yet for weak noise (0.88) and not with the mean (0.80).**
+- Two caveats: the maximum grows with the number of peaks (but peak count alone only reaches 0.60), and our noise peaks sit at random positions. That is an easy case: real noise (contaminants, isotope peaks, electronic spikes) can look more plausible. Run 3 tests real noise.
+
+![A clean spectrum and the same spectrum with weak noise peaks at 0.5–3 % intensity; the added peaks are dark](results/run2/figures/example_noise_weak.png)
+
+![Histograms of single-peak surprisal in run 2: added noise peaks are clearly more surprising, fragments of a second molecule are not](results/run2/figures/peak_level.png)
+
+**What was not detected: chimeric spectra and wrong precursors**
+
+- Fragments of a second molecule are exactly as plausible as the original ones (peak level 0.52). Spectral entropy and peak count do better here (0.71 and 0.74), but only because a chimeric spectrum simply has more peaks. This needs stage 2.
+- A wrong precursor mass is hardly noticed (0.58).
+
+![A clean spectrum and its chimeric version, run 2](results/run2/figures/example_chimeric.png)
+
+**What the changes brought**
+- Leaving out peaks below m/z 50 raised the separation for noise from 0.74 to 0.80 (same run, same spectra).
+- Tolerant scoring (± 0.1 Da) barely matters: 0.79 exact vs. 0.80 tolerant.
+
+**Where the model is unsure (clean spectra)**
+- **Higher masses:** the correct bin is among the model's top 10 guesses for 26 % of the peaks at m/z 50–100, but only for 7 % above m/z 400; bits rise from 7.3 to 9.7.
+- **Weak original peaks:** 8.5 bits below 1 % intensity vs. 6.8 bits above 20 %. Real weak peaks are already somewhat surprising, which makes weak noise harder to spot.
+- **Below m/z 50:** 24 bits on average, never among the top 10 guesses.
+
+![A small molecule whose fragments below m/z 50 are very surprising for the model](results/run2/figures/example_low_mass.png)
+
+**Novelty vs. error: instrument type matters**
+
+![Mean bits per peak of clean spectra by instrument type](results/run2/figures/by_instrument.png)
+
+Clean spectra from triple quadrupoles (LC-ESI-QQ, nominal mass) cost 8.8 bits per peak on average, those from QTOF and Orbitrap instruments (QTOF, QFT, ITFT) 7.2–7.5. Part of what the score measures is therefore "unfamiliar instrument", not "error". Scores must be compared within an instrument type.
+
+**Real problems found in MassBank**
+
+![An L-serine spectrum from MassBank with implausible peaks, two of them above the precursor](results/run2/figures/example_library_error.png)
+
+- **L-serine** (Q Exactive, MassBank accession MSBNK-mFam-MC20_001692): the base peak at m/z 60.045 is a plausible serine fragment, but the nine other peaks have decimals that are impossible for fragments of serine (e.g. m/z 81.28, 92.52), and two of them lie above the precursor (113.78 and 119.45). This looks like electronic noise. Honest caveat: a mass-defect rule would also catch it.
+- **Glycyrrhizin** (triple quadrupole, collision energy 10): the spectrum contains essentially only the unfragmented precursor and its isotopes at nominal mass. A spectrum with little information rather than an error.
+- 40 of the 500 clean spectra have a peak more than 1 Da above the precursor; most of these are probably isotope peaks of the precursor, not errors.
+
+**Next: run 3**
+- **Real ground truth:** replicate spectra of the same compound with the same instrument and collision energy in MassBank. Peaks present in all replicates are real; peaks seen only once are probably noise. This tests the score on real noise instead of noise we made.
+- **Calibration per instrument type** (percentile within comparable spectra).
+- **Combined score:** e.g. the mean of the three most surprising peaks, between "mean" and "max".
+- **GNPS** as a second data set.
+
+### 7.2 Run 1 (7 December 2026): first stage-1 test
 
 **Setup.** 120 clean MassBank spectra (60 for calibration, 60 for evaluation) plus 60 corrupted copies per error type, and the 5 DreaMS example spectra. Scored on a GitHub CPU runner, 3.1 s per spectrum. Details: [`results/run1/summary.md`](results/run1/summary.md). The sample is small; the AUC values are rough (about ± 0.1).
 
@@ -307,7 +386,11 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 
 **What was detected: added noise peaks**
 
-The figure at the top of this README shows a typical case (the example closest to the median over all spectra). The peak-level view over all spectra:
+A typical case from run 1 (the example closest to the median over all spectra):
+
+![Run 1: a library spectrum before and after adding noise peaks](results/run1/figures/example_noise.png)
+
+The peak-level view over all spectra:
 
 ![Histograms of single-peak surprisal: original vs. added peaks, for noise and for chimeric spectra](results/run1/figures/peak_level.png)
 
@@ -360,7 +443,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 
 ### 8.2 Risks
 
-1. **Novelty is not the same as error.** DreaMS mainly knows *typical* spectra. Rare but correct spectra (unusual compound classes, small fragments, other instruments) will also be surprising. Run 1 already shows this for fragments below m/z 50. Countermeasure: evaluate separately by compound class, instrument and distance to the training data.
+1. **Novelty is not the same as error.** DreaMS mainly knows *typical* spectra. Rare but correct spectra (unusual compound classes, small fragments, other instruments) will also be surprising. Run 1 shows this for fragments below m/z 50, run 2 for spectra from triple quadrupoles. Countermeasure: evaluate separately by compound class, instrument and distance to the training data.
 2. **Wrong annotations** are invisible to stage 1; only stage 2 addresses them (confirmed by the chimeric test in run 1).
 3. **Calibration:** without normalization the score mostly measures peak count, mass and instrument type.
 4. **Training domain of DreaMS** (positive mode, ≤ 1,000 Da, ≤ 60 peaks): everything outside must be handled separately.
@@ -377,8 +460,8 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 
 ### 8.4 Validation
 
-- **Success criterion for the proof of concept:** noisy spectra are separated from clean ones with **AUC > 0.9** at the spectrum level, **clearly better than spectral entropy**, and this holds on more than one data set (MassBank and GNPS). Status after run 1: 0.73 (0.80 without peaks below m/z 50) vs. 0.61.
-- **Built-in errors** (done since run 1): noise peaks, chimeric spectra, swapped precursors, random m/z.
+- **Success criterion for the proof of concept:** noisy spectra are separated from clean ones with **AUC > 0.9** at the spectrum level, **clearly better than spectral entropy**, and this holds on more than one data set (MassBank and GNPS). Status after run 2 (MassBank only): 0.91 with the max score for added noise (entropy 0.59), 0.88 for weak noise (entropy 0.55); the mean reaches 0.80 and 0.76. Still missing: real instead of synthetic noise, and a second data set.
+- **Built-in errors** (since run 1): noise peaks, weak noise peaks (since run 2), chimeric spectra, swapped precursors, random m/z.
 - **Real ground truth** (planned): MassBank and GNPS hold several spectra of the same compound under the same conditions, and raw data on MassIVE often contain repeated scans of the same precursor. Peaks that appear in all replicates are real; peaks that appear only once are likely noise. This tests the score on real noise instead of noise we made ourselves.
 - **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
 - **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
@@ -394,7 +477,8 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 |---|---|
 | [`.github/workflows/dreams-pll.yml`](.github/workflows/dreams-pll.yml) | GitHub Action: installs DreaMS (pinned commit) with CPU PyTorch, downloads `ssl_model.ckpt` and the spectra, runs the scripts, commits the results |
 | [`scripts/inspect_checkpoint.py`](scripts/inspect_checkpoint.py) | Checks what is inside the checkpoint (training settings, head `ff_out`, optimizer states) |
-| [`scripts/score_spectra.py`](scripts/score_spectra.py) | Bits per peak, corruption benchmark, comparison with spectral entropy and peak count |
+| [`scripts/score_spectra.py`](scripts/score_spectra.py) | Bits per peak (exact and tolerant), windows for large spectra, corruption benchmark; runs in parallel shards |
+| [`scripts/summarize.py`](scripts/summarize.py) | Merges the shards, computes all AUCs and breakdowns, writes `summary.md` |
 | [`scripts/pp_data.py`](scripts/pp_data.py) | MGF/MSP parsers, corruptions, ROC-AUC (numpy only) |
 | [`scripts/make_figures.py`](scripts/make_figures.py) | Example spectra and plots for this README (no model needed) |
 | [`results/`](results/) | One folder per run with summary, CSV files and figures |
@@ -403,9 +487,9 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 
 1. ✅ Load `ssl_model.ckpt` with its head and check the stored training settings (run 1).
 2. ✅ Bits per peak for MassBank spectra, benchmark with built-in errors, baselines (run 1).
-3. ⏳ Run 2: tolerant scoring, low-mass peaks separate, windows for spectra with more than 60 peaks, weak-noise test, larger sample, breakdown by instrument.
-4. Real ground truth from replicate spectra.
-5. Novelty vs. error: rare compound classes and instruments.
+3. ✅ Run 2: tolerant scoring, low-mass peaks separate, windows for spectra with more than 60 peaks, weak-noise test, 500 spectra, breakdown by instrument.
+4. ⏳ Run 3: real ground truth from replicate spectra, calibration per instrument type, combined score, GNPS as a second data set.
+5. Novelty vs. error: rare compound classes.
 6. FLARE score as stage 2.
 7. **.NET:** export DreaMS with head to ONNX following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx) (export, verify numerically against PyTorch, optionally quantize), then **PeakPerplexity.Net**: a .NET library and command-line tool that reads MGF/MSP files and outputs bits, perplexity and a peak map per spectrum, with visualization via [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 8. Only if all this holds up: autoregressive head or hybrid training (stage 3).
