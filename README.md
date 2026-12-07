@@ -209,7 +209,7 @@ Bei Sprachmodellen gibt es erprobte Mischformen:
 **Passt:** Der Kopf der maskierten Peak-Vorhersage gibt bereits eine **normierte Verteilung über m/z-Fächer** aus. Für jeden Peak lässt sich $p(\text{richtiges Fach} \mid \text{Rest})$ also direkt ablesen. Für Stufe 1 ist **kein neues Training nötig**.
 
 **Hakt:**
-- **Die Wahrscheinlichkeiten sind nicht kalibriert.** Weil mit Focal Loss (γ = 5) statt reiner Kreuzentropie trainiert wurde, sind die Softmax-Ausgaben keine Maximum-Likelihood-Schätzung mehr. Focal Loss belohnt hohe Sicherheit bei leichten Fällen kaum, die Wahrscheinlichkeiten fallen deshalb typischerweise zu vorsichtig aus. Folgen:
+- **Die Wahrscheinlichkeiten sind nicht kalibriert.** Weil mit Focal Loss (γ = 5) statt reiner Kreuzentropie trainiert wurde, sind die Softmax-Ausgaben keine Maximum-Likelihood-Schätzung mehr. Focal Loss belohnt hohe Sicherheit bei leichten Fällen kaum, erwartet hatten wir deshalb zu vorsichtige Wahrscheinlichkeiten. **Der erste Lauf (8.3) zeigt das Gegenteil, aber nur schwach:** T* = 1,15, das Modell ist also leicht zu selbstsicher, und die Kalibrierung senkt die mittleren Bits nur von 8,89 auf 8,82. Folgen:
   - Für eine **Rangfolge** (welches Spektrum ist verdächtiger als ein anderes?) ist das vermutlich unkritisch.
   - Die **absoluten Bits** sind aber keine echte Informationsmenge, und die Brücke zur Kompression gilt nur näherungsweise.
   - Abhilfe: nachträglich kalibrieren (siehe Stufe 1) oder den Kopf später mit reiner Kreuzentropie nachtrainieren.
@@ -334,7 +334,30 @@ Die Stufe 1 läuft als GitHub Action [`.github/workflows/dreams-pll.yml`](.githu
 4. [`scripts/score_spectra.py`](scripts/score_spectra.py): berechnet Bits pro Peak (Einzelmaskierung und MC-30), passt die Temperatur an und vergleicht saubere mit absichtlich gestörten Spektren (Rauschpeaks, chimär, falsche Präkursormasse, zufällige m/z), jeweils gegen spektrale Entropie und Peakzahl,
 5. schreibt die Ergebnisse nach [`results/`](results/) (`summary.md`, `checkpoint.md`, `scores.csv`, `peaks.csv`).
 
-### 8.3 Nächste Schritte
+### 8.3 Erste Ergebnisse (Lauf vom 7. Dezember 2026)
+
+Details in [`results/summary.md`](results/summary.md). Stichprobe: 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Varianten. Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
+
+| Frage | Ergebnis |
+|---|---|
+| Checkpoint wie erwartet? | Ja: 116,1 Mio. Parameter (464 MB), davon 20,5 Mio. im Kopf `ff_out`; die Optimizer-Zustände (928 MB) erklären die 1,4 GB; `mask_mz_hot`, Focal Loss γ = 5, Fächer 0,05 Da, 30 % Maskierung |
+| Wie überrascht ist das Modell von sauberen Spektren? | ≈ 9–10 Bits pro Peak statt 14,3 ohne Wissen. Es hat also gelernt, trifft das exakte 0,05-Da-Fach aber nur in ≈ 5 % der Fälle |
+| Erkennt es eingefügte Rauschpeaks? | **Ja, auf Peak-Ebene gut:** 16,5 statt 9,5 Bits, ROC-AUC 0,91. Auf Spektrum-Ebene AUC 0,73, besser als spektrale Entropie (0,61) und Peakzahl (0,60) |
+| Erkennt es chimäre Spektren? | **Nein** (AUC 0,49): Fragmente eines zweiten echten Moleküls wirken genauso plausibel. Das war erwartet, dafür braucht es Stufe 2 |
+| Erkennt es eine falsche Präkursormasse? | Kaum (AUC 0,58) |
+| Sanity-Check zufällige m/z | Bestanden (AUC 0,90, 13,8 Bits pro Peak) |
+| Temperatur-Kalibrierung | T* = 1,15, kaum Effekt |
+
+**Auffälligste „saubere“ Bibliotheksspektren:**
+- Ein echter Fehler: Ein b-Alanin-Spektrum (Präkursor m/z 90,0) enthält einen Peak bei m/z 499,7, also weit über dem Präkursor, und dazu ungewöhnliche Werte wie 16,4 und 30,2.
+- Neuheit statt Fehler: Mehrere Spektren mit vielen sehr kleinen Bruchstücken unter m/z ≈ 45 (z. B. 31,0, 36,0, 38,0). Diese Peaks bekommt das Modell fast ans Ende seiner Rangliste. Vermutlich kommen solche kleinen Massen in den Trainingsdaten selten vor, weil viele Geräte erst ab etwa m/z 50 messen. Das ist eine Hypothese und noch nicht geprüft.
+
+**Folgerungen für den nächsten Lauf:**
+- Tolerantere Bewertung: die Wahrscheinlichkeit über ± 0,1 Da (± 2 Fächer) summieren, damit kleine Massenabweichungen nicht wie grobe Fehler zählen.
+- Peaks unter m/z 50 getrennt ausweisen statt mitzuzählen.
+- Größere Stichprobe, damit die AUC-Werte belastbar werden.
+
+### 8.4 Nächste Schritte
 
 1. `ssl_model.ckpt` laden, ohne den Kopf zu entfernen. Die gespeicherten Trainingsparameter prüfen (`train_objective = mask_mz_hot`, `focal_loss_gamma = 5`, `hot_mz_bin_size = 0.05`) und nachsehen, ob Optimizer-Zustände enthalten sind.
 2. Die PLL für einen kleinen MassBank-Ausschnitt berechnen, mit und ohne Temperature Scaling.
