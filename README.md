@@ -185,19 +185,34 @@ Bei Sprachmodellen gibt es erprobte Mischformen:
 1. **Maskierte Peak-Vorhersage** (Gewicht 0,8):
    - 30 % der Peaks werden maskiert, **ausgewählt proportional zur Intensität**.
    - Beim maskierten Peak wird nur das m/z verdeckt (ersetzt durch −1), **die Intensität bleibt sichtbar**.
-   - Das Modell sagt eine **Wahrscheinlichkeitsverteilung über 20.000 m/z-Fächer** (*Bins*) von 0 bis 1.000 Da voraus, jedes also 0,05 Da breit. Es ist eine Klassifikation mit Kreuzentropie-Verlust, keine Regression.
+   - Das Modell sagt eine **Wahrscheinlichkeitsverteilung über 20.000 m/z-Fächer** (*Bins*) von 0 bis 1.000 Da voraus, jedes also 0,05 Da breit. Es ist eine Klassifikation mit Softmax, keine Regression.
+   - **Verlustfunktion:** laut Trainingsskript (`dreams/training/pre_train.sh`) **Focal Loss mit γ = 5**, nicht die reine Kreuzentropie. Focal Loss multipliziert die Kreuzentropie mit $(1 - p_t)^{\gamma}$, wobei $p_t$ die Wahrscheinlichkeit des richtigen Fachs ist. Leicht vorhersagbare Peaks zählen dadurch im Training kaum noch, schwierige fast voll. Das hat Folgen für unsere Bits (siehe 5.5).
 2. **Retentionsreihenfolge** (Gewicht 0,2): Zwei Spektren aus derselben LC-MS/MS-Messung. Das Modell sagt voraus, welches Molekül zuerst aus der Chromatographiesäule kam.
 
-### 5.4 Verfügbarkeit
+### 5.4 Verfügbarkeit: Welche Datei wir brauchen
 
-- Code: [github.com/pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS), MIT-Lizenz. Noch zu prüfen: ob die Lizenz auch für die Gewichte gilt.
-- Vortrainierte Gewichte auf Zenodo und Hugging Face (`roman-bushuiev/DreaMS`).
+- **Code:** [github.com/pluskal-lab/DreaMS](https://github.com/pluskal-lab/DreaMS), MIT-Lizenz.
+- **Gewichte:** auf [Zenodo](https://zenodo.org/records/10997887) (Lizenz CC BY 4.0) und [Hugging Face](https://huggingface.co/roman-bushuiev/DreaMS) (`roman-bushuiev/DreaMS`):
+
+| Datei | Größe | Inhalt |
+|---|---|---|
+| **`ssl_model.ckpt`** | ≈ 1,4 GB | Pretraining-Checkpoint **mit** dem Vorhersagekopf für maskierte Peaks (`ff_out`). **Die Datei, die PeakPerplexity braucht.** |
+| `embedding_model.ckpt` | ≈ 1,2 GB | Kontrastiv nachtrainiertes Einbettungsmodell, ohne Peak-Kopf |
+| `embedding_model_massspecgym.ckpt` | ≈ 1,2 GB | Variante des Einbettungsmodells (laut Name für MassSpecGym) |
+| `DreaMS_embedding_model_torchscript.pt` | 468 MB | Einbettungsmodell als TorchScript, ohne Peak-Kopf |
+
+- **Größe:** 468 MB entsprechen ziemlich genau 116 Mio. Parametern × 4 Byte (float32). Die `.ckpt`-Dateien sind etwa dreimal so groß, vermutlich weil sie zusätzlich die Optimizer-Zustände aus dem Training enthalten. Das ist beim ersten Laden zu prüfen. Für den ONNX-Export zählen nur die Gewichte: grob ein halbes Gigabyte in float32, quantisiert deutlich weniger.
+- **Stolperstein beim Laden:** Die bequeme Schnittstelle der DreaMS-Bibliothek (`PreTrainedModel.from_ckpt` in `dreams/api.py`, darauf bauen z. B. die Einbettungsfunktionen auf) **entfernt den Vorhersagekopf standardmäßig**. Die Funktion `remove_unused_backbone_parameters` löscht `ff_out`, `mz_masking_loss` und `ro_out`. Für PeakPerplexity muss der Checkpoint deshalb entweder direkt über die Modellklasse geladen werden (`DreaMS.load_from_checkpoint`) oder mit `remove_unused_backbone_parameters=False`.
 
 ### 5.5 Warum DreaMS so gut passt, und wo es hakt
 
 **Passt:** Der Kopf der maskierten Peak-Vorhersage gibt bereits eine **normierte Verteilung über m/z-Fächer** aus. Für jeden Peak lässt sich $p(\text{richtiges Fach} \mid \text{Rest})$ also direkt ablesen. Für Stufe 1 ist **kein neues Training nötig**.
 
 **Hakt:**
+- **Die Wahrscheinlichkeiten sind nicht kalibriert.** Weil mit Focal Loss (γ = 5) statt reiner Kreuzentropie trainiert wurde, sind die Softmax-Ausgaben keine Maximum-Likelihood-Schätzung mehr. Focal Loss belohnt hohe Sicherheit bei leichten Fällen kaum, die Wahrscheinlichkeiten fallen deshalb typischerweise zu vorsichtig aus. Folgen:
+  - Für eine **Rangfolge** (welches Spektrum ist verdächtiger als ein anderes?) ist das vermutlich unkritisch.
+  - Die **absoluten Bits** sind aber keine echte Informationsmenge, und die Brücke zur Kompression gilt nur näherungsweise.
+  - Abhilfe: nachträglich kalibrieren (siehe Stufe 1) oder den Kopf später mit reiner Kreuzentropie nachtrainieren.
 - **Nur m/z wird vorhergesagt.** Die Intensität ist Eingabe, nicht Ziel. Die PLL misst also: *Liegen die Peaks an plausiblen Stellen?*, nicht: *Sind die Intensitäten plausibel?*
 - **Auflösung 0,05 Da.** Die Bits hängen von der Fächerbreite ab. Fehler unterhalb dieser Auflösung sind unsichtbar.
 - **Trainingsbereich:** positiver Modus, Ladung 1, ≤ 1.000 Da, höchstens 60 Peaks. Spektren außerhalb davon (z. B. negativer Modus) sind für das Modell fremd und würden fälschlich als verdächtig gelten. Sie müssen ausgeschlossen oder getrennt behandelt werden.
@@ -227,6 +242,10 @@ Daraus mehrere Kennzahlen:
 **Technische Feinheit:** DreaMS hat im Training 30 % der Peaks gleichzeitig verdeckt gesehen, nicht einen einzelnen. Alternativ zur klassischen PLL kann man daher mehrfach zufällige 30-%-Teilmengen maskieren und die Überraschung je Peak mitteln (Monte-Carlo-Schätzung), um näher an der Trainingssituation zu bleiben.
 
 **Normierung und Kalibrierung:** Bits pro Peak statt Summe, damit lange Spektren nicht automatisch schlechter abschneiden. Zusätzlich die Werte nach Peakzahl, Präkursormasse, Instrument und Kollisionsenergie kalibrieren, z. B. als Perzentil innerhalb vergleichbarer Spektren.
+
+**Wahrscheinlichkeiten kalibrieren (wegen Focal Loss, siehe 5.5):** Am einfachsten mit *Temperature Scaling*. Die Logits $z$ des Kopfes werden durch eine einzige Temperatur $T$ geteilt, $p_T = \mathrm{softmax}(z / T)$. $T$ wird so gewählt, dass die mittlere negative Log-Likelihood auf einem Satz sauberer, zurückgehaltener Spektren minimal wird. Das kostet kein neues Training, ändert die Rangfolge der Fächer nicht und macht die Bits deutlich aussagekräftiger.
+
+**Laden:** `ssl_model.ckpt` direkt über die Modellklasse laden, damit der Kopf `ff_out` erhalten bleibt (siehe 5.4).
 
 **Findet:** Rauschen, chimäre Spektren, Artefakte, kaputte Exporte.
 
@@ -271,7 +290,8 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 2. **Falsche Annotationen** sind mit Stufe 1 unsichtbar, nur Stufe 2 adressiert sie.
 3. **Kalibrierung:** Ohne Normierung misst der Score vor allem Peakzahl, Masse und Gerätetyp.
 4. **Trainingsbereich von DreaMS** (positiver Modus, ≤ 1.000 Da, ≤ 60 Peaks): Alles außerhalb muss gesondert behandelt werden.
-5. **Neuheit des Ansatzes** ist bisher nur durch eine kurze, gezielte Recherche gestützt, nicht durch eine vollständige Literaturrecherche.
+5. **Kalibrierung der Wahrscheinlichkeiten:** Durch das Training mit Focal Loss sind die absoluten Bits ohne Nachkalibrierung nur bedingt aussagekräftig.
+6. **Neuheit des Ansatzes** ist bisher nur durch eine kurze, gezielte Recherche gestützt, nicht durch eine vollständige Literaturrecherche.
 
 ### 7.3 Stand der Forschung (kurze Recherche)
 
@@ -306,11 +326,12 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 
 ### 8.2 Nächste Schritte
 
-1. DreaMS-Gewichte laden und die PLL für einen kleinen MassBank-Ausschnitt berechnen.
-2. Benchmark mit eingebauten Fehlern bauen.
-3. Gegen die Baselines vergleichen.
-4. FLARE-Score als Stufe 2 dazunehmen.
-5. Erst wenn das trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
+1. `ssl_model.ckpt` laden, ohne den Kopf zu entfernen. Die gespeicherten Trainingsparameter prüfen (`train_objective = mask_mz_hot`, `focal_loss_gamma = 5`, `hot_mz_bin_size = 0.05`) und nachsehen, ob Optimizer-Zustände enthalten sind.
+2. Die PLL für einen kleinen MassBank-Ausschnitt berechnen, mit und ohne Temperature Scaling.
+3. Benchmark mit eingebauten Fehlern bauen.
+4. Gegen die Baselines vergleichen.
+5. FLARE-Score als Stufe 2 dazunehmen.
+6. Erst wenn das trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
 
 ---
 
@@ -336,6 +357,9 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 | **Pseudo-Log-Likelihood** | Ersatz dafür bei maskierten Modellen: jeden Baustein einzeln verdecken und aufsummieren |
 | **Perplexität** | $2^{\text{Bits pro Baustein}}$, „zwischen wie vielen Möglichkeiten musste geraten werden?“ |
 | **Arithmetische Kodierung** | Kompressionsverfahren, das mit Wahrscheinlichkeiten eines Modells fast optimal packt |
+| **Focal Loss** | Abgewandelte Kreuzentropie, die leichte Fälle im Training heruntergewichtet; verzerrt die ausgegebenen Wahrscheinlichkeiten |
+| **Kalibrierung** | Wahrscheinlichkeiten eines Modells so anpassen, dass sie der tatsächlichen Trefferhäufigkeit entsprechen |
+| **Temperature Scaling** | Einfachste Kalibrierung: alle Logits durch eine gelernte Zahl $T$ teilen |
 
 ---
 
@@ -356,6 +380,10 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 - [Reproducible MS/MS library cleaning pipeline in matchms](https://jcheminf.biomedcentral.com/articles/10.1186/s13321-024-00878-1)
 - [Comprehensive Curation and Harmonization of Small-Molecule MS/MS Libraries in Spectraverse](https://pubs.acs.org/ancham/article/98/5/3934/5076608/Comprehensive-Curation-and-Harmonization-of-Small)
 - [STRIKER: a spectral metadata repairing tool](https://link.springer.com/article/10.1186/s13321-026-01150-4)
+
+**Training und Kalibrierung**
+- [Focal Loss for Dense Object Detection](https://arxiv.org/abs/1708.02002) (Lin et al., 2017)
+- [On Calibration of Modern Neural Networks](https://arxiv.org/abs/1706.04599) (Guo et al., 2017): Temperature Scaling
 
 **Hybride Trainingsziele (Sprachmodelle)**
 - XLNet (Yang et al., 2019), GLM (Du et al., 2022), UL2 (Tay et al., 2022)
