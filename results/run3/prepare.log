@@ -1,0 +1,8 @@
+[data] MassBank_NISTformat.msp: 118839 read, 63117 usable (positive mode, charge 1, MS2, m/z <= 1000)
+       instrument classes: [('QTOF/TOF', 30647), ('Orbitrap/FT', 27800), ('Triple quad', 4439), ('Ion trap', 217), ('other', 14)]
+[data] gnps.mgf: 16032 read, 12194 usable (positive mode, charge 1, MS2, m/z <= 1000)
+       instrument classes: [('Orbitrap/FT', 5999), ('QTOF/TOF', 5705), ('Ion trap', 373), ('Triple quad', 76), ('other', 41)]
+[data] example_5_spectra.mgf: 5 read, 5 usable (positive mode, charge 1, MS2, m/z <= 1000)
+       instrument classes: [('Orbitrap/FT', 5)]
+[replicates] 699 groups available, 183 used, 1498 windows, peak labels {'real': 17148, 'singleton': 8319, 'ambiguous': 17086}
+[jobs] 5277 jobs, about 28614 model windows; by condition: [(('MassBank replicates', 'replicate'), 789), (('MassBank', 'clean'), 500), (('MassBank', 'noise'), 500), (('MassBank', 'noise_weak'), 500), (('MassBank', 'chimeric'), 500), (('MassBank', 'wrong_precursor'), 500), (('MassBank', 'random_mz'), 500), (('GNPS', 'clean'), 250), (('GNPS', 'noise'), 250), (('GNPS', 'noise_weak'), 250), (('GNPS', 'chimeric'), 250), (('GNPS', 'random_mz'), 250), (('GNPS', 'wrong_precursor'), 233), (('examples', 'example'), 5)]
