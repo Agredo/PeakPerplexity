@@ -363,7 +363,7 @@ def fig_instrument(scores, score_col, out: Path, min_n: int = 8):
     ax.set_yticklabels([f"{k}  (n={len(v)})" for k, v in items])
     ax.axvline(ref_bits, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
     ax.set_xlabel("mean surprisal per clean spectrum (bits per peak)")
-    ax.set_title("Clean spectra by instrument type: does the model just dislike unfamiliar instruments?", loc="left")
+    ax.set_title("Clean spectra by data set and instrument", loc="left")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
@@ -540,9 +540,9 @@ def figures_for(spectra, scores, prec, by_sid, out: Path, score_col: str, suffix
     errs = [s for s in clean if spectra[s["sid"]]["mz"].max() > fnum(s["precursor_mz"]) + 5]
     if errs:
         s = max(errs, key=lambda x: fnum(x[score_col]))
-        fig_single(spectra, prec, s["sid"], f"Real problem in the library: {s['name'][:40]}",
+        fig_single(spectra, prec, s["sid"], f"Real problem in the library: {s['name'][:32]}",
                    out / f"example_library_error{suffix}.png",
-                   note=f"peaks above the precursor (m/z {fnum(s['precursor_mz']):.2f}) are impossible")
+                   note=f"peaks above the precursor (m/z {fnum(s['precursor_mz']):.1f})")
         made.append(f"example_library_error{suffix}.png")
     low = [s for s in clean if (spectra[s["sid"]]["mz"] < LOW_MASS).sum() >= 3
            and spectra[s["sid"]]["mz"].max() <= fnum(s["precursor_mz"]) + 1]
