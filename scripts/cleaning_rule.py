@@ -52,6 +52,7 @@ def read_peaks(path: Path):
                 rows.append(("syn", r))
     for kind, r in rows:
         d = rep if kind == "rep" else syn
+        d["mz"].append(float(r["mz"]))
         d["rel_raw"].append(float(r["rel_intensity"]))
         d["bits"].append(float(r["bits"]))
         d["bits_tol"].append(float(r["bits_tol"]))
@@ -210,6 +211,84 @@ def make_figure(rep, oof, w, threshold, out: Path):
     plt.close(fig)
 
 
+def make_example(peaks_path: Path, rep, oof, w, threshold, names: dict, out: Path):
+    """One replicate spectrum before cleaning: which peaks the new clean removes, and which were singletons.
+    The spectrum is the typical case: its share of removed singletons and of removed reproducible peaks (out-of-fold)
+    is closest to the overall shares."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from make_figures import BLUE, ORANGE, TEXT, TEXT2, GRID, UNSCORED, LOWMASS_BG
+
+    y, bits = rep["y"], rep["bits"].astype(float)
+    flag = (oof > threshold) | (bits > MAX_BITS)
+    total_caught, total_lost = flag[y == 1].mean(), flag[y == 0].mean()
+    best, best_d = None, 1e9
+    for sid in np.unique(rep["sid"]):
+        m = rep["sid"] == sid
+        ns, nr = int((y[m] == 1).sum()), int((y[m] == 0).sum())
+        if ns < 4 or nr < 6 or m.sum() > 45:
+            continue
+        caught, lost = flag[m & (y == 1)].mean(), flag[m & (y == 0)].mean()
+        d = abs(caught - total_caught) + abs(lost - total_lost)
+        if d < best_d - 1e-12:
+            best, best_d = sid, d
+    if best is None:
+        return None
+    opener = gzip.open if peaks_path.suffix == ".gz" else open
+    rows = []
+    with opener(peaks_path, "rt", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["sid"] == best]
+    mz = np.array([float(r["mz"]) for r in rows])
+    rel = np.array([float(r["rel_intensity"]) for r in rows])
+    scored = np.array([r["scored"] == "1" for r in rows])
+    bt = np.array([float(r["bits"]) if r["scored"] == "1" else np.nan for r in rows])
+    label = np.array([r["label"] for r in rows])
+    p = sigmoid(w[0] + w[1] * np.log10(np.maximum(rel, REL_FLOOR)) + w[2] * np.nan_to_num(bt))
+    removed = scored & (mz >= LOW_MASS) & ((p > threshold) | (bt > MAX_BITS))
+
+    fig, ax = plt.subplots(figsize=(11, 4.2), layout="constrained")
+    lo = max(5e-4, 0.6 * rel[rel > 0].min()) if (rel > 0).any() else 5e-4
+    x0 = max(0.0, np.floor((mz.min() - 15) / 10) * 10)
+    ax.axvspan(x0, LOW_MASS, color=LOWMASS_BG, zorder=0)
+    for sel, color, lw in [(~scored, UNSCORED, 2), (scored & ~removed, BLUE, 2), (removed, ORANGE, 2.6)]:
+        ax.vlines(mz[sel], lo, rel[sel], color=color, linewidth=lw, zorder=2)
+    single = label == "singleton"
+    ax.scatter(mz[single], rel[single] * 1.6, marker="o", s=30, facecolors="none", edgecolors=TEXT, linewidths=1.2,
+               zorder=3)
+    ax.set_yscale("log")
+    ax.set_ylim(lo, 2.5)
+    ticks = [(v, t) for v, t in [(1e-3, "0.1 %"), (2e-3, "0.2 %"), (5e-3, "0.5 %"), (1e-2, "1 %"), (1e-1, "10 %"),
+                                 (1, "100 %")] if v >= lo]
+    ax.set_yticks([v for v, _ in ticks], [t for _, t in ticks])
+    ax.minorticks_off()
+    ax.set_xlim(x0, mz.max() + 0.05 * (mz.max() - x0))
+    ax.set_xlabel("m/z")
+    ax.set_ylabel("relative intensity (log scale)")
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    n_rem = int(removed.sum())
+    n_rs, n_rr = int((removed & single).sum()), int((removed & (label == "real")).sum())
+    ax.set_title(f"Cleaning a replicate spectrum: {names.get(best, '')[:45]}", loc="left")
+    ax.set_title(best.split(":", 1)[-1].replace("#rep", ""), loc="right", fontsize=8.5, fontweight="normal", color=TEXT2)
+    handles = [Line2D([0], [0], color=BLUE, linewidth=2, label="kept"),
+               Line2D([0], [0], color=ORANGE, linewidth=2.6, label=f"removed by the new clean ({n_rem})"),
+               Line2D([0], [0], color=UNSCORED, linewidth=2, label="base peak (not scored)"),
+               Line2D([0], [0], marker="o", color="w", markerfacecolor="none", markeredgecolor=TEXT, markersize=7,
+                      label=f"found in no other replicate ({int(single.sum())})")]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8.5, ncol=4)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    info = {"sid": best, "name": names.get(best, ""), "removed": n_rem, "removed_singletons": n_rs,
+            "removed_reproducible": n_rr, "singletons": int(single.sum()), "reproducible": int((label == "real").sum()),
+            "peaks": int(len(mz))}
+    print("example:", info)
+    return info
+
+
 # --------------------------------------------------------------------------- main
 
 def main():
@@ -349,6 +428,10 @@ def main():
                "by_instrument": by_inst, "synthetic": syn_rows, "clean_spectra": clean_rows}
     (a.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     make_figure(rep, oof, w, t, a.out / "figures" / "cleaning_rule.png")
+    with open(a.run / "scores.csv", encoding="utf-8") as fh:
+        names = {r["sid"]: r["name"] for r in csv.DictReader(fh)}
+    metrics["example"] = make_example(peaks_path, rep, oof, w, t, names, a.out / "figures" / "cleaning_example.png")
+    (a.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     write_summary(a, metrics, variants)
     print("wrote", a.out)
 
@@ -409,6 +492,11 @@ def write_summary(a, m, variants):
         md.append(f"| {c['dataset']} | {c['n_peaks']} | {pct(c['below_0.1'])} | {pct(c['below_1'])} | "
                   f"{pct(c.get('old_removed'))} | {pct(c.get('new_removed'))} | {pct(c.get('new_07_removed'))} |")
     md += ["", "![Cleaning rule](figures/cleaning_rule.png)", ""]
+    if m.get("example"):
+        e = m["example"]
+        md += [f"Example: `{e['sid']}` ({e['name']}): {e['removed']} of {e['peaks']} peaks removed, "
+               f"{e['removed_singletons']} of {e['singletons']} singletons and {e['removed_reproducible']} of "
+               f"{e['reproducible']} reproducible peaks.", "", "![Example](figures/cleaning_example.png)", ""]
     (a.out / "summary.md").write_text("\n".join(md), encoding="utf-8")
 
 

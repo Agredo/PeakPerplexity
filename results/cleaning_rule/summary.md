@@ -81,3 +81,7 @@
 | MassBank replicates | 32648 | 0.0 % | 35.3 % | – | – | – |
 
 ![Cleaning rule](figures/cleaning_rule.png)
+
+Example: `MassBank_NISTformat:MSBNK-RIKEN-PR303484#rep` (7-Methylsulfenylheptyl isothiocyanate): 6 of 46 peaks removed, 5 of 10 singletons and 1 of 27 reproducible peaks.
+
+![Example](figures/cleaning_example.png)

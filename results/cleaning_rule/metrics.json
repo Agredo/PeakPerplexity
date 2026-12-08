@@ -569,5 +569,15 @@
       "below_0.1": 0.0,
       "below_1": 0.35334476843910806
     }
-  ]
+  ],
+  "example": {
+    "sid": "MassBank_NISTformat:MSBNK-RIKEN-PR303484#rep",
+    "name": "7-Methylsulfenylheptyl isothiocyanate",
+    "removed": 6,
+    "removed_singletons": 5,
+    "removed_reproducible": 1,
+    "singletons": 10,
+    "reproducible": 27,
+    "peaks": 46
+  }
 }
