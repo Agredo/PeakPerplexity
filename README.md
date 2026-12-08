@@ -10,7 +10,7 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - Added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59), single noise peaks with 0.95.
 > - On **real** noise (peaks that appear in only one of several replicate measurements) intensity alone reaches 0.81; intensity + bits reach 0.85.
 > - Chimeric spectra and wrong precursors are not found.
-> - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)).
+> - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
 
@@ -605,6 +605,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 8 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring) |
 | [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`score`, `clean`) |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit tests against test vectors from Python |
+| [`.github/workflows/release-onnx.yml`](.github/workflows/release-onnx.yml) | Publishes the models of an export run as a GitHub release (settings in [`.github/release-notes/release.env`](.github/release-notes/release.env)) |
 
 ### 9.2 ONNX models and .NET
 
@@ -633,7 +634,7 @@ peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out s
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --max-bits 14.3
 ```
 
-**Getting the models:** the `onnx-dotnet` workflow builds them from the public DreaMS checkpoint (or locally: `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`). A permanent download is planned. The DreaMS weights are licensed CC BY 4.0 (Bushuiev et al.), so the derived models must credit them.
+**Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1), with SHA-256 checksums and a description of inputs and outputs. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
 
 ### 9.3 Roadmap
 
@@ -645,10 +646,11 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 6. ✅ **.NET:** DreaMS with head as ONNX (INT8, FP8, INT4, verified against PyTorch, following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx)) and **PeakPerplexity.Net** with the command-line tool (`score`, `clean`).
 7. Cleaning rule from intensity + bits, fitted on the replicate data, instead of a fixed bits threshold (Python and .NET).
 8. Faster: mask several peaks per pass, as in training; check against the one-peak-per-pass reference.
-9. Publish the ONNX models permanently and PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
-10. Novelty vs. error: rare compound classes.
-11. FLARE score as stage 2 (chimeric spectra, wrong precursors).
-12. Only if all this holds up: autoregressive head or hybrid training (stage 3).
+9. ✅ ONNX models published: release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) (INT8, INT4).
+10. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+11. Novelty vs. error: rare compound classes.
+12. FLARE score as stage 2 (chimeric spectra, wrong precursors).
+13. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
 

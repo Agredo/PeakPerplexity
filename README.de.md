@@ -10,7 +10,7 @@ PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein
 > - Eingefügte Rauschpeaks in kuratierten Spektren werden mit AUC 0,91 gefunden (spektrale Entropie: 0,59), einzelne Rauschpeaks mit 0,95.
 > - Bei **echtem** Rauschen (Peaks, die nur in einer von mehreren Wiederholungsmessungen vorkommen) erreicht die Intensität allein 0,81, Intensität + Bits 0,85.
 > - Chimäre Spektren und falsche Präkursoren werden nicht erkannt.
-> - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
+> - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1).
 
 ![Ein Bibliotheksspektrum vor und nach dem Einfügen zufälliger Rauschpeaks. Jeder Peak ist danach eingefärbt, wie überraschend er für das Modell ist; die eingefügten Peaks (▼) sind deutlich dunkler.](results/run2/figures/example_noise.png)
 
@@ -605,6 +605,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET-8-Bibliothek (MGF/MSP-Leser, Vorverarbeitung, Bewertung mit ONNX Runtime) |
 | [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Kommandozeilenwerkzeug `peakperplexity` (`score`, `clean`) |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit-Tests gegen Testvektoren aus Python |
+| [`.github/workflows/release-onnx.yml`](.github/workflows/release-onnx.yml) | Veröffentlicht die Modelle eines Export-Laufs als GitHub-Release (Einstellungen in [`.github/release-notes/release.env`](.github/release-notes/release.env)) |
 
 ### 9.2 ONNX-Modelle und .NET
 
@@ -633,7 +634,7 @@ peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out s
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --max-bits 14.3
 ```
 
-**Woher die Modelle kommen:** Der Workflow `onnx-dotnet` baut sie aus dem öffentlichen DreaMS-Checkpoint (oder lokal: `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`). Ein dauerhafter Download ist geplant. Die DreaMS-Gewichte stehen unter CC BY 4.0 (Bushuiev et al.), abgeleitete Modelle müssen sie also nennen.
+**Woher die Modelle kommen:** INT8 und INT4 gibt es zum Herunterladen im Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1), mit SHA-256-Prüfsummen und einer Beschreibung der Ein- und Ausgaben. FP8 wird nicht veröffentlicht (so groß wie INT8, aber ungenauer). Selbst bauen: mit dem Workflow `onnx-dotnet` oder lokal mit `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. Die Modelle sind aus den DreaMS-Gewichten abgeleitet (Bushuiev et al., CC BY 4.0) und stehen unter derselben Lizenz.
 
 ### 9.3 Fahrplan
 
@@ -645,10 +646,11 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 6. ✅ **.NET:** DreaMS mit Kopf als ONNX (INT8, FP8, INT4, gegen PyTorch geprüft, nach dem Muster von [FLARE.onnx](https://github.com/Agredo/FLARE.onnx)) und **PeakPerplexity.Net** mit Kommandozeilenwerkzeug (`score`, `clean`).
 7. Bereinigungsregel aus Intensität + Bits, angepasst an den Replikatdaten, statt einer festen Bits-Schwelle (Python und .NET).
 8. Schneller: mehrere Peaks pro Durchlauf maskieren, wie im Training; gegen die Referenz mit einem Peak pro Durchlauf prüfen.
-9. ONNX-Modelle dauerhaft veröffentlichen und PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
-10. Neuheit gegen Fehler: seltene Substanzklassen.
-11. FLARE-Score als Stufe 2 (chimäre Spektren, falsche Präkursoren).
-12. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
+9. ✅ ONNX-Modelle veröffentlicht: Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) (INT8, INT4).
+10. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+11. Neuheit gegen Fehler: seltene Substanzklassen.
+12. FLARE-Score als Stufe 2 (chimäre Spektren, falsche Präkursoren).
+13. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
 
 ---
 
