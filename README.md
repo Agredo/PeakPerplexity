@@ -6,7 +6,11 @@
 
 PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a model that has seen millions of real spectra. The goal is to check spectral libraries automatically for noisy, broken or mis-assigned entries.
 
-> **Status:** proof of concept, 3 runs so far. Stage 1 runs as a GitHub Action on public MassBank and GNPS data; results are added to this README after every run ([section 7](#7-results)). Latest: on **real** noise (peaks that appear in only one of several replicate measurements) the score reaches ROC-AUC 0.80 and adds information beyond intensity; added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59); chimeric spectra are not found.
+> **Status:** proof of concept, 4 runs so far. Stage 1 runs as a GitHub Action on public MassBank and GNPS data; results are added to this README after every run ([section 7](#7-results)). Latest:
+> - Added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59), single noise peaks with 0.95.
+> - On **real** noise (peaks that appear in only one of several replicate measurements) intensity alone reaches 0.81; intensity + bits reach 0.85.
+> - Chimeric spectra and wrong precursors are not found.
+> - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
 
@@ -288,7 +292,63 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 
 **How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above the "no knowledge" mark on the color bar (14.3 bits exact in run 1, 12.0 bits tolerant from run 2 on) the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50. Example spectra for added errors are always the *typical* case: the spectrum whose separation is closest to the median over all spectra.
 
-### 7.1 Run 3 (8 December 2026, latest)
+### 7.1 Run 4 (8 December 2026, latest)
+
+**What was new**
+- **Stricter replicate groups:** the replicates of a group must resemble each other (cosine ≥ 0.7; members below that are removed one by one). 268 groups, 1,092 spectra, 24,541 reproducible and 8,107 singleton peaks (m/z ≥ 50).
+- **Exact bits** are now the primary score for decisions about single peaks.
+- **GNPS at the peak level**, plus a curated subset **"GNPS gold"** (200 spectra rated with the best library quality).
+- **At most 200 peaks per spectrum** (the most intense ones), and jobs dealt out by their number of windows. All 6,791 spectra were scored, no runner hit the time limit (4.4 s per spectrum). Details: [`results/run4/summary.md`](results/run4/summary.md).
+
+**Real noise: the bits help, but on their own they no longer beat intensity**
+
+![Left: surprisal of reproducible vs. singleton peaks. Right: separation at the same intensity](results/run4/figures/replicate_peaks.png)
+
+| Score (ROC-AUC singleton vs. reproducible) | Run 3 | Run 4, stricter groups |
+|---|---|---|
+| PeakPerplexity bits, exact bin | 0.80 | 0.74 |
+| PeakPerplexity bits, tolerant (± 0.1 Da) | 0.75 | 0.70 |
+| Intensity alone (weaker = more suspicious) | 0.73 | 0.81 |
+| Model with intensity only (5-fold cross-validation by group) | 0.73 | 0.80 |
+| Model with intensity + bits (5-fold cross-validation by group) | 0.80 | **0.85** |
+
+- **The stricter groups change the picture.** When the replicates really agree, almost all singletons are weak peaks: 5,574 of 8,107 are below 1 % intensity, only 11 are above 20 %. Intensity alone therefore gets stronger (0.73 → 0.81), the bits alone get weaker (0.80 → 0.74).
+- **What holds in both runs: bits + intensity beat intensity alone** (run 3: 0.73 → 0.80, run 4: 0.80 → 0.85). At the same intensity the bits still separate (0.70 below 1 % intensity, 0.71 at 1–5 %), which is exactly where cleaning decisions are made. Above 5 % there are too few singletons to say much (137 and 11).
+- **Consequence:** a cleaning rule should combine intensity and bits instead of using a fixed bits threshold ([roadmap](#93-roadmap)).
+- **By instrument:** QTOF/TOF 0.74, Orbitrap/FT 0.64, triple quadrupole 0.50 (no signal, as in run 3).
+
+![Three replicate spectra of voacristine that agree well with each other; peaks found in no other replicate are circled](results/run4/figures/replicate_example.png)
+
+*With the stricter groups the replicates look alike (compare procyanidin B1 in run 3). The circled singletons are all small peaks, which is why intensity alone already separates well.*
+
+**GNPS at the peak level: works despite the raw spectra**
+
+| | MassBank | GNPS | GNPS gold |
+|---|---|---|---|
+| Spectrum level, noise peaks (max score) | **0.91** | 0.75 | 0.68 |
+| Spectrum level, weak noise peaks (max score) | 0.88 | 0.65 | 0.63 |
+| Peak level, noise peaks (exact bits) | **0.95** | 0.85 | 0.78 |
+| Peak level, weak noise peaks (exact bits) | 0.94 | **0.88** | 0.86 |
+| Median AUC within a spectrum, weak noise peaks | 0.97 | 0.92 | 0.89 |
+| Peak level, chimeric | 0.51 | 0.53 | 0.53 |
+| Clean spectra: median number of peaks | 17 | 96 | 109 |
+| Clean spectra with a peak > 1 Da above the precursor | 8 % | 60 % | 66 % |
+
+*ROC-AUC. Spectral entropy reaches only 0.54–0.59 for noise and weak noise peaks in all three data sets.*
+
+- **MassBank confirms runs 2 and 3.**
+- **GNPS:** at the spectrum level a little better than in run 3 (0.75 vs. 0.69), at the peak level clearly useful. For raw spectra the score is a **peak filter**, not a spectrum filter.
+- **"GNPS gold" is not cleaner.** Its spectra have even more peaks and more peaks above the precursor. The label rates the *annotation* (is the structure right?), not the quality of the spectrum.
+
+![GNPS: surprisal of original vs. added peaks (tolerant bits; exact bits separate slightly better, see table)](results/run4/figures/peak_level_gnps.png)
+
+**Still not detected:** chimeric spectra (peak level 0.51–0.53) and wrong precursor m/z (at most 0.58). Both need stage 2.
+
+**Next**
+- A cleaning rule from intensity + bits, fitted on the replicate data, in Python and .NET.
+- Faster scoring: mask several peaks per pass, as in training, and check the result against the current one-peak-per-pass reference.
+
+### 7.2 Run 3 (8 December 2026)
 
 **What was new**
 - **Real ground truth.** MassBank replicate groups: spectra of the same compound (full InChIKey) with the same adduct, instrument type, collision energy and contributor, exact duplicates removed. A peak counts as **reproducible** if it appears in at least half of the other replicates, as a **singleton** if it appears in none (tolerance 0.01 Da + 10 ppm, 0.3 Da for low-resolution instruments). 183 groups, 710 spectra, 14,272 reproducible and 7,054 singleton peaks (m/z ≥ 50).
@@ -344,7 +404,7 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 - Cap the number of peaks per spectrum and balance the runners, so that no runner hits the time limit.
 - Then the ONNX export for .NET.
 
-### 7.2 Run 2 (7 December 2026)
+### 7.3 Run 2 (7 December 2026)
 
 **What changed against run 1**
 - **More data:** 500 clean MassBank spectra (NIST format only) instead of 120, each with five corrupted copies, plus the 5 DreaMS examples: 3,005 spectra and 117,601 scored peaks, computed on 6 GitHub runners in parallel (2.6 s per spectrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -416,7 +476,7 @@ Clean spectra from triple quadrupoles (LC-ESI-QQ, nominal mass) cost 8.8 bits pe
 - **Combined score:** e.g. the mean of the three most surprising peaks, between "mean" and "max".
 - **GNPS** as a second data set.
 
-### 7.3 Run 1 (7 December 2026): first stage-1 test
+### 7.4 Run 1 (7 December 2026): first stage-1 test
 
 **Setup.** 120 clean MassBank spectra (60 for calibration, 60 for evaluation) plus 60 corrupted copies per error type, and the 5 DreaMS example spectra. Scored on a GitHub CPU runner, 3.1 s per spectrum. Details: [`results/run1/summary.md`](results/run1/summary.md). The sample is small; the AUC values are rough (about ± 0.1).
 
@@ -516,9 +576,9 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 
 ### 8.4 Validation
 
-- **Success criterion for the proof of concept:** noisy spectra are separated from clean ones with **AUC > 0.9** at the spectrum level, **clearly better than spectral entropy**, and this holds on more than one data set (MassBank and GNPS). Status after run 3: on curated MassBank spectra 0.91 with the max score for added noise (entropy 0.59), 0.88 for weak noise; on the raw GNPS spectra only 0.69 and 0.60 at the spectrum level, but 0.83 and 0.89 within a spectrum. On real noise from replicates: 0.80 at the peak level, beyond what intensity alone explains.
+- **Success criterion for the proof of concept:** noisy spectra are separated from clean ones with **AUC > 0.9** at the spectrum level, **clearly better than spectral entropy**, and this holds on more than one data set (MassBank and GNPS). Status after run 4: met on curated MassBank spectra (0.91 with the max score for added noise, entropy 0.59; 0.88 for weak noise). Not met on the raw GNPS spectra at the spectrum level (0.75 and 0.65), but at the peak level they reach 0.85 and 0.88. On real noise from replicates the bits alone (0.74) are weaker than intensity alone (0.81), but together they reach 0.85.
 - **Built-in errors** (since run 1): noise peaks, weak noise peaks (since run 2), chimeric spectra, swapped precursors, random m/z.
-- **Real ground truth** (since run 3): MassBank holds several spectra of the same compound under the same conditions. Peaks that appear in most replicates are real; peaks that appear only once are likely noise. This tests the score on real noise instead of noise we made ourselves. Raw data on MassIVE with repeated scans of the same precursor would be an even cleaner source.
+- **Real ground truth** (since run 3, stricter since run 4): MassBank holds several spectra of the same compound under the same conditions. Peaks that appear in most replicates are real; peaks that appear only once are likely noise. This tests the score on real noise instead of noise we made ourselves. Raw data on MassIVE with repeated scans of the same precursor would be an even cleaner source.
 - **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
 - **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
 - **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries.
@@ -539,18 +599,56 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`scripts/pp_data.py`](scripts/pp_data.py) | MGF/MSP parsers, corruptions, ROC-AUC (numpy only) |
 | [`scripts/make_figures.py`](scripts/make_figures.py) | Example spectra and plots for this README (no model needed) |
 | [`results/`](results/) | One folder per run with summary, CSV files and figures |
+| [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX export and verification, then .NET tests and a test run of the command-line tool |
+| [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exports DreaMS with the masked-peak head to ONNX, quantizes it, compares it with PyTorch and writes test vectors for .NET |
+| [`onnx/results/`](onnx/results/) | Verification report ([`verification.md`](onnx/results/verification.md)) and .NET report ([`dotnet.md`](onnx/results/dotnet.md)) |
+| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 8 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring) |
+| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`score`, `clean`) |
+| [`dotnet/tests/`](dotnet/tests/) | xUnit tests against test vectors from Python |
 
-### 9.2 Roadmap
+### 9.2 ONNX models and .NET
+
+DreaMS with its masked-peak head is exported to ONNX (input: up to 61 peaks incl. the precursor token, plus the position of the masked peak; output: log-probabilities over the 20,000 m/z bins). To save space, **only variants with 8 bits or fewer per weight are kept**; the float32 model (464 MB) exists only temporarily for the comparison.
+
+| Variant | Size | Time per spectrum (CPU) | Mean deviation from PyTorch (bits) | 99th percentile | Pearson r | Noise detection AUC |
+|---|---|---|---|---|---|---|
+| PyTorch (reference) | – | 3.26 s | 0 | 0 | 1 | 0.953 |
+| **INT8** | 117 MB | 3.30 s | **0.04** | 0.18 | 0.9999 | 0.953 |
+| FP8 (E4M3) | 117 MB | 3.37 s | 0.12 | 0.47 | 0.9995 | 0.954 |
+| **INT4** | 73 MB | 2.78 s | 0.49 | 2.03 | 0.991 | 0.953 |
+| *INT8 dynamic (discarded)* | 117 MB | 1.48 s | 4.28 | 12.49 | 0.558 | 0.613 |
+
+*165 spectra (5 DreaMS examples, 80 MassBank spectra, the same 80 with added noise peaks), 5,496 peaks. Details: [`onnx/results/verification.md`](onnx/results/verification.md).*
+
+- **Only the weights are quantized**, the computation stays in float32. Quantizing the activations too (dynamic INT8) would be twice as fast, but the scores fall apart (AUC 0.61).
+- **Recommendation:** INT8 as the default (closest to PyTorch), INT4 when size matters: the noise detection is unchanged, single peaks deviate by half a bit on average. FP8 is as large as INT8 but less precise.
+- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, and the bits match Python ONNX Runtime exactly. 8 tests run in every workflow run.
+- **Speed:** about 3.5 s per spectrum on a GitHub runner, because every peak needs its own pass through the model ([roadmap](#93-roadmap)).
+
+```bash
+# bits per spectrum (and optionally per peak) as CSV
+peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out scores.csv --peaks peaks.csv
+
+# remove peaks that are more surprising than blind guessing (14.3 bits)
+peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --max-bits 14.3
+```
+
+**Getting the models:** the `onnx-dotnet` workflow builds them from the public DreaMS checkpoint (or locally: `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`). A permanent download is planned. The DreaMS weights are licensed CC BY 4.0 (Bushuiev et al.), so the derived models must credit them.
+
+### 9.3 Roadmap
 
 1. ✅ Load `ssl_model.ckpt` with its head and check the stored training settings (run 1).
 2. ✅ Bits per peak for MassBank spectra, benchmark with built-in errors, baselines (run 1).
 3. ✅ Run 2: tolerant scoring, low-mass peaks separate, windows for spectra with more than 60 peaks, weak-noise test, 500 spectra, breakdown by instrument.
 4. ✅ Run 3: real ground truth from replicate spectra, calibration per instrument class, top-3 score, GNPS as a second data set.
-5. ⏳ Run 4: stricter replicate groups, exact bits at the peak level, GNPS at the peak level and a curated subset, peak cap and balanced runners.
-6. Novelty vs. error: rare compound classes.
-7. FLARE score as stage 2.
-8. **.NET:** export DreaMS with head to ONNX following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx) (export, verify numerically against PyTorch, optionally quantize), then **PeakPerplexity.Net**: a .NET library and command-line tool that reads MGF/MSP files and outputs bits, perplexity and a peak map per spectrum, with visualization via [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
-9. Only if all this holds up: autoregressive head or hybrid training (stage 3).
+5. ✅ Run 4: stricter replicate groups, exact bits at the peak level, GNPS at the peak level and a curated subset, peak cap and balanced runners.
+6. ✅ **.NET:** DreaMS with head as ONNX (INT8, FP8, INT4, verified against PyTorch, following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx)) and **PeakPerplexity.Net** with the command-line tool (`score`, `clean`).
+7. Cleaning rule from intensity + bits, fitted on the replicate data, instead of a fixed bits threshold (Python and .NET).
+8. Faster: mask several peaks per pass, as in training; check against the one-peak-per-pass reference.
+9. Publish the ONNX models permanently and PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+10. Novelty vs. error: rare compound classes.
+11. FLARE score as stage 2 (chimeric spectra, wrong precursors).
+12. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
 
