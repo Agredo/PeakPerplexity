@@ -1,0 +1,60 @@
+name: Release ONNX models
+
+# Publishes quantized ONNX models from an earlier "ONNX export and .NET" run as a GitHub release.
+# Started by hand only. Release assets of public repositories are free.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Run ID of the ONNX export workflow whose models are published"
+        required: true
+      tag:
+        description: "Release tag"
+        default: "onnx-models-v1"
+      notes:
+        description: "Release notes file in the repository"
+        default: ".github/release-notes/onnx-models-v1.md"
+      variants:
+        description: "Space-separated variants to publish"
+        default: "int8 int4"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: onnx-models
+          path: models
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.run_id }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.notes }}
+          VARIANTS: ${{ inputs.variants }}
+        run: |
+          set -euo pipefail
+          ls -la models
+          files=()
+          for v in $VARIANTS; do
+            f="models/peakperplexity-dreams-$v.onnx"
+            test -f "$f"
+            files+=("$f")
+          done
+          (cd models && sha256sum $(for v in $VARIANTS; do echo "peakperplexity-dreams-$v.onnx"; done)) > SHA256SUMS.txt
+          sed "s/RUN_ID/$RUN_ID/g" "$NOTES" > notes.md
+          { echo; echo '**SHA-256**'; echo; echo '```'; cat SHA256SUMS.txt; echo '```'; } >> notes.md
+          gh release create "$TAG" "${files[@]}" SHA256SUMS.txt \
+            --title "ONNX models v1: DreaMS with masked-peak head (INT8, INT4)" \
+            --notes-file notes.md --target "$GITHUB_SHA"
