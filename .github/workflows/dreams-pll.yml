@@ -18,6 +18,9 @@ on:
       n_gnps:
         description: "Clean GNPS spectra for the synthetic benchmark"
         default: "250"
+      n_gnps_curated:
+        description: "Clean spectra from the curated GNPS subset"
+        default: "200"
       replicate_windows:
         description: "Compute budget (model windows) for MassBank replicate groups"
         default: "1500"
@@ -36,6 +39,7 @@ env:
   RUN_NAME: ${{ inputs.run_name || 'run4' }}
   N_MASSBANK: ${{ inputs.n_massbank || '500' }}
   N_GNPS: ${{ inputs.n_gnps || '250' }}
+  N_GNPS_CURATED: ${{ inputs.n_gnps_curated || '200' }}
   REPLICATE_WINDOWS: ${{ inputs.replicate_windows || '1500' }}
   NUM_SHARDS: "10"
 
@@ -68,7 +72,8 @@ jobs:
           [ -s data/gnps/gnps.mgf ] && GNPS_ARG="--gnps data/gnps/gnps.mgf"
           python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp $GNPS_ARG \
             --examples data/examples/example_5_spectra.mgf \
-            --n-massbank "$N_MASSBANK" --n-gnps "$N_GNPS" --replicate-windows "$REPLICATE_WINDOWS" \
+            --n-massbank "$N_MASSBANK" --n-gnps "$N_GNPS" --n-gnps-curated "$N_GNPS_CURATED" \
+            --replicate-windows "$REPLICATE_WINDOWS" --peak-cap 200 --min-cos 0.7 \
             --out jobs.jsonl.gz | tee prepare.log
 
       - uses: actions/upload-artifact@v4

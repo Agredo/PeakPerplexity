@@ -161,8 +161,18 @@ def main():
     scorer = Scorer(model)
     print(f"[model] loaded in {time.time() - t0:.1f}s", flush=True)
 
-    mine = [js for i, js in enumerate(read_jobs(a.jobs)) if i % a.num_shards == a.shard]
-    print(f"[plan] shard {a.shard}/{a.num_shards} takes {len(mine)} jobs", flush=True)
+    # balance the shards by model windows (longest jobs first, always to the least loaded shard)
+    jobs = list(read_jobs(a.jobs))
+    cost = [len(scorer.windows(spec)) for _, spec in jobs]
+    load = [0] * a.num_shards
+    owner = [0] * len(jobs)
+    for i in sorted(range(len(jobs)), key=lambda k: (-cost[k], k)):
+        s_ = min(range(a.num_shards), key=lambda k: (load[k], k))
+        owner[i] = s_
+        load[s_] += cost[i]
+    mine = [jobs[i] for i in range(len(jobs)) if owner[i] == a.shard]
+    print(f"[plan] shard {a.shard}/{a.num_shards} takes {len(mine)} jobs, {load[a.shard]} windows "
+          f"(min {min(load)}, max {max(load)})", flush=True)
 
     srows, prow_count = [], 0
     t1 = time.time()

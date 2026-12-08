@@ -24,7 +24,7 @@ def n_windows(n_peaks: int, max_peaks: int = 60, context: int = 30) -> int:
     return 1 if n_peaks <= max_peaks else math.ceil((n_peaks - context) / (max_peaks - context))
 
 
-def load(path: Path | None, source: str) -> list[pp.Spectrum]:
+def load(path: Path | None, source: str, cap: int = 200) -> list[pp.Spectrum]:
     if path is None or not path.exists():
         print(f"[skip] {path}")
         return []
@@ -35,8 +35,10 @@ def load(path: Path | None, source: str) -> list[pp.Spectrum]:
         if spec is None or spec.sid in seen:
             continue
         seen.add(spec.sid)
-        pool.append(spec)
-    print(f"[data] {path.name}: {total} read, {len(pool)} usable (positive mode, charge 1, MS2, m/z <= 1000)")
+        pool.append(pp.cap_peaks(spec, cap))
+    n_capped = sum("capped_from" in s.meta for s in pool)
+    print(f"[data] {path.name}: {total} read, {len(pool)} usable (positive mode, charge 1, MS2, m/z <= 1000); "
+          f"{n_capped} capped to the {cap} most intense peaks")
     print(f"       instrument classes: {Counter(pp.instrument_class(s.meta) for s in pool).most_common()}")
     return pool
 
@@ -78,23 +80,39 @@ def main():
     ap.add_argument("--examples", type=Path, default=None)
     ap.add_argument("--n-massbank", type=int, default=500)
     ap.add_argument("--n-gnps", type=int, default=250)
+    ap.add_argument("--n-gnps-curated", type=int, default=200)
+    ap.add_argument("--peak-cap", type=int, default=200)
+    ap.add_argument("--min-cos", type=float, default=0.7, help="replicates must be this similar to each other")
     ap.add_argument("--replicate-windows", type=int, default=1500, help="compute budget for replicate spectra")
     ap.add_argument("--max-members", type=int, default=5)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=Path("jobs.jsonl.gz"))
     a = ap.parse_args()
 
-    mb = load(a.massbank, "MassBank_NISTformat")
-    gn = load(a.gnps, "GNPS") if a.gnps else []
-    ex = load(a.examples, "example_5_spectra") if a.examples else []
+    mb = load(a.massbank, "MassBank_NISTformat", a.peak_cap)
+    gn = load(a.gnps, "GNPS", a.peak_cap) if a.gnps else []
+    ex = load(a.examples, "example_5_spectra", a.peak_cap) if a.examples else []
 
     jobs = [to_job(s, "example", "examples", s.sid) for s in ex]
     jobs += synthetic(mb, a.n_massbank, a.seed, "MassBank")
     if gn:
         jobs += synthetic(gn, a.n_gnps, a.seed, "GNPS")
+        quality = Counter(s.meta.get("libraryquality", "?") for s in gn)
+        print(f"[gnps] library quality values: {quality.most_common(6)}")
+        gold = [s for s in gn if s.meta.get("libraryquality", "").strip() == "1"]
+        if len(gold) >= 4 * a.n_gnps_curated:
+            curated, name = gold, "GNPS gold"
+        else:  # fallback: compact spectra without peaks above the precursor
+            curated = [s for s in gn if s.n_peaks <= 100 and "capped_from" not in s.meta
+                       and s.mz.max() <= s.precursor_mz + 1.0]
+            name = "GNPS curated"
+        print(f"[gnps] curated subset '{name}': {len(curated)} spectra, median peaks "
+              f"{np.median([s.n_peaks for s in curated]) if curated else 0}")
+        if curated:
+            jobs += synthetic(curated, a.n_gnps_curated, a.seed + 7, name)
 
     # replicate groups (real ground truth)
-    groups = pp.replicate_groups(mb)
+    groups = pp.replicate_groups(mb, min_cos=a.min_cos)
     rng = np.random.default_rng(a.seed + 1)
     budget, used, n_groups, lab_count = a.replicate_windows, 0, 0, Counter()
     for gi in rng.permutation(len(groups)):

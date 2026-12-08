@@ -372,9 +372,37 @@ def is_high_res(spec: Spectrum) -> bool:
     return instrument_class(spec.meta) in ("Orbitrap/FT", "QTOF/TOF")
 
 
-def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool = True) -> list[list[Spectrum]]:
+def cap_peaks(spec: Spectrum, n: int = 200) -> Spectrum:
+    """Keep the n most intense peaks (keeps compute bounded for raw spectra with thousands of peaks)."""
+    if spec.n_peaks <= n:
+        return spec
+    keep = np.sort(np.argsort(spec.intensity)[-n:])
+    spec.mz, spec.intensity = spec.mz[keep], spec.intensity[keep]
+    spec.meta["capped_from"] = str(spec.n_peaks)
+    return spec
+
+
+def spectral_cosine(a: Spectrum, b: Spectrum) -> float:
+    """Cosine of sqrt intensities over peaks matched within the replicate tolerance (nearest neighbour)."""
+    tol = 0.01 + 1e-5 * a.mz if is_high_res(a) else np.full(a.mz.size, 0.3)
+    d = np.abs(a.mz[:, None] - b.mz[None, :])
+    j = d.argmin(axis=1)
+    ok = d[np.arange(a.mz.size), j] <= tol
+    wa, wb = np.sqrt(a.intensity / a.intensity.max()), np.sqrt(b.intensity / b.intensity.max())
+    # each peak of b used at most once: keep the best match per b peak
+    best = {}
+    for i in np.where(ok)[0]:
+        if j[i] not in best or d[i, j[i]] < d[best[j[i]], j[i]]:
+            best[j[i]] = i
+    num = sum(wa[i] * wb[k] for k, i in best.items())
+    return float(num / (np.linalg.norm(wa) * np.linalg.norm(wb) + 1e-12))
+
+
+def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool = True,
+                     min_cos: float = 0.0) -> list[list[Spectrum]]:
     """Technical replicates: same compound (full InChIKey), adduct, instrument type and collision energy,
-    and (by default) the same MassBank contributor. Exact duplicate spectra are removed."""
+    and (by default) the same MassBank contributor. Exact duplicate spectra are removed. With min_cos > 0,
+    members whose median similarity to the others is below min_cos are dropped (since run 4)."""
     groups: dict[tuple, list[Spectrum]] = {}
     for s in pool:
         m = s.meta
@@ -393,6 +421,13 @@ def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool =
             if sig not in seen:
                 seen.add(sig)
                 uniq.append(s)
+        while min_cos > 0 and len(uniq) >= min_size:
+            sims = np.array([[spectral_cosine(x, y) if x is not y else np.nan for y in uniq] for x in uniq])
+            med = np.nanmedian(sims, axis=1)
+            worst = int(np.argmin(med))
+            if med[worst] >= min_cos:
+                break
+            uniq.pop(worst)
         if len(uniq) >= min_size:
             out.append(uniq)
     return out

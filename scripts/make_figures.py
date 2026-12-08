@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import re
 import math
 from collections import defaultdict
 from pathlib import Path
@@ -96,6 +97,7 @@ def group_peaks(rows: list[dict], bits_col: str) -> dict[str, dict]:
         s["bits"].append(fnum(r.get(bits_col)) if scored else float("nan"))
         s["injected"].append(r.get("injected", "0") in ("1", "True", "true"))
         s["label"].append(r.get("label", ""))
+        s["bits_exact"].append(fnum(r.get("bits")) if scored else float("nan"))
         s["dataset"] = r.get("dataset", "")
         s["group"] = r.get("group", "")
     out = {}
@@ -588,15 +590,22 @@ def main():
     for ds in datasets:
         sub = [s for s in scores if s.get("dataset", "") == ds]
         sids = {s["sid"] for s in sub}
-        suffix = f"_{ds.lower()}" if ds and len(datasets) > 1 else ""
+        suffix = "_" + re.sub(r"[^a-z0-9]+", "_", ds.lower()).strip("_") if ds and len(datasets) > 1 else ""
         made += figures_for({k: v for k, v in spectra.items() if k in sids}, sub, prec, by_sid, out, a.score_col, suffix)
     if any(s.get("instrument_type") for s in scores):
         fig_instrument([s for s in scores if s.get("dataset", "") in datasets], a.score_col, out / "by_instrument.png")
         made.append("by_instrument.png")
     if any(s["cond"] == "replicate" for s in scores):
-        if fig_replicate_example(spectra, prec, out / "replicate_example.png") is not None:
+        # peak-level decisions use exact bits since run 4
+        reps = {k: dict(v, bits=v["bits_exact"]) for k, v in spectra.items()
+                if v["condition"] == "replicate" and "bits_exact" in v}
+        if reps:
+            ref_bits = REF["bits"]
+        else:
+            reps = {k: v for k, v in spectra.items() if v["condition"] == "replicate"}
+        if fig_replicate_example(reps, prec, out / "replicate_example.png") is not None:
             made.append("replicate_example.png")
-        fig_replicate_peaks(spectra, out / "replicate_peaks.png")
+        fig_replicate_peaks(reps, out / "replicate_peaks.png")
         made.append("replicate_peaks.png")
     print("figures:", ", ".join(made))
 
