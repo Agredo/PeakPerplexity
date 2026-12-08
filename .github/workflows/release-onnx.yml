@@ -1,22 +1,23 @@
 name: Release ONNX models
 
 # Publishes quantized ONNX models from an earlier "ONNX export and .NET" run as a GitHub release.
-# Started by hand only. Release assets of public repositories are free.
+# Started by hand, or by a push that changes .github/release-notes/release.env (settings for pushes).
+# Release assets of public repositories are free.
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/release-notes/release.env"
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Run ID of the ONNX export workflow whose models are published"
-        required: true
+        description: "Run ID of the ONNX export workflow whose models are published (empty = release.env)"
       tag:
-        description: "Release tag"
-        default: "onnx-models-v1"
+        description: "Release tag (empty = release.env)"
       notes:
-        description: "Release notes file in the repository"
-        default: ".github/release-notes/onnx-models-v1.md"
+        description: "Release notes file in the repository (empty = release.env)"
       variants:
-        description: "Space-separated variants to publish"
-        default: "int8 int4"
+        description: "Space-separated variants to publish (empty = release.env)"
 
 permissions:
   contents: write
@@ -29,20 +30,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Settings
+        id: cfg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IN_RUN_ID: ${{ inputs.run_id }}
+          IN_TAG: ${{ inputs.tag }}
+          IN_NOTES: ${{ inputs.notes }}
+          IN_VARIANTS: ${{ inputs.variants }}
+        run: |
+          set -euo pipefail
+          source .github/release-notes/release.env
+          RUN_ID="${IN_RUN_ID:-$RUN_ID}"; TAG="${IN_TAG:-$TAG}"; NOTES="${IN_NOTES:-$NOTES}"; VARIANTS="${IN_VARIANTS:-$VARIANTS}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, nothing to do."; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          { echo "run_id=$RUN_ID"; echo "tag=$TAG"; echo "notes=$NOTES"; echo "variants=$VARIANTS"; } >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@v4
+        if: steps.cfg.outputs.skip == 'false'
         with:
           name: onnx-models
           path: models
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ steps.cfg.outputs.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Create release
+        if: steps.cfg.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RUN_ID: ${{ inputs.run_id }}
-          TAG: ${{ inputs.tag }}
-          NOTES: ${{ inputs.notes }}
-          VARIANTS: ${{ inputs.variants }}
+          RUN_ID: ${{ steps.cfg.outputs.run_id }}
+          TAG: ${{ steps.cfg.outputs.tag }}
+          NOTES: ${{ steps.cfg.outputs.notes }}
+          VARIANTS: ${{ steps.cfg.outputs.variants }}
         run: |
           set -euo pipefail
           ls -la models
