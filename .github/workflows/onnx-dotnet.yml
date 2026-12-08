@@ -1,0 +1,157 @@
+name: ONNX export and .NET
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "onnx/**"
+      - "dotnet/**"
+      - ".github/workflows/onnx-dotnet.yml"
+  workflow_dispatch:
+
+# Cost note: standard GitHub-hosted runners are free for public repositories.
+# Only quantized models (8 bit and below) are produced; they are kept as a workflow artifact for 3 days.
+permissions:
+  contents: write
+
+concurrency:
+  group: onnx-dotnet
+  cancel-in-progress: true
+
+env:
+  DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+
+      - name: Install CPU torch, DreaMS and ONNX tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.2.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-ci.txt
+          pip install onnx==1.16.2 onnxruntime==1.18.1 ml_dtypes==0.3.2
+
+      - name: Cache DreaMS checkpoint
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: dreams-ssl-model-v1
+
+      - name: Download ssl_model.ckpt and spectra
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'EOF'
+          import os
+          from huggingface_hub import hf_hub_download
+          p = hf_hub_download(repo_id="roman-bushuiev/DreaMS", filename="ssl_model.ckpt")
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"CKPT={p}\n")
+          EOF
+          mkdir -p data/examples data/massbank
+          curl -fsSL -o data/examples/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+
+      - name: Export, quantize, verify
+        run: |
+          python onnx/export_onnx.py --ckpt "$CKPT" \
+            --massbank data/massbank/MassBank_NISTformat.msp --examples data/examples/example_5_spectra.mgf \
+            --n-spectra 80 --models-out models --report-out onnx/results \
+            --vectors-out dotnet/tests/PeakPerplexity.Tests/testdata/vectors.json
+          ls -la models
+          cat onnx/results/verification.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onnx-models
+          retention-days: 3
+          path: models/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onnx-report
+          retention-days: 1
+          path: |
+            onnx/results/
+            dotnet/tests/PeakPerplexity.Tests/testdata/vectors.json
+
+  dotnet:
+    needs: export
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: onnx-models
+          path: models
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: onnx-report
+          path: .
+
+      - name: Test the .NET port against the Python reference
+        id: tests
+        env:
+          PEAKPERPLEXITY_MODEL_DIR: ${{ github.workspace }}/models
+          PEAKPERPLEXITY_REQUIRE_VECTORS: "1"
+        run: |
+          set -o pipefail
+          dotnet test dotnet/tests/PeakPerplexity.Tests -c Release --logger "console;verbosity=detailed" 2>&1 | tee dotnet-test.log
+
+      - name: Run the command-line tool on the DreaMS examples
+        if: always()
+        run: |
+          mkdir -p data
+          curl -fsSL -o data/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- score data/example_5_spectra.mgf \
+            --model models/peakperplexity-dreams-int8.onnx \
+            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
+
+      - name: Write .NET report
+        if: always()
+        run: |
+          {
+            echo "# .NET port (PeakPerplexity.Net)"
+            echo
+            echo "- Tests: ${{ steps.tests.outcome }}"
+            echo
+            echo '```'
+            grep -E "windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests" dotnet-test.log | sed 's/^ *//' | sort -u
+            echo '```'
+            echo
+            echo "Command-line tool on the DreaMS examples (INT8 model):"
+            echo
+            echo '```'
+            cat cli.log 2>/dev/null
+            echo '```'
+          } > onnx/results/dotnet.md
+          cat onnx/results/dotnet.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit reports and test vectors
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add onnx/results dotnet/tests/PeakPerplexity.Tests/testdata/vectors.json
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: ONNX verification and .NET report (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase
+          git push
