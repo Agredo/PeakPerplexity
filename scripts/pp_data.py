@@ -60,12 +60,17 @@ def read_mgf(path: Path, source: str) -> Iterator[Spectrum]:
             if line == "END IONS":
                 inside = False
                 idx += 1
-                prec = _first_float(meta.get("pepmass", ""))
+                prec = None
+                for key in ("pepmass", "precursor_mz", "precursormz"):
+                    if key in meta:
+                        prec = _first_float(meta[key])
+                        break
                 if prec is None or not peaks:
                     continue
                 arr = np.asarray(peaks, dtype=np.float64)
+                sid = meta.get("spectrumid") or meta.get("spectrum_id") or idx
                 yield Spectrum(
-                    sid=f"{source}:{idx}",
+                    sid=f"{source}:{sid}",
                     name=meta.get("name", meta.get("title", f"spectrum {idx}")),
                     precursor_mz=prec,
                     mz=arr[:, 0],
@@ -168,10 +173,32 @@ def _is_single_positive_charge(meta: dict) -> bool | None:
     if "charge" in meta:
         v = meta["charge"].replace("+", "").strip()
         try:
-            return int(v) == 1
+            c = int(float(v))
         except ValueError:
             return None
+        return None if c == 0 else c == 1  # GNPS uses 0 for "unknown"
     return None
+
+
+def instrument_text(meta: dict) -> str:
+    for key in ("instrument_type", "source_instrument", "instrument", "instrument type"):
+        if meta.get(key):
+            return meta[key]
+    return ""
+
+
+def instrument_class(meta: dict) -> str:
+    """Coarse instrument class shared by MassBank and GNPS metadata."""
+    t = " ".join(meta.get(k, "") for k in ("instrument_type", "source_instrument", "instrument")).upper()
+    if any(x in t for x in ("ORBITRAP", "EXACTIVE", "FT", "LUMOS", "ELITE", "FUSION")):
+        return "Orbitrap/FT"
+    if "TOF" in t:
+        return "QTOF/TOF"
+    if any(x in t for x in ("QQQ", "-QQ", " QQ", "TRIPLE", "TQD", "TQS")) or t.startswith("QQ"):
+        return "Triple quad"
+    if any(x in t for x in ("TRAP", "-IT", " IT", "QIT", "LTQ")):
+        return "Ion trap"
+    return "other"
 
 
 def _is_ms2(meta: dict) -> bool | None:
@@ -337,3 +364,52 @@ def roc_auc(neg: np.ndarray, pos: np.ndarray) -> float:
 
 
 UNIFORM_BITS = math.log2(20000)  # 14.29 bits: a model that learned nothing
+
+
+# --------------------------------------------------------------------------- replicates (real ground truth)
+
+def is_high_res(spec: Spectrum) -> bool:
+    return instrument_class(spec.meta) in ("Orbitrap/FT", "QTOF/TOF")
+
+
+def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool = True) -> list[list[Spectrum]]:
+    """Technical replicates: same compound (full InChIKey), adduct, instrument type and collision energy,
+    and (by default) the same MassBank contributor. Exact duplicate spectra are removed."""
+    groups: dict[tuple, list[Spectrum]] = {}
+    for s in pool:
+        m = s.meta
+        ik = m.get("inchikey", "")  # full key: stereoisomers are different compounds
+        ce = m.get("collision_energy", "")
+        if not ik or not ce:
+            continue
+        lab = s.sid.split(":", 1)[-1].rsplit("-", 1)[0] if single_lab else ""
+        key = (ik, m.get("precursor_type", ""), m.get("instrument_type", ""), ce, lab)
+        groups.setdefault(key, []).append(s)
+    out = []
+    for key in sorted(groups):
+        seen, uniq = set(), []
+        for s in sorted(groups[key], key=lambda x: x.sid):
+            sig = (round(s.precursor_mz, 2), tuple(np.round(s.mz, 3)))
+            if sig not in seen:
+                seen.add(sig)
+                uniq.append(s)
+        if len(uniq) >= min_size:
+            out.append(uniq)
+    return out
+
+
+def label_replicate_peaks(group: list[Spectrum], real_frac: float = 0.5) -> list[np.ndarray]:
+    """Per peak: 'real' if found in >= real_frac of the other replicates, 'singleton' if in none, else 'ambiguous'.
+    Tolerance 0.01 Da + 10 ppm for high-resolution instruments, 0.3 Da otherwise."""
+    labels = []
+    for i, s in enumerate(group):
+        others = [o for j, o in enumerate(group) if j != i]
+        tol = 0.01 + 1e-5 * s.mz if is_high_res(s) else np.full(s.mz.size, 0.3)
+        found = np.zeros(s.mz.size)
+        for o in others:
+            d = np.abs(s.mz[:, None] - o.mz[None, :]).min(axis=1)
+            found += d <= tol
+        frac = found / len(others)
+        lab = np.where(frac >= real_frac, "real", np.where(frac == 0, "singleton", "ambiguous"))
+        labels.append(lab)
+    return labels

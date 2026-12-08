@@ -13,12 +13,16 @@ Changes against run 1:
   * MC-30 and temperature scaling dropped (no relevant effect in run 1),
   * deterministic job list, split into shards so several runners can work in parallel.
 
-Writes scores.csv (one row per spectrum) and peaks.csv (one row per peak, scored or not) into --out.
+Since run 3 the spectra come from a job file built by prepare_jobs.py (synthetic benchmark on MassBank and
+GNPS, MassBank replicate groups with per-peak labels). Writes scores.csv (one row per spectrum) and peaks.csv
+(one row per peak, scored or not) into --out.
 """
 from __future__ import annotations
 
 import argparse
 import csv
+import gzip
+import json
 import math
 import os
 import time
@@ -36,7 +40,6 @@ import pp_data as pp
 
 LOW_MASS = 50.0
 TOL_BINS = 2  # +- 0.1 Da at 0.05 Da per bin
-CORRUPTIONS = ["noise", "noise_weak", "chimeric", "wrong_precursor", "random_mz"]
 
 
 # --------------------------------------------------------------------------- model
@@ -128,44 +131,16 @@ class Scorer:
         }
 
 
-# --------------------------------------------------------------------------- job plan (identical in every shard)
+# --------------------------------------------------------------------------- jobs (built by prepare_jobs.py)
 
-def build_jobs(library: list[pp.Spectrum], examples: list[pp.Spectrum], n_spectra: int, seed: int):
-    library = sorted(library, key=lambda s: s.sid)
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(len(library))
-    chosen = [library[i] for i in order[:n_spectra]]
-    others = [library[i] for i in order[n_spectra:]] or chosen
-    jobs: list[tuple[str, pp.Spectrum, str]] = [("example", s, s.sid) for s in examples]
-    for j, s in enumerate(chosen):
-        r = np.random.default_rng([seed, j])
-        jobs.append(("clean", s, s.sid))
-        jobs.append(("noise", pp.add_noise_peaks(s, r), s.sid))
-        jobs.append(("noise_weak", pp.add_weak_noise_peaks(s, r), s.sid))
-        jobs.append(("chimeric", pp.make_chimeric(s, others[int(r.integers(len(others)))]), s.sid))
-        wp = pp.wrong_precursor(s, others[:2000], r)
-        if wp is not None:
-            jobs.append(("wrong_precursor", wp, s.sid))
-        jobs.append(("random_mz", pp.random_mz(s, r), s.sid))
-    return jobs
-
-
-def load_pool(paths: list[Path]) -> list[pp.Spectrum]:
-    pool, seen = [], set()
-    for path in paths:
-        if not path.exists():
-            print(f"[skip] {path} not found", flush=True)
-            continue
-        total = 0
-        for spec in pp.read_spectra(path, path.stem):
-            total += 1
-            spec = pp.clean_and_check(spec)
-            if spec is None or spec.sid in seen:
-                continue
-            seen.add(spec.sid)
-            pool.append(spec)
-        print(f"[data] {path.name}: {total} spectra read, {len(pool)} usable so far", flush=True)
-    return pool
+def read_jobs(path: Path):
+    with gzip.open(path, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            j = json.loads(line)
+            spec = pp.Spectrum(sid=j["sid"], name=j["name"], precursor_mz=float(j["precursor_mz"]),
+                               mz=np.asarray(j["mz"], dtype=np.float64), intensity=np.asarray(j["intensity"], dtype=np.float64),
+                               source=j["dataset"], meta={}, injected_mz=np.asarray(j["injected_mz"], dtype=np.float64))
+            yield j, spec
 
 
 # --------------------------------------------------------------------------- main
@@ -173,10 +148,7 @@ def load_pool(paths: list[Path]) -> list[pp.Spectrum]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True, type=Path)
-    ap.add_argument("--library", nargs="*", type=Path, default=[])
-    ap.add_argument("--examples", nargs="*", type=Path, default=[])
-    ap.add_argument("--n-spectra", type=int, default=500)
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--jobs", required=True, type=Path)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--out", type=Path, default=Path("shard"))
@@ -189,19 +161,16 @@ def main():
     scorer = Scorer(model)
     print(f"[model] loaded in {time.time() - t0:.1f}s", flush=True)
 
-    library = load_pool(a.library)
-    examples = load_pool(a.examples)
-    jobs = build_jobs(library, examples, a.n_spectra, a.seed)
-    mine = jobs[a.shard::a.num_shards]
-    print(f"[plan] {len(jobs)} jobs in total, shard {a.shard}/{a.num_shards} takes {len(mine)}", flush=True)
+    mine = [js for i, js in enumerate(read_jobs(a.jobs)) if i % a.num_shards == a.shard]
+    print(f"[plan] shard {a.shard}/{a.num_shards} takes {len(mine)} jobs", flush=True)
 
     srows, prow_count = [], 0
     t1 = time.time()
     with open(a.out / "peaks.csv", "w", newline="", encoding="utf-8") as pf:
         pw = csv.writer(pf)
-        pw.writerow(["condition", "sid", "base", "mz", "rel_intensity", "scored", "window", "bits", "bits_tol",
-                     "rank", "injected", "low_mass"])
-        for i, (cond, spec, base) in enumerate(mine, 1):
+        pw.writerow(["dataset", "condition", "sid", "base", "group", "mz", "rel_intensity", "scored", "window", "bits",
+                     "bits_tol", "rank", "injected", "low_mass", "label"])
+        for i, (job, spec) in enumerate(mine, 1):
             try:
                 r = scorer.score(spec)
             except Exception as exc:
@@ -210,21 +179,26 @@ def main():
             scored = np.isfinite(r["bits_tol"])
             hi = scored & (spec.mz >= LOW_MASS)
             low = scored & (spec.mz < LOW_MASS)
+            top = np.sort(r["bits_tol"][hi])[::-1]
             srows.append({
-                "condition": cond,
+                "dataset": job["dataset"],
+                "condition": job["condition"],
                 "sid": spec.sid,
-                "base": base,
+                "base": job["base"],
+                "group": job["group"],
                 "name": spec.name,
-                "instrument_type": spec.meta.get("instrument_type", ""),
+                "instrument_type": job["instrument_type"],
+                "instrument_class": job["instrument_class"],
                 "precursor_mz": round(spec.precursor_mz, 4),
                 "n_peaks_model": spec.n_peaks,
                 "n_windows": r["n_windows"],
                 "n_scored": int(scored.sum()),
                 "n_scored_hi": int(hi.sum()),
-                "bits_per_peak": float(r["bits_tol"][hi].mean()) if hi.any() else float("nan"),
+                "bits_per_peak": float(top.mean()) if top.size else float("nan"),
                 "bits_per_peak_exact": float(r["bits"][hi].mean()) if hi.any() else float("nan"),
                 "bits_per_peak_all": float(r["bits_tol"][scored].mean()) if scored.any() else float("nan"),
-                "max_bits": float(r["bits_tol"][hi].max()) if hi.any() else float("nan"),
+                "max_bits": float(top[0]) if top.size else float("nan"),
+                "top3_bits": float(top[:3].mean()) if top.size else float("nan"),
                 "low_mass_share": float(low.sum() / max(scored.sum(), 1)),
                 "low_mass_bits": float(r["bits_tol"][low].mean()) if low.any() else float("nan"),
                 "top1": float((r["rank"][hi] == 0).mean()) if hi.any() else float("nan"),
@@ -232,12 +206,13 @@ def main():
                 "above_precursor": int(spec.mz.max() > spec.precursor_mz + 1.0),
                 "spectral_entropy": pp.spectral_entropy(spec.intensity),
             })
+            labels = job["labels"] or [""] * spec.n_peaks
             for j in range(spec.n_peaks):
-                pw.writerow([cond, spec.sid, base, round(float(spec.mz[j]), 4), round(float(r["rel"][j]), 5),
-                             int(scored[j]), int(r["window"][j]),
+                pw.writerow([job["dataset"], job["condition"], spec.sid, job["base"], job["group"],
+                             round(float(spec.mz[j]), 5), round(float(r["rel"][j]), 5), int(scored[j]), int(r["window"][j]),
                              round(float(r["bits"][j]), 3) if scored[j] else "",
                              round(float(r["bits_tol"][j]), 3) if scored[j] else "",
-                             int(r["rank"][j]), int(r["injected"][j]), int(spec.mz[j] < LOW_MASS)])
+                             int(r["rank"][j]), int(r["injected"][j]), int(spec.mz[j] < LOW_MASS), labels[j]])
                 prow_count += 1
             if i % 50 == 0 or i == len(mine):
                 el = time.time() - t1

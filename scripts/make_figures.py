@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import math
 from collections import defaultdict
 from pathlib import Path
@@ -70,6 +71,9 @@ plt.rcParams.update({
 # --------------------------------------------------------------------------- loading
 
 def load_csv(path: Path) -> list[dict]:
+    if not path.exists() and path.with_suffix(path.suffix + ".gz").exists():
+        with gzip.open(path.with_suffix(path.suffix + ".gz"), "rt", encoding="utf-8") as fh:
+            return list(csv.DictReader(fh))
     with open(path, encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
 
@@ -91,6 +95,9 @@ def group_peaks(rows: list[dict], bits_col: str) -> dict[str, dict]:
         scored = r.get("scored", "1") in ("1", "True", "true")
         s["bits"].append(fnum(r.get(bits_col)) if scored else float("nan"))
         s["injected"].append(r.get("injected", "0") in ("1", "True", "true"))
+        s["label"].append(r.get("label", ""))
+        s["dataset"] = r.get("dataset", "")
+        s["group"] = r.get("group", "")
     out = {}
     for sid, s in spectra.items():
         out[sid] = {k: (np.asarray(v) if isinstance(v, list) else v) for k, v in s.items()}
@@ -333,7 +340,11 @@ def fig_instrument(scores, score_col, out: Path, min_n: int = 8):
     groups = defaultdict(list)
     for s in scores:
         if s["cond"] == "clean" and np.isfinite(fnum(s[score_col])):
-            groups[s.get("instrument_type") or "unknown"].append(fnum(s[score_col]))
+            if s.get("instrument_class"):
+                key = f"{s.get('dataset', '')} · {s['instrument_class']}"
+            else:
+                key = s.get("instrument_type") or "unknown"
+            groups[key].append(fnum(s[score_col]))
     items = sorted([(k, v) for k, v in groups.items() if len(v) >= min_n], key=lambda kv: np.median(kv[1]))
     if len(items) < 2:
         return
@@ -369,6 +380,112 @@ def roc_curve(neg, pos):
     return np.array(fpr), np.array(tpr)
 
 
+def fig_replicate_example(spectra, prec, out: Path):
+    """Three replicates of one compound; peaks seen in no other replicate are marked."""
+    by_group = defaultdict(list)
+    for sid, s in spectra.items():
+        if s["condition"] == "replicate":
+            by_group[s["group"]].append(sid)
+
+    def spec_auc(s):
+        ok = np.isfinite(s["bits"]) & (s["mz"] >= LOW_MASS)
+        real, single = ok & (s["label"] == "real"), ok & (s["label"] == "singleton")
+        return pp.roc_auc(s["bits"][real], s["bits"][single]) if real.sum() >= 3 and single.sum() >= 2 else float("nan")
+
+    aucs = [spec_auc(spectra[sid]) for sids in by_group.values() for sid in sids]
+    aucs = np.array([x for x in aucs if np.isfinite(x)])
+    if aucs.size == 0:
+        return None
+    median = float(np.median(aucs))
+    cands = []
+    for g, sids in by_group.items():
+        if len(sids) < 3:
+            continue
+        vals = [spec_auc(spectra[sid]) for sid in sids]
+        if not all(np.isfinite(vals)):
+            continue
+        if any(spectra[sid]["mz"].size > 80 or spectra[sid]["mz"].size < 8 for sid in sids):
+            continue
+        cands.append((abs(float(np.median(vals)) - median), g, sorted(sids)[:3]))
+    if not cands:
+        return None
+    _, g, sids = min(cands)
+    fig, axes = plt.subplots(len(sids), 1, figsize=(10, 2.5 * len(sids) + 0.8), sharex=True, layout="constrained")
+    for i, (ax, sid) in enumerate(zip(axes, sids)):
+        s = spectra[sid]
+        single = s["label"] == "singleton"
+        view = dict(s)
+        view["injected"] = np.zeros(s["mz"].size, dtype=bool)
+        plot_spectrum(ax, view, prec[sid], f"Replicate {i + 1}: {scores_name.get(sid, '')[:40]}",
+                      show_xlabel=i == len(sids) - 1)
+        ax.scatter(s["mz"][single], s["int"][single] + 0.05, marker="o", s=26, facecolors="none",
+                   edgecolors=TEXT, linewidths=1.2, zorder=3)
+        ax.set_title(sid.split(":", 1)[-1].replace("#rep", ""), loc="right", fontsize=8.5, fontweight="normal",
+                     color=TEXT2)
+    handles = legend_handles(False, "") + [Line2D([0], [0], marker="o", color="w", markerfacecolor="none",
+                                                  markeredgecolor=TEXT, markersize=7,
+                                                  label="peak found in no other replicate")]
+    fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8.5, ncol=4)
+    add_colorbar(fig, axes)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+    return median
+
+
+def fig_replicate_peaks(spectra, out: Path):
+    b, lab, rel = [], [], []
+    for s in spectra.values():
+        if s["condition"] != "replicate":
+            continue
+        ok = np.isfinite(s["bits"]) & (s["mz"] >= LOW_MASS) & np.isin(s["label"], ["real", "singleton"])
+        b.append(s["bits"][ok])
+        lab.append(s["label"][ok])
+        rel.append(s["int"][ok])
+    if not b:
+        return
+    b, lab, rel = np.concatenate(b), np.concatenate(lab), np.concatenate(rel)
+    real, single = lab == "real", lab == "singleton"
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), layout="constrained", gridspec_kw=dict(width_ratios=[1.3, 1]))
+    ax = axes[0]
+    bins = np.linspace(0, 30, 31)
+    ax.hist(np.clip(b[real], 0, 29.9), bins=bins, density=True, histtype="step", linewidth=2, color=BLUE,
+            label=f"reproducible peaks (n={real.sum()})")
+    ax.hist(np.clip(b[single], 0, 29.9), bins=bins, density=True, histtype="step", linewidth=2, color=ORANGE,
+            label=f"seen in only one replicate (n={single.sum()})")
+    ax.axvline(ref_bits, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+    ax.set_title(f"Real noise? AUC {pp.roc_auc(b[real], b[single]):.2f} over all peaks", loc="left")
+    ax.set_xlabel("surprisal of a single peak (bits)")
+    ax.set_yticks([])
+    ax.legend(frameon=False, fontsize=8, loc="upper right")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax = axes[1]
+    strata = [(0, 0.01, "< 1 %"), (0.01, 0.05, "1–5 %"), (0.05, 0.2, "5–20 %"), (0.2, 1.0, "> 20 %")]
+    xs, ys, ns = [], [], []
+    for i, (lo, hi, name) in enumerate(strata):
+        m = (rel >= lo) & (rel < hi)
+        if (m & real).sum() >= 20 and (m & single).sum() >= 20:
+            xs.append(i)
+            ys.append(pp.roc_auc(b[m & real], b[m & single]))
+            ns.append((m & single).sum())
+    ax.axhline(0.5, color=TEXT2, linestyle=(0, (4, 3)), linewidth=1)
+    ax.plot(xs, ys, color=BLUE, linewidth=2, marker="o", markersize=8)
+    for x, yv, n in zip(xs, ys, ns):
+        ax.text(x, yv + 0.025, f"{yv:.2f}", ha="center", fontsize=8.5, color=TEXT)
+    ax.set_xticks(range(len(strata)))
+    ax.set_xticklabels([s[2] for s in strata])
+    ax.set_xlabel("relative intensity of the peak")
+    ax.set_ylabel("ROC-AUC of the bits")
+    ax.set_ylim(0.4, 1.0)
+    ax.set_title("Same intensity, still separated?", loc="left")
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.grid(axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
 def fig_roc(scores, score_col, conds, out: Path):
     clean = [s for s in scores if s["cond"] == "clean"]
     conds = [c for c in conds if any(s["cond"] == c for s in scores)]
@@ -378,10 +495,16 @@ def fig_roc(scores, score_col, conds, out: Path):
     axes = np.atleast_1d(axes)
     for ax, cond in zip(axes, conds):
         bad = [s for s in scores if s["cond"] == cond]
-        for col, label, color, ls in [(score_col, "PeakPerplexity, mean bits/peak", BLUE, "-"),
-                                      ("max_bits", "PeakPerplexity, max bits", BLUE, (0, (5, 2))),
+        cal = "_cal" if f"{score_col}_cal" in clean[0] else ""
+        name = ", calibrated" if cal else ""
+        for col, label, color, ls in [(score_col + cal, f"PeakPerplexity, mean{name}", BLUE, "-"),
+                                      (("top3_bits" + cal) if "top3_bits" in clean[0] else "",
+                                       f"PeakPerplexity, top-3{name}", BLUE, (0, (5, 2))),
+                                      ("max_bits" + cal, f"PeakPerplexity, max{name}", BLUE, (0, (1, 1.5))),
                                       ("spectral_entropy", "spectral entropy", ORANGE, "-"),
                                       ("n_peaks_model", "number of peaks", AQUA, "-")]:
+            if not col:
+                continue
             n = np.array([fnum(s.get(col)) for s in clean])
             p = np.array([fnum(s.get(col)) for s in bad])
             if not np.isfinite(n).any():
@@ -402,6 +525,37 @@ def fig_roc(scores, score_col, conds, out: Path):
 
 
 scores_name: dict[str, str] = {}
+
+
+def figures_for(spectra, scores, prec, by_sid, out: Path, score_col: str, suffix: str = ""):
+    made = []
+    for cond, label in [("noise", "added noise peak"),
+                        ("noise_weak", "added weak noise peak"),
+                        ("chimeric", "fragment of a 2nd molecule")]:
+        pair = pick_pair(spectra, by_sid, cond)
+        if pair:
+            fig_pair(spectra, prec, pair, cond, out / f"example_{cond}{suffix}.png", label)
+            made.append(f"example_{cond}{suffix}.png")
+    clean = [s for s in scores if s["cond"] == "clean" and s["sid"] in spectra]
+    errs = [s for s in clean if spectra[s["sid"]]["mz"].max() > fnum(s["precursor_mz"]) + 5]
+    if errs:
+        s = max(errs, key=lambda x: fnum(x[score_col]))
+        fig_single(spectra, prec, s["sid"], f"Real problem in the library: {s['name'][:40]}",
+                   out / f"example_library_error{suffix}.png",
+                   note=f"peaks above the precursor (m/z {fnum(s['precursor_mz']):.2f}) are impossible")
+        made.append(f"example_library_error{suffix}.png")
+    low = [s for s in clean if (spectra[s["sid"]]["mz"] < LOW_MASS).sum() >= 3
+           and spectra[s["sid"]]["mz"].max() <= fnum(s["precursor_mz"]) + 1]
+    if low:
+        s = max(low, key=lambda x: (spectra[x["sid"]]["mz"] < LOW_MASS).sum())
+        fig_single(spectra, prec, s["sid"], f"Blind spot below m/z 50: {s['name'][:35]}",
+                   out / f"example_low_mass{suffix}.png", note="novelty, not error")
+        made.append(f"example_low_mass{suffix}.png")
+    fig_distribution(scores, score_col, out / f"distribution{suffix}.png")
+    fig_peak_level(spectra, out / f"peak_level{suffix}.png")
+    fig_roc(scores, score_col, ["noise", "noise_weak"], out / f"roc_noise{suffix}.png")
+    made += [f"distribution{suffix}.png", f"peak_level{suffix}.png", f"roc_noise{suffix}.png"]
+    return made
 
 
 def main():
@@ -430,38 +584,20 @@ def main():
         add_base_peaks(spectra, a.library)
 
     made = []
-    # 1-2: typical clean/corrupted pairs
-    for cond, label in [("noise", "added noise peak"),
-                        ("noise_weak", "added weak noise peak"),
-                        ("chimeric", "fragment of a 2nd molecule")]:
-        pair = pick_pair(spectra, by_sid, cond)
-        if pair:
-            fig_pair(spectra, prec, pair, cond, out / f"example_{cond}.png", label)
-            made.append(f"example_{cond}.png")
-    # 3: real library error = fragment far above the precursor
-    clean = [s for s in scores if s["cond"] == "clean" and s["sid"] in spectra]
-    errs = [s for s in clean if spectra[s["sid"]]["mz"].max() > fnum(s["precursor_mz"]) + 5]
-    if errs:
-        s = max(errs, key=lambda x: fnum(x[a.score_col]))
-        fig_single(spectra, prec, s["sid"], f"Real problem in the library: {s['name'][:40]}",
-                   out / "example_library_error.png",
-                   note=f"peaks above the precursor (m/z {fnum(s['precursor_mz']):.2f}) are impossible")
-        made.append("example_library_error.png")
-    # 4: low-mass blind spot
-    low = [s for s in clean if (spectra[s["sid"]]["mz"] < LOW_MASS).sum() >= 3
-           and spectra[s["sid"]]["mz"].max() <= fnum(s["precursor_mz"]) + 1]
-    if low:
-        s = max(low, key=lambda x: (spectra[x["sid"]]["mz"] < LOW_MASS).sum())
-        fig_single(spectra, prec, s["sid"], f"Blind spot below m/z 50: {s['name'][:35]}", out / "example_low_mass.png",
-                   note="novelty, not error")
-        made.append("example_low_mass.png")
-    fig_distribution(scores, a.score_col, out / "distribution.png")
+    datasets = sorted({s.get("dataset", "") for s in scores} - {"examples", "MassBank replicates"})
+    for ds in datasets:
+        sub = [s for s in scores if s.get("dataset", "") == ds]
+        sids = {s["sid"] for s in sub}
+        suffix = f"_{ds.lower()}" if ds and len(datasets) > 1 else ""
+        made += figures_for({k: v for k, v in spectra.items() if k in sids}, sub, prec, by_sid, out, a.score_col, suffix)
     if any(s.get("instrument_type") for s in scores):
-        fig_instrument(scores, a.score_col, out / "by_instrument.png")
+        fig_instrument([s for s in scores if s.get("dataset", "") in datasets], a.score_col, out / "by_instrument.png")
         made.append("by_instrument.png")
-    fig_peak_level(spectra, out / "peak_level.png")
-    fig_roc(scores, a.score_col, ["noise", "noise_weak"], out / "roc_noise.png")
-    made += ["distribution.png", "peak_level.png", "roc_noise.png"]
+    if any(s["cond"] == "replicate" for s in scores):
+        if fig_replicate_example(spectra, prec, out / "replicate_example.png") is not None:
+            made.append("replicate_example.png")
+        fig_replicate_peaks(spectra, out / "replicate_peaks.png")
+        made.append("replicate_peaks.png")
     print("figures:", ", ".join(made))
 
 

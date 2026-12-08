@@ -10,11 +10,17 @@ on:
   workflow_dispatch:
     inputs:
       run_name:
-        description: "Folder under results/ (e.g. run3)"
+        description: "Folder under results/ (e.g. run4)"
         default: "run3"
-      n_spectra:
-        description: "Clean MassBank spectra (each also as corrupted copies)"
+      n_massbank:
+        description: "Clean MassBank spectra for the synthetic benchmark"
         default: "500"
+      n_gnps:
+        description: "Clean GNPS spectra for the synthetic benchmark"
+        default: "250"
+      replicate_windows:
+        description: "Compute budget (model windows) for MassBank replicate groups"
+        default: "1500"
 
 permissions:
   contents: write
@@ -26,17 +32,58 @@ concurrency:
 env:
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
   RUN_NAME: ${{ inputs.run_name || 'run3' }}
-  N_SPECTRA: ${{ inputs.n_spectra || '500' }}
-  NUM_SHARDS: "6"
+  N_MASSBANK: ${{ inputs.n_massbank || '500' }}
+  N_GNPS: ${{ inputs.n_gnps || '250' }}
+  REPLICATE_WINDOWS: ${{ inputs.replicate_windows || '1500' }}
+  NUM_SHARDS: "10"
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy
+
+      - name: Download spectra (DreaMS examples, MassBank, GNPS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/examples data/massbank data/gnps
+          curl -fsSL -o data/examples/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+          curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://external.gnps2.org/gnpslibrary/GNPS-LIBRARY.mgf" \
+            || curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1" \
+            || { echo "GNPS download failed, continuing with MassBank only"; rm -f data/gnps/gnps.mgf; }
+          ls -la data/*
+
+      - name: Build job list
+        run: |
+          GNPS_ARG=""
+          [ -s data/gnps/gnps.mgf ] && GNPS_ARG="--gnps data/gnps/gnps.mgf"
+          python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp $GNPS_ARG \
+            --examples data/examples/example_5_spectra.mgf \
+            --n-massbank "$N_MASSBANK" --n-gnps "$N_GNPS" --replicate-windows "$REPLICATE_WINDOWS" \
+            --out jobs.jsonl.gz | tee prepare.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jobs
+          path: |
+            jobs.jsonl.gz
+            prepare.log
+
   score:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
 
@@ -68,23 +115,14 @@ jobs:
               fh.write(f"CKPT={p}\n")
           EOF
 
-      - name: Download spectra (DreaMS examples + MassBank, NIST format)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p data/examples data/massbank
-          curl -fsSL -o data/examples/example_5_spectra.mgf \
-            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
-          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
-          ls -la data/examples data/massbank
+      - uses: actions/download-artifact@v4
+        with:
+          name: jobs
 
       - name: Score shard ${{ matrix.shard }}
         run: |
-          python scripts/score_spectra.py --ckpt "$CKPT" \
-            --library data/massbank/MassBank_NISTformat.msp \
-            --examples data/examples/example_5_spectra.mgf \
-            --n-spectra "$N_SPECTRA" --shard ${{ matrix.shard }} --num-shards "$NUM_SHARDS" \
-            --out shard/${{ matrix.shard }}
+          python scripts/score_spectra.py --ckpt "$CKPT" --jobs jobs.jsonl.gz \
+            --shard ${{ matrix.shard }} --num-shards "$NUM_SHARDS" --out shard/${{ matrix.shard }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -111,11 +149,18 @@ jobs:
           path: shards
           merge-multiple: true
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: jobs
+          path: jobinfo
+
       - name: Merge, summarize, draw figures
         run: |
           ls -la shards
           python scripts/summarize.py --shards shards --out "results/$RUN_NAME" --title "PeakPerplexity $RUN_NAME"
+          cp jobinfo/prepare.log "results/$RUN_NAME/prepare.log"
           python scripts/make_figures.py --results "results/$RUN_NAME"
+          gzip -f "results/$RUN_NAME/peaks.csv"
           cat "results/$RUN_NAME/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
