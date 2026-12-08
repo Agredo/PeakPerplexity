@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RootNamespace>PeakPerplexity</RootNamespace>
+    <AssemblyName>PeakPerplexity.Net</AssemblyName>
     <PackageId>PeakPerplexity.Net</PackageId>
     <Version>0.1.0</Version>
     <Authors>Agredo</Authors>

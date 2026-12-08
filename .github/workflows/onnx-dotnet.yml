@@ -121,6 +121,7 @@ jobs:
           mkdir -p data
           curl -fsSL -o data/example_5_spectra.mgf \
             "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          set -o pipefail
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- score data/example_5_spectra.mgf \
             --model models/peakperplexity-dreams-int8.onnx \
             --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
