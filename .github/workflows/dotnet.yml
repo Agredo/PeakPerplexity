@@ -1,0 +1,95 @@
+name: .NET
+
+# Tests PeakPerplexity.Net and runs the command-line tool against the released ONNX models, so changes to the .NET
+# code do not need a new export (a few minutes instead of about an hour).
+# Cost note: standard GitHub-hosted runners are free for public repositories.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dotnet/**"
+      - ".github/workflows/dotnet.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dotnet
+  cancel-in-progress: true
+
+env:
+  MODELS_TAG: onnx-models-v1
+  DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Download the released ONNX models
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$MODELS_TAG" -p "*.onnx" -D models
+          ls -la models
+
+      - name: Test the .NET port against the Python reference
+        id: tests
+        env:
+          PEAKPERPLEXITY_MODEL_DIR: ${{ github.workspace }}/models
+          PEAKPERPLEXITY_REQUIRE_VECTORS: "1"
+        run: |
+          set -o pipefail
+          dotnet test dotnet/tests/PeakPerplexity.Tests -c Release --logger "console;verbosity=detailed" 2>&1 | tee dotnet-test.log
+
+      - name: Run the command-line tool on the DreaMS examples
+        if: always()
+        run: |
+          mkdir -p data onnx/results
+          curl -fsSL -o data/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          set -o pipefail
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- score data/example_5_spectra.mgf \
+            --model models/peakperplexity-dreams-int8.onnx \
+            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- clean data/example_5_spectra.mgf \
+            --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf | tee -a cli.log
+
+      - name: Write .NET report
+        if: always()
+        run: |
+          {
+            echo "# .NET port (PeakPerplexity.Net)"
+            echo
+            echo "- Models: release \`${MODELS_TAG}\` (INT8, INT4)"
+            echo "- Tests: ${{ steps.tests.outcome }}"
+            echo
+            echo '```'
+            grep -E "windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed " dotnet-test.log | sed 's/^ *//' | sort -u
+            echo '```'
+            echo
+            echo "Command-line tool on the DreaMS examples (INT8 model):"
+            echo
+            echo '```'
+            cat cli.log 2>/dev/null
+            echo '```'
+          } > onnx/results/dotnet.md
+          cat onnx/results/dotnet.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit report
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add onnx/results
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: .NET report (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase
+          git push

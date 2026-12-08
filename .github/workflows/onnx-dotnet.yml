@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "onnx/**"
-      - "dotnet/**"
+      - "onnx/export_onnx.py"
       - ".github/workflows/onnx-dotnet.yml"
+  # Changes to the .NET code alone are tested by dotnet.yml against the released models.
   workflow_dispatch:
 
 # Cost note: standard GitHub-hosted runners are free for public repositories.
