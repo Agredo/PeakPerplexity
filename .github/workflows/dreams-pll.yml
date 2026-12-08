@@ -22,6 +22,8 @@ on:
         description: "Compute budget (model windows) for MassBank replicate groups"
         default: "1500"
 
+# Cost note: standard GitHub-hosted runners are free for public repositories. Intermediate artifacts are
+# kept for one day only; the results themselves are committed to results/.
 permissions:
   contents: write
 
@@ -72,6 +74,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: jobs
+          retention-days: 1
           path: |
             jobs.jsonl.gz
             prepare.log
@@ -127,6 +130,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
+          retention-days: 1
           path: shard/
 
   summarize:
@@ -166,6 +170,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: results-${{ env.RUN_NAME }}
+          retention-days: 1
           path: results/${{ env.RUN_NAME }}/
 
       - name: Commit results
