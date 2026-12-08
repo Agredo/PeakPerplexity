@@ -7,8 +7,9 @@ mask value, plus the position of that peak, and returns log-probabilities over t
     mask_pos  int64   [batch]          index of the masked row
     log_probs float32 [batch, 20000]
 
-Only quantized variants are kept (to save space): INT8 (dynamic, per channel), FP8 E4M3 (weights only) and
-INT4 (weights only, MatMulNBits). The float32 export exists only temporarily for the comparison.
+Only quantized variants are kept (to save space): INT8 and FP8 E4M3 (weight-only, one scale per output column)
+and INT4 (weight-only, MatMulNBits, block size 32). Activations stay float32. The float32 export and a dynamic INT8
+variant (activations quantized too, far too inaccurate) exist only temporarily for the comparison.
 
 Verification: bits per peak from every variant are compared with PyTorch on real MassBank spectra, including
 noise detection (added noise peaks vs. original peaks). Test vectors for the .NET port are written as JSON.
@@ -84,7 +85,93 @@ def bits_from_logprobs(lp: np.ndarray, mz: np.ndarray, n_classes: int, bin_size:
 
 # --------------------------------------------------------------------------- quantization
 
+def gemm_to_matmul(src: Path, dst: Path) -> int:
+    """Rewrite Gemm nodes with a constant weight (e.g. the 1024 x 20,000 output head) as MatMul + Add, so that the
+    weight-only quantizers below also cover them."""
+    from onnx import helper, numpy_helper
+    model = onnx.load(str(src))
+    graph = model.graph
+    inits = {i.name: i for i in graph.initializer}
+    new_nodes, n = [], 0
+    for node in graph.node:
+        attrs = {a.name: helper.get_attribute_value(a) for a in node.attribute}
+        if (node.op_type == "Gemm" and node.input[1] in inits and attrs.get("transA", 0) == 0
+                and attrs.get("alpha", 1.0) == 1.0 and attrs.get("beta", 1.0) == 1.0):
+            w = numpy_helper.to_array(inits[node.input[1]])
+            if attrs.get("transB", 0):
+                w = w.T
+            wname = node.input[1] + "_kn"
+            graph.initializer.append(numpy_helper.from_array(np.ascontiguousarray(w), wname))
+            mm_out = node.output[0] + ("_mm" if len(node.input) > 2 else "")
+            new_nodes.append(helper.make_node("MatMul", [node.input[0], wname], [mm_out], name=node.name + "_matmul"))
+            if len(node.input) > 2:
+                new_nodes.append(helper.make_node("Add", [mm_out, node.input[2]], [node.output[0]], name=node.name + "_bias"))
+            n += 1
+        else:
+            new_nodes.append(node)
+    del graph.node[:]
+    graph.node.extend(new_nodes)
+    used = {i for nd in graph.node for i in nd.input}
+    for init in list(graph.initializer):
+        if init.name not in used:
+            graph.initializer.remove(init)
+    onnx.save(model, str(dst))
+    return n
+
+
+def quantize_weights(src: Path, dst: Path, kind: str) -> int:
+    """Weight-only quantization: every MatMul weight initializer is stored as INT8 or FP8 (E4M3FN) with one scale
+    per output column and turned back into float32 by DequantizeLinear. Activations stay float32, which keeps the
+    attention and the 20,000-way output layer accurate."""
+    import ml_dtypes
+    from onnx import helper, numpy_helper, version_converter
+    model = onnx.load(str(src))
+    if kind == "fp8":
+        model = version_converter.convert_version(model, 19)  # float8 needs DequantizeLinear-19
+    graph = model.graph
+    inits = {i.name: i for i in graph.initializer}
+    new_nodes, n_q = [], 0
+    for node in graph.node:
+        if node.op_type == "MatMul" and node.input[1] in inits:
+            w = numpy_helper.to_array(inits[node.input[1]]).astype(np.float32)
+            if w.ndim != 2 or w.size < 4096:
+                new_nodes.append(node)
+                continue
+            qmax = 448.0 if kind == "fp8" else 127.0
+            scale = (np.abs(w).max(axis=0) / qmax).astype(np.float32)
+            scale[scale == 0] = 1.0
+            q = np.clip(w / scale[None, :], -qmax, qmax)
+            name = node.input[1]
+            if kind == "fp8":
+                raw = q.astype(np.float32).astype(ml_dtypes.float8_e4m3fn).view(np.uint8).tobytes()
+                q_t = helper.make_tensor(name + "_q", onnx.TensorProto.FLOAT8E4M3FN, w.shape, vals=raw, raw=True)
+            else:
+                q_t = numpy_helper.from_array(np.round(q).astype(np.int8), name + "_q")
+            s_t = numpy_helper.from_array(scale, name + "_scale")
+            graph.initializer.remove(inits[name])
+            graph.initializer.extend([q_t, s_t])
+            new_nodes.append(helper.make_node("DequantizeLinear", [name + "_q", name + "_scale"], [name + "_deq"], axis=1,
+                                              name=name + "_dequant"))
+            node.input[1] = name + "_deq"
+            n_q += 1
+        new_nodes.append(node)
+    del graph.node[:]
+    graph.node.extend(new_nodes)
+    onnx.save(model, str(dst))
+    return n_q
+
+
 def quantize_int8(src: Path, dst: Path):
+    return quantize_weights(src, dst, "int8")
+
+
+def quantize_fp8_weights(src: Path, dst: Path):
+    return quantize_weights(src, dst, "fp8")
+
+
+def quantize_int8_dynamic(src: Path, dst: Path):
+    """Dynamic INT8 (weights and activations). Run 1 of the export showed that this destroys the scores
+    (mean deviation 4.3 bits), so it is only kept as a documented negative result and not saved."""
     from onnxruntime.quantization import QuantType, quantize_dynamic
     quantize_dynamic(str(src), str(dst), weight_type=QuantType.QInt8, per_channel=True,
                      op_types_to_quantize=["MatMul", "Gemm"])
@@ -99,45 +186,6 @@ def quantize_int4(src: Path, dst: Path, block_size: int = 32):
         q = MatMulNBitsQuantizer(onnx.load(str(src)), block_size=block_size, is_symmetric=True)
     q.process()
     q.model.save_model_to_file(str(dst), use_external_data_format=False)
-
-
-def quantize_fp8_weights(src: Path, dst: Path):
-    """Weight-only FP8 (E4M3FN): every MatMul weight initializer is stored as float8 with one scale per output
-    column and turned back into float32 by DequantizeLinear (opset 19). Activations stay float32."""
-    import ml_dtypes
-    from onnx import helper, numpy_helper, version_converter
-    model = onnx.load(str(src))
-    model = version_converter.convert_version(model, 19)
-    graph = model.graph
-    inits = {i.name: i for i in graph.initializer}
-    new_nodes, n_q = [], 0
-    for node in graph.node:
-        if node.op_type == "MatMul" and node.input[1] in inits:
-            w = numpy_helper.to_array(inits[node.input[1]]).astype(np.float32)
-            if w.ndim != 2 or w.size < 4096:
-                new_nodes.append(node)
-                continue
-            scale = (np.abs(w).max(axis=0) / 448.0).astype(np.float32)
-            scale[scale == 0] = 1.0
-            q = np.clip(w / scale[None, :], -448, 448).astype(np.float32)
-            raw = q.astype(ml_dtypes.float8_e4m3fn).view(np.uint8).tobytes()
-            name = node.input[1]
-            q_t = helper.make_tensor(name + "_fp8", onnx.TensorProto.FLOAT8E4M3FN, w.shape, vals=raw, raw=True)
-            s_t = numpy_helper.from_array(scale, name + "_scale")
-            graph.initializer.remove(inits[name])
-            graph.initializer.extend([q_t, s_t])
-            deq_out = name + "_deq"
-            new_nodes.append(helper.make_node("DequantizeLinear", [name + "_fp8", name + "_scale"], [deq_out], axis=1,
-                                              name=name + "_dequant"))
-            node.input[1] = deq_out
-            new_nodes.append(node)
-            n_q += 1
-        else:
-            new_nodes.append(node)
-    del graph.node[:]
-    graph.node.extend(new_nodes)
-    onnx.save(model, str(dst))
-    return n_q
 
 
 # --------------------------------------------------------------------------- main
@@ -195,12 +243,15 @@ def main():
     onnx.checker.check_model(str(fp32))
     print(f"[export] float32 {fp32.stat().st_size / 1e6:.0f} MB (temporary)", flush=True)
 
+    n_gemm = gemm_to_matmul(fp32, fp32)
+    print(f"[export] {n_gemm} Gemm nodes rewritten as MatMul + Add", flush=True)
     variants = {"fp32 (not kept)": fp32}
     errors = {}
     for name, fn, fname in [("int8", quantize_int8, "peakperplexity-dreams-int8.onnx"),
                             ("fp8", quantize_fp8_weights, "peakperplexity-dreams-fp8.onnx"),
-                            ("int4", quantize_int4, "peakperplexity-dreams-int4.onnx")]:
-        dst = a.models_out / fname
+                            ("int4", quantize_int4, "peakperplexity-dreams-int4.onnx"),
+                            ("int8 dynamic (not kept)", quantize_int8_dynamic, "tmp-int8-dynamic.onnx")]:
+        dst = (tmp if "not kept" in name else a.models_out) / fname
         try:
             t = time.time()
             fn(fp32, dst)
@@ -261,7 +312,7 @@ def main():
         }
         vec_bits[name] = out_e, out_t
         print(f"[verify] {name}: {results[name]}", flush=True)
-        if name == "fp32 (not kept)":
+        if "not kept" in name:
             path.unlink()
 
     # ---- test vectors for .NET: a few spectra, incl. one with more than 60 peaks (several windows)
@@ -281,7 +332,7 @@ def main():
             w = {"window": r["window"], "x": r["x"].tolist(), "pos": r["pos"].tolist(), "peak_index": r["cand"].tolist(),
                  "bits_exact_pytorch": r["exact"].tolist(), "bits_tolerant_pytorch": r["tol"].tolist()}
             for name, (oe, ot) in vec_bits.items():
-                if name.startswith("fp32"):
+                if "not kept" in name:
                     continue
                 w[f"bits_exact_{name}"] = oe[k].tolist()
                 w[f"bits_tolerant_{name}"] = ot[k].tolist()
