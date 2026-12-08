@@ -5,12 +5,13 @@
 ```
 8 windows identical to Python
 Total tests: 8
-fp8: 237 peaks, max |.NET - Python ORT| = 3.55E-015 bits, mean |.NET - PyTorch| = 0.1063 bits
-int4: 237 peaks, max |.NET - Python ORT| = 1.78E-015 bits, mean |.NET - PyTorch| = 0.4333 bits
-int8: 237 peaks, max |.NET - Python ORT| = 3.55E-015 bits, mean |.NET - PyTorch| = 4.8523 bits
+fp8: 237 peaks, max |.NET - Python ORT| = 0.00E+000 bits, mean |.NET - PyTorch| = 0.1152 bits
+int4: 237 peaks, max |.NET - Python ORT| = 0.00E+000 bits, mean |.NET - PyTorch| = 0.4640 bits
+int8: 237 peaks, max |.NET - Python ORT| = 0.00E+000 bits, mean |.NET - PyTorch| = 0.0396 bits
 ```
 
 Command-line tool on the DreaMS examples (INT8 model):
 
 ```
+5 spectra scored, 0 skipped, 17.3 s -> onnx/results/cli_example_scores.csv
 ```
