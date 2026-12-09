@@ -9,6 +9,7 @@ on:
       - "!scripts/hand_check.py"
       - "!scripts/check_vectors.py"
       - "!scripts/compare_dotnet_check.py"
+      - "!scripts/search_benchmark.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
