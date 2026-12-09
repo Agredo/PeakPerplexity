@@ -12,16 +12,19 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
 
         Usage:
           peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv]
-          peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--max-noise 0.5] [--max-bits 14.3]
+          peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf
+                               [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
 
         score  writes one row per spectrum (bits per peak, max, top-3, perplexity, peaks that clean would remove)
-               and optionally one row per peak (bits, noise probability, removal reason).
+               and optionally one row per peak (bits, noise probability, decision: noise/bits/review/keep).
         clean  removes a peak (m/z >= 50) if its noise probability from intensity + bits is above --max-noise
                (default 0.5) or its exact surprisal is above --max-bits (default 14.3 bits = worse than blind
-               guessing), and writes the remaining spectra as MGF. The base peak is never removed.
-               --max-noise off: bits only (the rule before v1). --max-bits off: noise probability only.
-               The noise probability is fitted on MassBank replicates (mostly QTOF); for Orbitrap spectra, or
-               spectra with many peaks below 0.1 %, a higher --max-noise (e.g. 0.7) removes fewer real peaks.
+               guessing), and writes the remaining spectra as MGF. Peaks at or above --strong relative intensity
+               (default 5 %) are never removed, only flagged ('review'; listed with --review). The base peak is
+               never removed. --max-noise off: bits only. --max-bits off: noise probability only.
+               --strong off: strong peaks are removed too (rule v1).
+               Calibrated on curated MassBank spectra. For raw libraries with many very weak peaks (e.g. GNPS),
+               --max-noise 0.9 keeps more weak real peaks; for Orbitrap spectra 0.7 is a good compromise.
         Spectra outside the DreaMS domain (negative mode, charge > 1, m/z > 1000, < 5 peaks) are skipped.
         """);
     return 1;
@@ -41,6 +44,7 @@ var rule = NoiseRule.V1 with
 {
     Threshold = Limit("--max-noise", "0.5", 1.0),
     MaxBits = Limit("--max-bits", "14.3", double.PositiveInfinity),
+    StrongIntensity = Limit("--strong", "0.05", double.PositiveInfinity),
 };
 
 using var model = new SurprisalModel(modelPath);
@@ -81,6 +85,8 @@ else if (command == "clean")
     var outPath = Opt("--out") ?? throw new ArgumentException("--out is required for clean");
     var cleaned = new List<Spectrum>();
     int byNoise = 0, byBits = 0, total = 0;
+    var reviewPath = Opt("--review");
+    var review = new List<string>();
     foreach (var raw in SpectrumReader.Read(input))
     {
         if (Domain.Check(raw) is not null) { skipped++; cleaned.Add(raw); continue; }
@@ -93,6 +99,10 @@ else if (command == "clean")
             {
                 case "noise": byNoise++; drop.Add(p.PeakIndex); break;
                 case "bits": byBits++; drop.Add(p.PeakIndex); break;
+                case "review":
+                    review.Add(string.Create(inv,
+                        $"{Csv(s.Id)},{Csv(s.Name)},{p.Mz},{p.RelativeIntensity:F5},{p.BitsExact:F3},{rule.Probability(p):F4}"));
+                    break;
             }
         }
         var keep = Enumerable.Range(0, s.PeakCount).Where(i => !drop.Contains(i)).ToArray();
@@ -102,10 +112,12 @@ else if (command == "clean")
     }
     SpectrumReader.WriteMgf(outPath, cleaned);
     var removed = byNoise + byBits;
+    if (reviewPath is not null)
+        File.WriteAllLines(reviewPath, review.Prepend("id,name,mz,rel_intensity,bits_exact,noise_probability"));
     Console.WriteLine(string.Create(inv,
         $"{ok} spectra cleaned: {removed} of {total} peaks removed ({100.0 * removed / Math.Max(total, 1):F1} %; " +
         $"{byNoise} with p(noise) > {rule.Threshold}, {byBits} more with bits > {rule.MaxBits}), " +
-        $"{skipped} left unchanged, {sw.Elapsed.TotalSeconds:F1} s -> {outPath}"));
+        $"{review.Count} strong peaks flagged for review, {skipped} left unchanged, {sw.Elapsed.TotalSeconds:F1} s -> {outPath}"));
 }
 else
 {

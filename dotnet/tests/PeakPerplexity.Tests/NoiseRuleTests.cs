@@ -26,6 +26,7 @@ public class NoiseRuleTests
         Assert.Equal(r.GetProperty("min_mz").GetDouble(), v1.MinMz, 12);
         Assert.Equal(r.GetProperty("default_threshold").GetDouble(), v1.Threshold, 12);
         Assert.Equal(r.GetProperty("max_bits").GetDouble(), v1.MaxBits, 12);
+        Assert.Equal(r.GetProperty("strong_rel").GetDouble(), v1.StrongIntensity, 12);
     }
 
     [Fact]
@@ -46,12 +47,18 @@ public class NoiseRuleTests
 
         Assert.Equal("noise", rule.Reason(Peak(200, 0.002, 10)));   // weak and fairly surprising
         Assert.Null(rule.Reason(Peak(200, 0.05, 10)));             // stronger, same surprise: stays
-        Assert.Equal("bits", rule.Reason(Peak(200, 0.5, 18)));      // strong but worse than blind guessing
+        Assert.Equal("bits", rule.Reason(Peak(200, 0.04, 15)));     // p(noise) 0.27, but worse than blind guessing
+        Assert.Equal("review", rule.Reason(Peak(200, 0.5, 18)));    // strong: only flagged (v1.1)
+        Assert.Equal("review", rule.Reason(Peak(200, 0.06, 25)));   // strong and p(noise) 0.79: still only flagged
+        Assert.False(rule.ShouldRemove(Peak(200, 0.5, 18)));
         Assert.Null(rule.Reason(Peak(40, 0.002, 20)));              // below m/z 50: never removed
 
         var bitsOnly = rule with { Threshold = 1.0 };                // --max-noise off
         Assert.Null(bitsOnly.Reason(Peak(200, 0.002, 10)));
         var noiseOnly = rule with { MaxBits = double.PositiveInfinity }; // --max-bits off
         Assert.Null(noiseOnly.Reason(Peak(200, 0.5, 18)));
+        var v1 = rule with { StrongIntensity = double.PositiveInfinity }; // --strong off: decision of rule v1
+        Assert.Equal("bits", v1.Reason(Peak(200, 0.5, 18)));
+        Assert.Equal("noise", v1.Reason(Peak(200, 0.06, 25)));
     }
 }

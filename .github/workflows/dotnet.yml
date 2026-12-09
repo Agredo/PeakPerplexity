@@ -60,7 +60,8 @@ jobs:
             --model models/peakperplexity-dreams-int8.onnx \
             --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- clean data/example_5_spectra.mgf \
-            --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf | tee -a cli.log
+            --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf \
+            --review onnx/results/cli_example_review.csv | tee -a cli.log
 
       - name: Write .NET report
         if: always()
