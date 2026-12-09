@@ -49,41 +49,59 @@ public sealed class SurprisalModel : IDisposable
         if (intraOpThreads > 0) options.IntraOpNumThreads = intraOpThreads;
         _session = new InferenceSession(onnxPath, options);
         _maxBatch = maxBatch;
+        SupportsGroups = _session.InputMetadata["mask_pos"].Dimensions.Length == 2;
     }
 
-    public SpectrumScore Score(Spectrum spectrum)
+    /// <summary>
+    /// True for models v2 (mask_pos [batch, masks]): several hidden peaks per pass. Models v1 (mask_pos [batch])
+    /// only allow one hidden peak per pass.
+    /// </summary>
+    public bool SupportsGroups { get; }
+
+    /// <summary>Scores every peak. passes = 1 hides one peak per pass (reference); passes = 3 is about 8 times faster
+    /// at the same quality (run 6) and needs a model v2.</summary>
+    public SpectrumScore Score(Spectrum spectrum, int passes = 1)
     {
+        if (passes > 1 && !SupportsGroups)
+            throw new InvalidOperationException("This model hides one peak per pass only (models v1); use passes = 1.");
         var peaks = new List<PeakScore>();
         var max = spectrum.Intensity.Max();
         var windows = 0;
-        foreach (var wb in Preprocessing.Batches(spectrum))
+        foreach (var wb in Preprocessing.Batches(spectrum, passes))
         {
             windows = Math.Max(windows, wb.Window + 1);
             var (exact, tol, rank) = Run(wb);
-            for (var r = 0; r < wb.Rows; r++)
+            for (var slot = 0; slot < wb.PeakIndices.Length; slot++)
             {
-                var i = wb.PeakIndices[r];
-                peaks.Add(new PeakScore(i, spectrum.Mz[i], spectrum.Intensity[i] / max, wb.Window, exact[r], tol[r], rank[r]));
+                var i = wb.PeakIndices[slot];
+                if (i < 0) continue;
+                peaks.Add(new PeakScore(i, spectrum.Mz[i], spectrum.Intensity[i] / max, wb.Window, exact[slot], tol[slot], rank[slot]));
             }
         }
         return new SpectrumScore(spectrum, peaks.OrderBy(p => p.PeakIndex).ToList(), Math.Max(windows, Preprocessing.Windows(spectrum).Count));
     }
 
-    /// <summary>Runs one masked batch and returns exact bits, tolerant bits (± 2 bins) and rank of the true bin.</summary>
+    /// <summary>
+    /// Runs one masked batch and returns exact bits, tolerant bits (± 2 bins) and rank of the true bin for every slot
+    /// of <see cref="WindowBatch.PeakIndices"/> (NaN / -1 for unused slots).
+    /// </summary>
     public (double[] Exact, double[] Tolerant, int[] Rank) Run(WindowBatch wb)
     {
-        var exact = new double[wb.Rows];
-        var tol = new double[wb.Rows];
-        var rank = new int[wb.Rows];
+        var m = wb.MasksPerRow;
+        if (m > 1 && !SupportsGroups)
+            throw new InvalidOperationException("This model hides one peak per pass only (models v1).");
+        var slots = wb.Rows * m;
+        var exact = Enumerable.Repeat(double.NaN, slots).ToArray();
+        var tol = Enumerable.Repeat(double.NaN, slots).ToArray();
+        var rank = Enumerable.Repeat(-1, slots).ToArray();
         const int rowLen = Preprocessing.Rows * 2;
         for (var start = 0; start < wb.Rows; start += _maxBatch)
         {
             var n = Math.Min(_maxBatch, wb.Rows - start);
             var spec = new DenseTensor<float>(new[] { n, Preprocessing.Rows, 2 });
-            var pos = new DenseTensor<long>(new[] { n });
-            var buffer = spec.Buffer.Span;
-            wb.Batch.AsSpan(start * rowLen, n * rowLen).CopyTo(buffer);
-            for (var r = 0; r < n; r++) pos[r] = wb.MaskPositions[start + r];
+            wb.Batch.AsSpan(start * rowLen, n * rowLen).CopyTo(spec.Buffer.Span);
+            var pos = SupportsGroups ? new DenseTensor<long>(new[] { n, m }) : new DenseTensor<long>(new[] { n });
+            wb.MaskPositions.AsSpan(start * m, n * m).CopyTo(pos.Buffer.Span);
             var inputs = new List<NamedOnnxValue>
             {
                 NamedOnnxValue.CreateFromTensor("spec", spec),
@@ -91,13 +109,15 @@ public sealed class SurprisalModel : IDisposable
             };
             using var results = _session.Run(inputs);
             var lp = results.First().AsEnumerable<float>().ToArray();
-            for (var r = 0; r < n; r++)
+            for (var k = 0; k < n * m; k++)
             {
-                var mz = wb.X[(int)wb.MaskPositions[start + r] * 2];
-                var (e, t, k) = Bits(lp.AsSpan(r * Classes, Classes), mz);
-                exact[start + r] = e;
-                tol[start + r] = t;
-                rank[start + r] = k;
+                var slot = start * m + k;
+                if (wb.PeakIndices[slot] < 0) continue;
+                var mz = wb.X[(int)wb.MaskPositions[slot] * 2];
+                var (e, t, r) = Bits(lp.AsSpan(k * Classes, Classes), mz);
+                exact[slot] = e;
+                tol[slot] = t;
+                rank[slot] = r;
             }
         }
         return (exact, tol, rank);

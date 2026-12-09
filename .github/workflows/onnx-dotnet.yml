@@ -123,8 +123,11 @@ jobs:
             "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
           set -o pipefail
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- score data/example_5_spectra.mgf \
+            --model models/peakperplexity-dreams-int8.onnx --passes 1 \
+            --out onnx/results/cli_example_scores_1pass.csv | tee cli.log
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- score data/example_5_spectra.mgf \
             --model models/peakperplexity-dreams-int8.onnx \
-            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
+            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee -a cli.log
 
       - name: Write .NET report
         if: always()
@@ -154,5 +157,5 @@ jobs:
           git add onnx/results dotnet/tests/PeakPerplexity.Tests/testdata/vectors.json
           git diff --cached --quiet && exit 0
           git commit -m "CI: ONNX verification and .NET report (${GITHUB_SHA::7}) [skip ci]"
-          git pull --rebase
+          git pull --rebase -X theirs
           git push

@@ -3,11 +3,13 @@ namespace PeakPerplexity;
 /// <summary>One model window of a spectrum: which peaks it contains and which of them are scored in it.</summary>
 public sealed record Window(int Index, int[] Members, int[] ToScore);
 
-/// <summary>A preprocessed window plus the masked batch that is fed to the model.</summary>
-public sealed record WindowBatch(int Window, float[] X, float[] Batch, long[] MaskPositions, int[] PeakIndices)
-{
-    public int Rows => MaskPositions.Length;
-}
+/// <summary>
+/// A preprocessed window plus the masked batch that is fed to the model: <see cref="Rows"/> rows, each hiding up to
+/// <see cref="MasksPerRow"/> peaks. <see cref="MaskPositions"/> and <see cref="PeakIndices"/> hold Rows x MasksPerRow
+/// slots (row by row); unused slots have position 0 and peak index -1.
+/// </summary>
+public sealed record WindowBatch(int Window, float[] X, float[] Batch, int Rows, int MasksPerRow, long[] MaskPositions,
+                                 int[] PeakIndices);
 
 /// <summary>
 /// Exact port of the DreaMS input pipeline (SpectrumPreprocessor with n_highest_peaks = 60, precursor token with
@@ -68,8 +70,26 @@ public sealed class Preprocessing
         return x;
     }
 
-    /// <summary>All masked batches of a spectrum: one row per scorable peak, that peak's m/z replaced by -1.</summary>
-    public static IEnumerable<WindowBatch> Batches(Spectrum s)
+    /// <summary>
+    /// Which peaks are hidden together in one pass. passes = 1: one peak per pass (the reference). passes = G &gt; 1:
+    /// the peaks of a window are sorted by m/z and every G-th peak goes into the same group, so neighbouring peaks
+    /// (e.g. isotopes) are never hidden together; one pass per group (mode "iG" in scripts/score_spectra.py).
+    /// </summary>
+    public static int[][] Groups(int[] candidates, double[] mz, int passes)
+    {
+        if (passes <= 1 || candidates.Length <= 1) return candidates.Select(i => new[] { i }).ToArray();
+        var order = candidates.OrderBy(i => mz[i]).ThenBy(i => i).ToArray();
+        return Enumerable.Range(0, passes)
+            .Select(k => order.Where((_, j) => j % passes == k).ToArray())
+            .Where(g => g.Length > 0)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// All masked batches of a spectrum. Each row hides one group of peaks (their m/z replaced by -1); with passes = 1
+    /// every scorable peak gets its own row. Since run 6, passes = 3 gives the same quality about 8 times faster.
+    /// </summary>
+    public static IEnumerable<WindowBatch> Batches(Spectrum s, int passes = 1)
     {
         foreach (var win in Windows(s))
         {
@@ -81,14 +101,23 @@ public sealed class Preprocessing
             // the base peak (relative intensity 1.0) is never scored, as in DreaMS pre-training
             var cand = win.ToScore.Where(i => x[posOf[i] * 2 + 1] < 1.0f).ToArray();
             if (cand.Length == 0) continue;
-            var pos = cand.Select(i => (long)posOf[i]).ToArray();
-            var batch = new float[cand.Length * Rows * 2];
-            for (var r = 0; r < cand.Length; r++)
+            var groups = Groups(cand, s.Mz, passes);
+            var m = groups.Max(g => g.Length);
+            var pos = new long[groups.Length * m];
+            var peak = Enumerable.Repeat(-1, groups.Length * m).ToArray();
+            var batch = new float[groups.Length * Rows * 2];
+            for (var r = 0; r < groups.Length; r++)
             {
                 Array.Copy(x, 0, batch, r * Rows * 2, Rows * 2);
-                batch[r * Rows * 2 + (int)pos[r] * 2] = MaskValue;
+                for (var j = 0; j < groups[r].Length; j++)
+                {
+                    var p = posOf[groups[r][j]];
+                    pos[r * m + j] = p;
+                    peak[r * m + j] = groups[r][j];
+                    batch[r * Rows * 2 + p * 2] = MaskValue;
+                }
             }
-            yield return new WindowBatch(win.Index, x, batch, pos, cand);
+            yield return new WindowBatch(win.Index, x, batch, groups.Length, m, pos, peak);
         }
     }
 }

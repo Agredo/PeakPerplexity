@@ -54,8 +54,21 @@ public class VectorTests
                 Assert.Equal(e.GetProperty("peak_index").EnumerateArray().Select(v => v.GetInt32()), b.PeakIndices);
                 n++;
             }
+            // several hidden peaks per pass (models v2): same groups as Python
+            var grouped = Preprocessing.Batches(spectrum, 3).ToList();
+            Assert.Equal(expected.Count, grouped.Count);
+            for (var w = 0; w < grouped.Count; w++)
+            {
+                if (!expected[w].TryGetProperty("groups", out var g)) continue;
+                var pos = g.GetProperty("pos").EnumerateArray().SelectMany(r => r.EnumerateArray()).Select(v => v.GetInt64());
+                var slot = g.GetProperty("slot").EnumerateArray().SelectMany(r => r.EnumerateArray()).Select(v => v.GetInt32());
+                Assert.Equal(g.GetProperty("pos").GetArrayLength(), grouped[w].Rows);
+                Assert.Equal(pos, grouped[w].MaskPositions);
+                Assert.Equal(slot, grouped[w].PeakIndices);
+                n++;
+            }
         }
-        _out.WriteLine($"{n} windows identical to Python");
+        _out.WriteLine($"{n} windows identical to Python (one and three passes)");
     }
 
     public static IEnumerable<object[]> Variants() => new[] { "int8", "fp8", "int4" }.Select(v => new object[] { v });
@@ -96,6 +109,43 @@ public class VectorTests
                        $"mean |.NET - PyTorch| = {sumDiffTorch / Math.Max(count, 1):F4} bits");
         Assert.True(maxDiffOrt < 1e-3, $"{variant}: .NET differs from Python onnxruntime by {maxDiffOrt} bits");
     }
+
+    [Theory]
+    [MemberData(nameof(Variants))]
+    public void Group_bits_match_python_onnxruntime(string variant)
+    {
+        using var doc = LoadVectors();
+        var dir = Environment.GetEnvironmentVariable("PEAKPERPLEXITY_MODEL_DIR");
+        var path = dir is null ? null : Path.Combine(dir, $"peakperplexity-dreams-{variant}.onnx");
+        if (doc is null || path is null || !File.Exists(path)) { _out.WriteLine($"{variant}: model or vectors missing, skipped"); return; }
+        using var model = new SurprisalModel(path);
+        if (!model.SupportsGroups) { _out.WriteLine($"{variant}: model v1 (one peak per pass), skipped"); return; }
+
+        double maxDiffOrt = 0;
+        var count = 0;
+        foreach (var s in doc.RootElement.GetProperty("spectra").EnumerateArray())
+        {
+            var batches = Preprocessing.Batches(ToSpectrum(s), 3).ToList();
+            var expected = s.GetProperty("windows").EnumerateArray().ToList();
+            for (var w = 0; w < batches.Count; w++)
+            {
+                if (!expected[w].TryGetProperty("groups", out var g) ||
+                    !g.TryGetProperty($"bits_exact_{variant}", out var pyExact)) { _out.WriteLine($"{variant}: no Python group bits"); return; }
+                var py = pyExact.EnumerateArray().Select(v => v.GetDouble()).ToArray();
+                var pyTol = g.GetProperty($"bits_tolerant_{variant}").EnumerateArray().Select(v => v.GetDouble()).ToArray();
+                var (exact, tol, _) = model.Run(batches[w]);
+                var valid = Enumerable.Range(0, exact.Length).Where(k => batches[w].PeakIndices[k] >= 0).ToArray();
+                Assert.Equal(py.Length, valid.Length);
+                for (var i = 0; i < valid.Length; i++)
+                {
+                    maxDiffOrt = Math.Max(maxDiffOrt, Math.Max(Math.Abs(exact[valid[i]] - py[i]), Math.Abs(tol[valid[i]] - pyTol[i])));
+                    count++;
+                }
+            }
+        }
+        _out.WriteLine($"{variant}, three passes: {count} peaks, max |.NET - Python ORT| = {maxDiffOrt:E2} bits");
+        Assert.True(maxDiffOrt < 1e-3, $"{variant}: .NET differs from Python onnxruntime by {maxDiffOrt} bits (three passes)");
+    }
 }
 
 public class UnitTests
@@ -116,6 +166,16 @@ public class UnitTests
         Assert.Equal(2469, SurprisalModel.ClassOf(123.456f));
         Assert.Equal(0, SurprisalModel.ClassOf(0.01f));
         Assert.Equal(SurprisalModel.Classes - 1, SurprisalModel.ClassOf(999.999f));
+    }
+
+    [Fact]
+    public void Groups_take_every_third_peak_by_mz()
+    {
+        var mz = new[] { 100.0, 101.0, 150.0, 151.0, 200.0, 250.0, 300.0 };
+        var groups = Preprocessing.Groups(new[] { 6, 5, 4, 3, 2, 1, 0 }, mz, 3);
+        Assert.Equal(new[] { new[] { 0, 3, 6 }, new[] { 1, 4 }, new[] { 2, 5 } }, groups);
+        Assert.Equal(7, Preprocessing.Groups(new[] { 0, 1, 2, 3, 4, 5, 6 }, mz, 1).Length);
+        Assert.Equal(2, Preprocessing.Groups(new[] { 3, 0 }, mz, 3).Length);
     }
 
     [Fact]

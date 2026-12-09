@@ -1,11 +1,15 @@
 """Export the DreaMS encoder plus its masked-peak head to ONNX, quantize to 8 bit and below, verify.
 
-The exported graph takes a batch of preprocessed spectra in which one peak per row has its m/z replaced by the
-mask value, plus the position of that peak, and returns log-probabilities over the 20,000 m/z bins:
+The exported graph takes a batch of preprocessed spectra in which some peaks per row have their m/z replaced by the
+mask value, plus the positions of those peaks, and returns log-probabilities over the 20,000 m/z bins for each:
 
-    spec      float32 [batch, 61, 2]   row 0 = precursor (m/z, 1.1), rows 1..60 = peaks (m/z, rel. intensity), 0-padded
-    mask_pos  int64   [batch]          index of the masked row
-    log_probs float32 [batch, 20000]
+    spec      float32 [batch, 61, 2]         row 0 = precursor (m/z, 1.1), rows 1..60 = peaks (m/z, rel. intensity)
+    mask_pos  int64   [batch, masks]         indices of the masked rows (pad with 0 and ignore those outputs)
+    log_probs float32 [batch, masks, 20000]
+
+Models v1 (onnx-models-v1) took one masked peak per row (mask_pos [batch], log_probs [batch, 20000]). Since v2 a row
+may hide several peaks: with 3 groups per window (mode i3, run 6) scoring is about 8 times faster at the same
+quality. masks = 1 gives exactly the v1 behaviour.
 
 Only quantized variants are kept (to save space): INT8 and FP8 E4M3 (weight-only, one scale per output column)
 and INT4 (weight-only, MatMulNBits, block size 32). Activations stay float32. The float32 export and a dynamic INT8
@@ -47,15 +51,19 @@ class MaskedPeakModel(torch.nn.Module):
 
     def forward(self, spec: torch.Tensor, mask_pos: torch.Tensor) -> torch.Tensor:
         emb = self.dreams(spec)  # [B, L, D]
-        idx = mask_pos.view(-1, 1, 1).expand(-1, 1, emb.shape[-1])
-        h = torch.gather(emb, 1, idx).squeeze(1)  # [B, D]
-        return torch.log_softmax(self.dreams.ff_out(h), dim=-1)
+        idx = mask_pos.unsqueeze(-1).expand(-1, -1, emb.shape[-1])  # [B, M, D]
+        h = torch.gather(emb, 1, idx)  # [B, M, D]
+        return torch.log_softmax(self.dreams.ff_out(h), dim=-1)  # [B, M, C]
 
 
 # --------------------------------------------------------------------------- batches (same as Scorer.score)
 
-def batches(scorer: Scorer, spec: pp.Spectrum):
-    """Yield (window, x [L,2], batch [k,L,2], pos [k], peak indices [k]) exactly as score_spectra.Scorer.score."""
+GROUP_MODE = "i3"  # several hidden peaks per pass: 3 groups by m/z order (run 6); --passes 3 in .NET
+
+
+def batches(scorer: Scorer, spec: pp.Spectrum, mode: str = "1"):
+    """Yield (window, x [L,2], batch [rows,L,2], pos [rows,M], slot [rows,M]) exactly as score_spectra.Scorer.score;
+    slot holds the peak index hidden at each position (-1 = padding, position 0)."""
     for w, (members, to_score) in enumerate(scorer.windows(spec)):
         peaks = np.stack([spec.mz[members], spec.intensity[members]], axis=1).astype(np.float64)
         x = scorer.pre(peaks, prec_mz=spec.precursor_mz, high_form=True)
@@ -64,10 +72,24 @@ def batches(scorer: Scorer, spec: pp.Spectrum):
         cand = [int(i) for i in to_score if rel[pos_of[int(i)] - 1] < 1.0]
         if not cand:
             continue
-        pos = np.array([pos_of[i] for i in cand], dtype=np.int64)
-        batch = np.repeat(x[None], pos.size, axis=0)
-        batch[np.arange(pos.size), pos, 0] = scorer.mask_val
-        yield w, x, batch.astype(np.float32), pos, np.array(cand)
+        groups = Scorer.mask_groups(cand, spec.mz, mode, f"{spec.sid}/{w}")
+        m = max(len(g) for g in groups)
+        pos = np.zeros((len(groups), m), dtype=np.int64)
+        slot = np.full((len(groups), m), -1, dtype=np.int64)
+        batch = np.repeat(x[None], len(groups), axis=0)
+        for r, g in enumerate(groups):
+            for j, i in enumerate(g):
+                pos[r, j], slot[r, j] = pos_of[i], i
+                batch[r, pos_of[i], 0] = scorer.mask_val
+        yield w, x, batch.astype(np.float32), pos, slot
+
+
+def slot_bits(lp: np.ndarray, slot: np.ndarray, spec_mz: np.ndarray, n_classes: int, bin_size: float):
+    """Bits of the hidden peaks of a batch, in slot order (row by row); lp is [rows, M, C]."""
+    valid = slot >= 0
+    cand = slot[valid]
+    e, t, r = bits_from_logprobs(lp[valid], spec_mz[cand], n_classes, bin_size)
+    return cand, e, t, r
 
 
 def bits_from_logprobs(lp: np.ndarray, mz: np.ndarray, n_classes: int, bin_size: float):
@@ -219,26 +241,30 @@ def main():
     spectra = examples + sample + noisy
     print(f"[data] {len(examples)} examples, {len(sample)} MassBank, {len(noisy)} noisy copies", flush=True)
 
-    # ---- PyTorch reference
-    ref, t0 = [], time.time()
+    # ---- PyTorch reference: one hidden peak per pass ("1") and three groups per window (GROUP_MODE)
+    refs, t_torch = {}, {}
     with torch.inference_mode():
-        for spec in spectra:
-            for w, x, batch, pos, cand in batches(scorer, spec):
-                lp = wrapper(torch.from_numpy(batch), torch.from_numpy(pos)).numpy()
-                e, t, r = bits_from_logprobs(lp, spec.mz[cand], n_classes, bin_size)
-                ref.append({"sid": spec.sid, "window": w, "x": x, "batch": batch, "pos": pos, "cand": cand,
-                            "exact": e, "tol": t, "rank": r, "mz": spec.mz[cand],
-                            "injected": np.isin(spec.mz[cand], spec.injected_mz)})
-    t_torch = (time.time() - t0) / len(spectra)
-    print(f"[torch] {len(ref)} windows, {t_torch:.2f} s per spectrum", flush=True)
+        for mode in ("1", GROUP_MODE):
+            refs[mode], t0 = [], time.time()
+            for spec in spectra:
+                for w, x, batch, pos, slot in batches(scorer, spec, mode):
+                    lp = wrapper(torch.from_numpy(batch), torch.from_numpy(pos)).numpy()
+                    cand, e, t, r = slot_bits(lp, slot, spec.mz, n_classes, bin_size)
+                    refs[mode].append({"sid": spec.sid, "window": w, "x": x, "batch": batch, "pos": pos, "slot": slot,
+                                       "cand": cand, "exact": e, "tol": t, "rank": r, "mz": spec.mz[cand],
+                                       "spec_mz": spec.mz, "injected": np.isin(spec.mz[cand], spec.injected_mz)})
+            t_torch[mode] = (time.time() - t0) / len(spectra)
+            print(f"[torch] mode {mode}: {len(refs[mode])} windows, {t_torch[mode]:.2f} s per spectrum", flush=True)
+    ref = refs["1"]
 
     # ---- export float32 (temporary only)
     tmp = Path(tempfile.mkdtemp())
     fp32 = tmp / "dreams_masked_fp32.onnx"
-    ex = ref[0]
+    ex = next(r for r in refs[GROUP_MODE] if r["pos"].shape[0] > 1 and r["pos"].shape[1] > 1)
     torch.onnx.export(wrapper, (torch.from_numpy(ex["batch"]), torch.from_numpy(ex["pos"])), str(fp32),
                       input_names=["spec", "mask_pos"], output_names=["log_probs"],
-                      dynamic_axes={"spec": {0: "batch"}, "mask_pos": {0: "batch"}, "log_probs": {0: "batch"}},
+                      dynamic_axes={"spec": {0: "batch"}, "mask_pos": {0: "batch", 1: "masks"},
+                                    "log_probs": {0: "batch", 1: "masks"}},
                       opset_version=17, do_constant_folding=True)
     onnx.checker.check_model(str(fp32))
     print(f"[export] float32 {fp32.stat().st_size / 1e6:.0f} MB (temporary)", flush=True)
@@ -267,18 +293,24 @@ def main():
     so = ort.SessionOptions()
     so.intra_op_num_threads = os.cpu_count() or 2
     results = {}
-    ref_e = np.concatenate([r["exact"] for r in ref])
-    ref_t = np.concatenate([r["tol"] for r in ref])
-    inj = np.concatenate([r["injected"] for r in ref])
-    noisy_mask = np.concatenate([[r["sid"].endswith("|noise")] * len(r["exact"]) for r in ref])
-    hi = np.concatenate([r["mz"] >= LOW_MASS for r in ref])
-    sel = noisy_mask & hi
+    def flat(mode, key):
+        return np.concatenate([r[key] for r in refs[mode]])
 
-    def noise_auc(e):
-        return pp.roc_auc(e[sel & ~inj], e[sel & inj])
+    ref_e = flat("1", "exact")
+    ref_t = flat("1", "tol")
+    ref_g = flat(GROUP_MODE, "exact")
+    sel = {mode: np.concatenate([[r["sid"].endswith("|noise")] * len(r["exact"]) for r in refs[mode]])
+           & (flat(mode, "mz") >= LOW_MASS) for mode in refs}
+    inj = {mode: flat(mode, "injected") for mode in refs}
 
-    results["pytorch"] = {"size_mb": None, "seconds_per_spectrum": t_torch, "noise_auc_exact": noise_auc(ref_e)}
-    vec_bits = {}
+    def noise_auc(e, mode="1"):
+        s_, i_ = sel[mode], inj[mode]
+        return pp.roc_auc(e[s_ & ~i_], e[s_ & i_])
+
+    results["pytorch"] = {"size_mb": None, "seconds_per_spectrum": t_torch["1"], "noise_auc_exact": noise_auc(ref_e),
+                          "seconds_per_spectrum_groups": t_torch[GROUP_MODE],
+                          "noise_auc_exact_groups": noise_auc(ref_g, GROUP_MODE)}
+    vec_bits, vec_bits_g = {}, {}
     for name, path in variants.items():
         try:
             sess = ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
@@ -286,19 +318,25 @@ def main():
             errors[name] = f"load: {exc!r}"[:500]
             print(f"[verify] {name} cannot be loaded: {exc!r}", flush=True)
             continue
-        out_e, out_t, t0 = [], [], time.time()
+        outs, dts = {}, {}
         try:
-            for r in ref:
-                lp = sess.run(["log_probs"], {"spec": r["batch"], "mask_pos": r["pos"]})[0]
-                e, t, _ = bits_from_logprobs(lp, r["mz"], n_classes, bin_size)
-                out_e.append(e)
-                out_t.append(t)
+            for mode in ("1", GROUP_MODE):
+                out_e, out_t, t0 = [], [], time.time()
+                for r in refs[mode]:
+                    lp = sess.run(["log_probs"], {"spec": r["batch"], "mask_pos": r["pos"]})[0]
+                    _, e, t, _ = slot_bits(lp, r["slot"], r["spec_mz"], n_classes, bin_size)
+                    out_e.append(e)
+                    out_t.append(t)
+                outs[mode] = (out_e, out_t)
+                dts[mode] = (time.time() - t0) / len(spectra)
         except Exception as exc:
             errors[name] = f"run: {exc!r}"[:500]
             print(f"[verify] {name} fails at inference: {exc!r}", flush=True)
             continue
-        dt = (time.time() - t0) / len(spectra)
+        dt = dts["1"]
+        out_e, out_t = outs["1"]
         e, t = np.concatenate(out_e), np.concatenate(out_t)
+        eg = np.concatenate(outs[GROUP_MODE][0])
         d = np.abs(e - ref_e)
         results[name] = {
             "size_mb": round(path.stat().st_size / 1e6, 1),
@@ -309,8 +347,12 @@ def main():
             "pearson_r": float(np.corrcoef(e, ref_e)[0, 1]),
             "mean_abs_diff_tolerant_bits": float(np.abs(t - ref_t).mean()),
             "noise_auc_exact": noise_auc(e),
+            "seconds_per_spectrum_groups": dts[GROUP_MODE],
+            "mean_abs_diff_bits_groups": float(np.abs(eg - ref_g).mean()),
+            "noise_auc_exact_groups": noise_auc(eg, GROUP_MODE),
         }
         vec_bits[name] = out_e, out_t
+        vec_bits_g[name] = outs[GROUP_MODE]
         print(f"[verify] {name}: {results[name]}", flush=True)
         if "not kept" in name:
             path.unlink()
@@ -329,13 +371,22 @@ def main():
         for k, r in enumerate(ref):
             if r["sid"] != sid:
                 continue
-            w = {"window": r["window"], "x": r["x"].tolist(), "pos": r["pos"].tolist(), "peak_index": r["cand"].tolist(),
+            w = {"window": r["window"], "x": r["x"].tolist(), "pos": r["pos"][:, 0].tolist(), "peak_index": r["cand"].tolist(),
                  "bits_exact_pytorch": r["exact"].tolist(), "bits_tolerant_pytorch": r["tol"].tolist()}
             for name, (oe, ot) in vec_bits.items():
                 if "not kept" in name:
                     continue
                 w[f"bits_exact_{name}"] = oe[k].tolist()
                 w[f"bits_tolerant_{name}"] = ot[k].tolist()
+            g = refs[GROUP_MODE][k]  # same windows in the same order
+            assert g["sid"] == sid and g["window"] == r["window"]
+            w["groups"] = {"mode": GROUP_MODE, "pos": g["pos"].tolist(), "slot": g["slot"].tolist(),
+                           "peak_index": g["cand"].tolist(), "bits_exact_pytorch": g["exact"].tolist()}
+            for name, (oe, ot) in vec_bits_g.items():
+                if "not kept" in name:
+                    continue
+                w["groups"][f"bits_exact_{name}"] = oe[k].tolist()
+                w["groups"][f"bits_tolerant_{name}"] = ot[k].tolist()
             entry["windows"].append(w)
         vectors["spectra"].append(entry)
     a.vectors_out.write_text(json.dumps(vectors), encoding="utf-8")
@@ -344,13 +395,18 @@ def main():
     md = ["# ONNX export of DreaMS + masked-peak head", "",
           f"- Reference: PyTorch, {len(spectra)} spectra ({len(examples)} DreaMS examples, {len(sample)} MassBank, "
           f"{len(noisy)} MassBank copies with added noise peaks), {ref_e.size} scored peaks.",
-          "- Only the quantized variants are kept; float32 was exported temporarily for comparison.", "",
-          "| Variant | Size | Time per spectrum (CPU) | Mean abs. diff. (bits) | 99th pct. diff. | Max diff. | Pearson r | Noise detection AUC |",
-          "|---|---|---|---|---|---|---|---|"]
+          "- Only the quantized variants are kept; float32 was exported temporarily for comparison.",
+          f"- Models v2: several hidden peaks per row. *One peak per pass* = reference mode; *{GROUP_MODE}* = three groups "
+          "per window (every third peak by m/z), compared with PyTorch in the same mode.", "",
+          "| Variant | Size | Time per spectrum (CPU) | Mean abs. diff. (bits) | 99th pct. diff. | Max diff. | Pearson r | "
+          f"Noise detection AUC | Time per spectrum, {GROUP_MODE} | Mean abs. diff., {GROUP_MODE} | Noise detection AUC, {GROUP_MODE} |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, r in results.items():
         md.append(f"| {name} | {'–' if r['size_mb'] is None else str(r['size_mb']) + ' MB'} | "
                   f"{r['seconds_per_spectrum']:.2f} s | {r.get('mean_abs_diff_bits', 0):.3f} | {r.get('p99_abs_diff_bits', 0):.3f} | "
-                  f"{r.get('max_abs_diff_bits', 0):.3f} | {r.get('pearson_r', 1):.4f} | {r['noise_auc_exact']:.3f} |")
+                  f"{r.get('max_abs_diff_bits', 0):.3f} | {r.get('pearson_r', 1):.4f} | {r['noise_auc_exact']:.3f} | "
+                  f"{r['seconds_per_spectrum_groups']:.2f} s | {r.get('mean_abs_diff_bits_groups', 0):.3f} | "
+                  f"{r['noise_auc_exact_groups']:.3f} |")
     if errors:
         md += ["", "**Failed variants**", ""] + [f"- {k}: `{v}`" for k, v in errors.items()]
     md += ["", "*Noise detection AUC: exact bits of added noise peaks vs. original peaks (m/z ≥ 50) in the noisy copies.*", ""]

@@ -11,9 +11,13 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
         PeakPerplexity: per-peak surprisal of MS/MS spectra with the DreaMS model (ONNX)
 
         Usage:
-          peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv]
-          peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf
+          peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv] [--passes 3]
+          peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--passes 3]
                                [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
+
+        --passes  how many passes per model window: 3 (default) hides every third peak (by m/z) at once, about
+                  8 times faster than 1 at the same quality (run 6); 1 hides one peak per pass (reference).
+                  Models v1 (onnx-models-v1) support only 1 and are used that way automatically.
 
         score  writes one row per spectrum (bits per peak, max, top-3, perplexity, peaks that clean would remove)
                and optionally one row per peak (bits, noise probability, decision: noise/bits/review/keep).
@@ -48,6 +52,12 @@ var rule = NoiseRule.V1 with
 };
 
 using var model = new SurprisalModel(modelPath);
+var passes = int.Parse(Opt("--passes") ?? "3", inv);
+if (passes > 1 && !model.SupportsGroups)
+{
+    Console.Error.WriteLine("Note: this model (v1) hides one peak per pass; using --passes 1. Models v2 are about 8 times faster.");
+    passes = 1;
+}
 var sw = Stopwatch.StartNew();
 int ok = 0, skipped = 0;
 
@@ -69,7 +79,7 @@ if (command == "score")
             continue;
         }
         var s = Domain.Clean(raw);
-        var r = model.Score(s);
+        var r = model.Score(s, passes);
         ok++;
         w.WriteLine(string.Create(inv,
             $"{Csv(s.Id)},{Csv(s.Name)},{s.PrecursorMz},{s.PeakCount},{r.Peaks.Count},{r.WindowCount},{r.BitsPerPeak:F3},{r.BitsPerPeakExact:F3},{r.MaxBits:F3},{r.Top3Bits:F3},{r.Perplexity:F1},{r.Peaks.Count(rule.ShouldRemove)},"));
@@ -78,7 +88,8 @@ if (command == "score")
                 pw.WriteLine(string.Create(inv,
                     $"{Csv(s.Id)},{p.Mz},{p.RelativeIntensity:F5},{p.Window},{p.BitsExact:F3},{p.BitsTolerant:F3},{p.Rank},{(p.LowMass ? 1 : 0)},{rule.Probability(p):F4},{rule.Reason(p) ?? "keep"}"));
     }
-    Console.WriteLine($"{ok} spectra scored, {skipped} skipped, {sw.Elapsed.TotalSeconds:F1} s -> {outPath}");
+    Console.WriteLine($"{ok} spectra scored ({passes} pass{(passes == 1 ? "" : "es")} per window), {skipped} skipped, " +
+                      $"{sw.Elapsed.TotalSeconds:F1} s -> {outPath}");
 }
 else if (command == "clean")
 {
@@ -93,7 +104,7 @@ else if (command == "clean")
         var s = Domain.Clean(raw);
         total += s.PeakCount;
         var drop = new HashSet<int>();
-        foreach (var p in model.Score(s).Peaks)
+        foreach (var p in model.Score(s, passes).Peaks)
         {
             switch (rule.Reason(p))
             {
