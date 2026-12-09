@@ -2,58 +2,75 @@
   "results": {
     "pytorch": {
       "size_mb": null,
-      "seconds_per_spectrum": 3.258402295546098,
-      "noise_auc_exact": 0.953150371964805
+      "seconds_per_spectrum": 2.730483474153461,
+      "noise_auc_exact": 0.9529890928086804,
+      "seconds_per_spectrum_groups": 0.39452351945819275,
+      "noise_auc_exact_groups": 0.9540433077804212
     },
     "fp32 (not kept)": {
       "size_mb": 464.4,
-      "seconds_per_spectrum": 2.785092121182066,
-      "mean_abs_diff_bits": 0.0029910058133079185,
-      "p99_abs_diff_bits": 0.017690737407026588,
-      "max_abs_diff_bits": 0.04489985462605617,
-      "pearson_r": 0.9999995367825042,
-      "mean_abs_diff_tolerant_bits": 0.0025484914178908165,
-      "noise_auc_exact": 0.9531425046888965
+      "seconds_per_spectrum": 2.8639673522024442,
+      "mean_abs_diff_bits": 0.00298632451971424,
+      "p99_abs_diff_bits": 0.017686541030345598,
+      "max_abs_diff_bits": 0.04489710290364357,
+      "pearson_r": 0.9999995377555323,
+      "mean_abs_diff_tolerant_bits": 0.0025492062231405495,
+      "noise_auc_exact": 0.9529772918948176,
+      "seconds_per_spectrum_groups": 0.36524814981402776,
+      "mean_abs_diff_bits_groups": 0.0028053446430971215,
+      "noise_auc_exact_groups": 0.9540614025150108
     },
     "int8": {
       "size_mb": 116.8,
-      "seconds_per_spectrum": 3.2975879726987896,
-      "mean_abs_diff_bits": 0.04430509257661814,
-      "p99_abs_diff_bits": 0.18108514222849517,
-      "max_abs_diff_bits": 0.3530790063601392,
-      "pearson_r": 0.9999274170827867,
-      "mean_abs_diff_tolerant_bits": 0.038286759750193744,
-      "noise_auc_exact": 0.953144864871669
+      "seconds_per_spectrum": 3.285326454856179,
+      "mean_abs_diff_bits": 0.04432447882495321,
+      "p99_abs_diff_bits": 0.18109064567332392,
+      "max_abs_diff_bits": 0.3530783184295361,
+      "pearson_r": 0.99992744383554,
+      "mean_abs_diff_tolerant_bits": 0.03828653075078976,
+      "noise_auc_exact": 0.9529843724431353,
+      "seconds_per_spectrum_groups": 0.6554699565425064,
+      "mean_abs_diff_bits_groups": 0.04209072995543405,
+      "noise_auc_exact_groups": 0.9539327725539066
     },
     "fp8": {
       "size_mb": 116.8,
-      "seconds_per_spectrum": 3.373245620727539,
-      "mean_abs_diff_bits": 0.12004908483700007,
-      "p99_abs_diff_bits": 0.4728676744084992,
-      "max_abs_diff_bits": 1.020985325806115,
-      "pearson_r": 0.9994774950154937,
-      "mean_abs_diff_tolerant_bits": 0.1051043416261973,
-      "noise_auc_exact": 0.9537718867615775
+      "seconds_per_spectrum": 3.342226347778783,
+      "mean_abs_diff_bits": 0.12001518059777788,
+      "p99_abs_diff_bits": 0.4728675368223784,
+      "max_abs_diff_bits": 1.0209863577020206,
+      "pearson_r": 0.9994789694900104,
+      "mean_abs_diff_tolerant_bits": 0.10502830053862902,
+      "noise_auc_exact": 0.9535759915914556,
+      "seconds_per_spectrum_groups": 0.7258507165041836,
+      "mean_abs_diff_bits_groups": 0.1060512306430569,
+      "noise_auc_exact_groups": 0.9542423498609066
     },
     "int4": {
       "size_mb": 73.0,
-      "seconds_per_spectrum": 2.7818471720724394,
-      "mean_abs_diff_bits": 0.49151866135130284,
-      "p99_abs_diff_bits": 2.0338923857254962,
-      "max_abs_diff_bits": 3.936583816242793,
-      "pearson_r": 0.9909067250256076,
-      "mean_abs_diff_tolerant_bits": 0.4221179611309826,
-      "noise_auc_exact": 0.9532683811034327
+      "seconds_per_spectrum": 2.6180359406904743,
+      "mean_abs_diff_bits": 0.49207905720848216,
+      "p99_abs_diff_bits": 2.046484301887595,
+      "max_abs_diff_bits": 3.9365913834794295,
+      "pearson_r": 0.9908939911652641,
+      "mean_abs_diff_tolerant_bits": 0.42271968730226533,
+      "noise_auc_exact": 0.9531574525131227,
+      "seconds_per_spectrum_groups": 0.3476620023900812,
+      "mean_abs_diff_bits_groups": 0.4515493969357443,
+      "noise_auc_exact_groups": 0.9546034578251074
     },
     "int8 dynamic (not kept)": {
       "size_mb": 117.0,
-      "seconds_per_spectrum": 1.4810938054865057,
-      "mean_abs_diff_bits": 4.278576558984125,
-      "p99_abs_diff_bits": 12.488940655587683,
-      "max_abs_diff_bits": 18.002389920377425,
-      "pearson_r": 0.557794581399877,
-      "mean_abs_diff_tolerant_bits": 2.9234016011038024,
-      "noise_auc_exact": 0.6130385937086968
+      "seconds_per_spectrum": 0.7155909205927994,
+      "mean_abs_diff_bits": 4.287945881411502,
+      "p99_abs_diff_bits": 12.504699391489714,
+      "max_abs_diff_bits": 18.03919145593965,
+      "pearson_r": 0.5571530029776652,
+      "mean_abs_diff_tolerant_bits": 2.9413461915049055,
+      "noise_auc_exact": 0.615746510076407,
+      "seconds_per_spectrum_groups": 0.09326277646151455,
+      "mean_abs_diff_bits_groups": 4.199033304938253,
+      "noise_auc_exact_groups": 0.6138064398373677
     }
   },
   "errors": {}
