@@ -16,6 +16,12 @@ Changes against run 1:
 Since run 3 the spectra come from a job file built by prepare_jobs.py (synthetic benchmark on MassBank and
 GNPS, MassBank replicate groups with per-peak labels). Writes scores.csv (one row per spectrum) and peaks.csv
 (one row per peak, scored or not) into --out.
+
+Since run 6, --mask-modes scores every spectrum several times: mode "1" hides one peak per pass (the reference,
+used for scores.csv and the bits/bits_tol columns); mode "iG" hides several peaks per pass, split into G groups
+by m/z order (every G-th peak, so neighbouring peaks such as isotopes are never hidden together); mode "rG" uses
+G random groups. G passes per window instead of one per peak: faster, but each prediction sees fewer peaks.
+Extra columns bits_<mode>, bits_tol_<mode> in peaks.csv; seconds per mode in timing_modes.json.
 """
 from __future__ import annotations
 
@@ -26,6 +32,7 @@ import json
 import math
 import os
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -80,8 +87,23 @@ class Scorer:
             out.append((members, to_score))
         return out
 
+    @staticmethod
+    def mask_groups(cand: list[int], mz: np.ndarray, mode: str, seed_text: str) -> list[list[int]]:
+        """Which candidate peaks are hidden together in one pass."""
+        if mode == "1" or len(cand) <= 1:
+            return [[i] for i in cand]
+        g = int(mode[1:])
+        if mode[0] == "i":
+            order = sorted(cand, key=lambda i: (mz[i], i))
+        elif mode[0] == "r":
+            rng = np.random.default_rng(zlib.crc32(seed_text.encode()))
+            order = [cand[j] for j in rng.permutation(len(cand))]
+        else:
+            raise ValueError(f"unknown mask mode {mode!r}")
+        return [grp for grp in (order[k::g] for k in range(g)) if grp]
+
     @torch.inference_mode()
-    def score(self, spec: pp.Spectrum) -> dict:
+    def score(self, spec: pp.Spectrum, mode: str = "1") -> dict:
         n = spec.n_peaks
         base_int = spec.intensity.max()
         bits = np.full(n, np.nan)
@@ -97,12 +119,14 @@ class Scorer:
             cand = [int(i) for i in to_score if rel[pos_of[int(i)] - 1] < 1.0]
             if not cand:
                 continue
+            groups = self.mask_groups(cand, spec.mz, mode, f"{spec.sid}/{w}")
+            cand = [i for grp in groups for i in grp]
             pos = np.array([pos_of[i] for i in cand])
-            k = pos.size
-            batch = np.repeat(x[None], k, axis=0)
-            batch[np.arange(k), pos, 0] = self.mask_val
+            row = np.repeat(np.arange(len(groups)), [len(grp) for grp in groups])
+            batch = np.repeat(x[None], len(groups), axis=0)
+            batch[row, pos, 0] = self.mask_val
             emb = self.model(torch.from_numpy(batch).to(dtype=self.model.dtype))
-            logits = self.model.ff_out(emb[torch.arange(k), torch.from_numpy(pos)]).to(torch.float64)
+            logits = self.model.ff_out(emb[torch.from_numpy(row), torch.from_numpy(pos)]).to(torch.float64)
             logp = torch.log_softmax(logits, dim=1)
             cls = su.to_classes(torch.from_numpy(x[pos, 0].astype(np.float32)).unsqueeze(-1),
                                 max_val=self.max_mz, bin_size=self.bin).squeeze(-1)
@@ -152,7 +176,14 @@ def main():
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--out", type=Path, default=Path("shard"))
+    ap.add_argument("--mask-modes", default="1",
+                    help="comma-separated: 1 (reference, always first), iG (G interleaved groups), rG (G random groups)")
     a = ap.parse_args()
+    modes = [m.strip() for m in a.mask_modes.split(",") if m.strip()]
+    if modes[0] != "1":
+        modes = ["1"] + [m for m in modes if m != "1"]
+    extra = modes[1:]
+    mode_time = {m: 0.0 for m in modes}
     a.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(os.cpu_count() or 2)
 
@@ -179,10 +210,18 @@ def main():
     with open(a.out / "peaks.csv", "w", newline="", encoding="utf-8") as pf:
         pw = csv.writer(pf)
         pw.writerow(["dataset", "condition", "sid", "base", "group", "mz", "rel_intensity", "scored", "window", "bits",
-                     "bits_tol", "rank", "injected", "low_mass", "label"])
+                     "bits_tol", "rank", "injected", "low_mass", "label"]
+                    + [c for m in extra for c in (f"bits_{m}", f"bits_tol_{m}")])
         for i, (job, spec) in enumerate(mine, 1):
             try:
+                tm = time.time()
                 r = scorer.score(spec)
+                mode_time["1"] += time.time() - tm
+                rx = {}
+                for m in extra:
+                    tm = time.time()
+                    rx[m] = scorer.score(spec, m)
+                    mode_time[m] += time.time() - tm
             except Exception as exc:
                 print(f"[error] {spec.sid}: {exc!r}", flush=True)
                 continue
@@ -222,7 +261,9 @@ def main():
                              round(float(spec.mz[j]), 5), round(float(r["rel"][j]), 5), int(scored[j]), int(r["window"][j]),
                              round(float(r["bits"][j]), 3) if scored[j] else "",
                              round(float(r["bits_tol"][j]), 3) if scored[j] else "",
-                             int(r["rank"][j]), int(r["injected"][j]), int(spec.mz[j] < LOW_MASS), labels[j]])
+                             int(r["rank"][j]), int(r["injected"][j]), int(spec.mz[j] < LOW_MASS), labels[j]]
+                            + [v for m in extra for v in ((round(float(rx[m]["bits"][j]), 3), round(float(rx[m]["bits_tol"][j]), 3))
+                                                          if scored[j] else ("", ""))])
                 prow_count += 1
             if i % 50 == 0 or i == len(mine):
                 el = time.time() - t1
@@ -232,7 +273,9 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(srows[0].keys()))
         w.writeheader()
         w.writerows(srows)
-    (a.out / "timing.txt").write_text(f"{(time.time() - t1) / max(len(mine), 1):.3f}\n", encoding="utf-8")
+    (a.out / "timing.txt").write_text(f"{mode_time['1'] / max(len(mine), 1):.3f}\n", encoding="utf-8")
+    (a.out / "timing_modes.json").write_text(json.dumps({"spectra": len(srows), "seconds": mode_time}, indent=1),
+                                             encoding="utf-8")
     print(f"[done] {len(srows)} spectra, {prow_count} peaks", flush=True)
 
 
