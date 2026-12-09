@@ -246,7 +246,7 @@ def main():
           "data set and instrument class.", ""]
 
     order = ["MassBank", "GNPS", "GNPS gold", "GNPS curated"]
-    present = {s["dataset"] for s in scores if s["condition"] not in ("replicate", "example")}
+    present = {s["dataset"] for s in scores if s["condition"] not in ("replicate", "example", "library")}
     datasets = [d for d in order if d in present] + sorted(present - set(order))
     for ds in datasets:
         rows = [s for s in scores if s["dataset"] == ds]

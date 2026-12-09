@@ -135,6 +135,8 @@ def main():
     ap.add_argument("--exclude", type=Path, nargs="*", default=[],
                     help="scores.csv of earlier runs: MassBank groups with a spectrum used there are skipped")
     ap.add_argument("--balance", action="store_true", help="instrument classes take turns in the replicate budget")
+    ap.add_argument("--library", choices=["", "gnps", "massbank"], default="",
+                    help="since run 7: score every usable spectrum of this library (condition 'library')")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=Path("jobs.jsonl.gz"))
     a = ap.parse_args()
@@ -144,6 +146,13 @@ def main():
     ex = load(a.examples, "example_5_spectra", a.peak_cap) if a.examples else []
 
     jobs = [to_job(s, "example", "examples", s.sid) for s in ex]
+    if a.library:
+        lib, name = (gn, "GNPS library") if a.library == "gnps" else (mb, "MassBank library")
+        jobs += [to_job(s, "library", name, s.sid) for s in lib]
+        capped = sum("capped_from" in s.meta for s in lib)
+        print(f"[library] {name}: {len(lib)} usable spectra, {capped} capped at {a.peak_cap} peaks, "
+              f"{sum(n_windows(s.n_peaks) for s in lib)} windows; instrument classes "
+              f"{dict(Counter(pp.instrument_class(s.meta) for s in lib).most_common())}")
     jobs += synthetic(mb, a.n_massbank, a.seed, "MassBank")
     if gn:
         jobs += synthetic(gn, a.n_gnps, a.seed, "GNPS")

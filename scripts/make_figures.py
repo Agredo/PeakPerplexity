@@ -586,7 +586,7 @@ def main():
         add_base_peaks(spectra, a.library)
 
     made = []
-    datasets = sorted({s.get("dataset", "") for s in scores if s["cond"] not in ("replicate", "example")})
+    datasets = sorted({s.get("dataset", "") for s in scores if s["cond"] not in ("replicate", "example", "library")})
     for ds in datasets:
         sub = [s for s in scores if s.get("dataset", "") == ds]
         sids = {s["sid"] for s in sub}

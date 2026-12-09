@@ -17,8 +17,8 @@ Since run 3 the spectra come from a job file built by prepare_jobs.py (synthetic
 GNPS, MassBank replicate groups with per-peak labels). Writes scores.csv (one row per spectrum) and peaks.csv
 (one row per peak, scored or not) into --out.
 
-Since run 6, --mask-modes scores every spectrum several times: mode "1" hides one peak per pass (the reference,
-used for scores.csv and the bits/bits_tol columns); mode "iG" hides several peaks per pass, split into G groups
+Since run 6, --mask-modes scores every spectrum several times: mode "1" hides one peak per pass (the reference);
+the first mode given fills scores.csv and the bits/bits_tol columns; mode "iG" hides several peaks per pass, split into G groups
 by m/z order (every G-th peak, so neighbouring peaks such as isotopes are never hidden together); mode "rG" uses
 G random groups. G passes per window instead of one per peak: faster, but each prediction sees fewer peaks.
 Extra columns bits_<mode>, bits_tol_<mode> in peaks.csv; seconds per mode in timing_modes.json.
@@ -177,12 +177,11 @@ def main():
     ap.add_argument("--num-shards", type=int, default=1)
     ap.add_argument("--out", type=Path, default=Path("shard"))
     ap.add_argument("--mask-modes", default="1",
-                    help="comma-separated: 1 (reference, always first), iG (G interleaved groups), rG (G random groups)")
+                    help="comma-separated: 1 (one hidden peak per pass), iG (G interleaved groups), rG (G random "
+                         "groups). The first mode fills scores.csv and the bits columns (since run 7 it may be i3).")
     a = ap.parse_args()
     modes = [m.strip() for m in a.mask_modes.split(",") if m.strip()]
-    if modes[0] != "1":
-        modes = ["1"] + [m for m in modes if m != "1"]
-    extra = modes[1:]
+    primary, extra = modes[0], modes[1:]
     mode_time = {m: 0.0 for m in modes}
     a.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(os.cpu_count() or 2)
@@ -215,8 +214,8 @@ def main():
         for i, (job, spec) in enumerate(mine, 1):
             try:
                 tm = time.time()
-                r = scorer.score(spec)
-                mode_time["1"] += time.time() - tm
+                r = scorer.score(spec, primary)
+                mode_time[primary] += time.time() - tm
                 rx = {}
                 for m in extra:
                     tm = time.time()
@@ -273,7 +272,7 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(srows[0].keys()))
         w.writeheader()
         w.writerows(srows)
-    (a.out / "timing.txt").write_text(f"{mode_time['1'] / max(len(mine), 1):.3f}\n", encoding="utf-8")
+    (a.out / "timing.txt").write_text(f"{mode_time[primary] / max(len(mine), 1):.3f}\n", encoding="utf-8")
     (a.out / "timing_modes.json").write_text(json.dumps({"spectra": len(srows), "seconds": mode_time}, indent=1),
                                              encoding="utf-8")
     print(f"[done] {len(srows)} spectra, {prow_count} peaks", flush=True)
