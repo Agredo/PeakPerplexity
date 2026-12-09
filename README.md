@@ -13,7 +13,7 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.2](#72-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
 > - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.1](#71-run-6-eight-times-faster-9-december-2026-latest)).
 > - Chimeric spectra and wrong precursors are not found.
-> - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1).
+> - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
 
@@ -325,7 +325,7 @@ So far every peak needed its own pass through the model: hide the peak, let the 
 
 ![Left: change in ROC-AUC against one hidden peak per pass, for four tests and four modes; the shaded band is ± 0.01. Right: bits per peak, mode i3 against the reference](results/run6/speed_check/figures/speed_check.png)
 
-**In .NET (models v2).** The ONNX graph now takes several hidden positions per row (`mask_pos [batch, masks]`); with one position per row it computes exactly what models v1 did. Checked like v1 ([`onnx/results/verification.md`](onnx/results/verification.md)): same sizes and accuracy (INT8: 117 MB, mean deviation from PyTorch 0.04 bits with one and with three passes), and .NET agrees with Python ONNX Runtime to 10⁻¹⁴ bits in both modes. On the five DreaMS example spectra the command-line tool needs 1.2 s instead of 6.2 s; Python ONNX Runtime on 165 spectra 0.66 s instead of 3.29 s per spectrum (INT8) and 0.35 s instead of 2.62 s (INT4). `--passes 3` is the new default; with models v1 the tool falls back to one hidden peak per pass.
+**In .NET (models v2).** The ONNX graph now takes several hidden positions per row (`mask_pos [batch, masks]`); with one position per row it computes exactly what models v1 did. Checked like v1 ([`onnx/results/verification.md`](onnx/results/verification.md)): same sizes and accuracy (INT8: 117 MB, mean deviation from PyTorch 0.04 bits with one and with three passes), and .NET agrees with Python ONNX Runtime to 10⁻¹⁴ bits in both modes. On the five DreaMS example spectra the command-line tool needs 1.2 s instead of 6.2 s; Python ONNX Runtime on 165 spectra 0.66 s instead of 3.29 s per spectrum (INT8) and 0.35 s instead of 2.62 s (INT4). `--passes 3` is the new default; with models v1 the tool falls back to one hidden peak per pass. Download: release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 **Next:** score a whole library (first the GNPS core library, then MassBank) and look at what PeakPerplexity finds there.
 
@@ -785,7 +785,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 
 Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.2](#72-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
 
-**Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1), with SHA-256 checksums and a description of inputs and outputs. These are models v1 (one hidden peak per pass); models v2 (several per pass, run 6) are built and checked, so far only as a workflow artifact, and are to follow as release `onnx-models-v2`. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
+**Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2), with SHA-256 checksums and a description of inputs and outputs (several hidden peaks per pass, run 6). The older release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) hides one peak per pass and still works with `--passes 1`. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
 
 ### 9.3 Roadmap
 
@@ -795,7 +795,7 @@ Peaks at or above 5 % relative intensity are never removed, only flagged (`--str
 4. ✅ Run 3: real ground truth from replicate spectra, calibration per instrument class, top-3 score, GNPS as a second data set.
 5. ✅ Run 4: stricter replicate groups, exact bits at the peak level, GNPS at the peak level and a curated subset, peak cap and balanced runners.
 6. ✅ **.NET:** DreaMS with head as ONNX (INT8, FP8, INT4, verified against PyTorch, following [FLARE.onnx](https://github.com/Agredo/FLARE.onnx)) and **PeakPerplexity.Net** with the command-line tool (`score`, `clean`).
-7. ✅ ONNX models published: release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) (INT8, INT4).
+7. ✅ ONNX models published: release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) (INT8, INT4), since run 6 [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 8. ✅ Cleaning rule v1 from intensity + bits, fitted on the replicate data of run 4, used by `clean` in .NET.
 9. ✅ Run 5: cleaning rule checked on 243 new MassBank groups and 31 GNPS groups; the ranking holds, no rule per instrument needed; `clean` v1.1 only flags strong peaks; recommended thresholds per kind of data.
 10. ✅ Run 6: several hidden peaks per pass, about 8 times faster at the same quality; ONNX models v2 and `--passes` in .NET.
