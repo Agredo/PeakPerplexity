@@ -12,7 +12,7 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - From this, a cleaning rule ([section 7.5](#75-cleaning-rule-v1-intensity--bits-8-december-2026)): it removes about half of the non-reproducible peaks (old rule: 18 %) at 6.5 % of the reproducible ones. Fitted mostly on QTOF data.
 > - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.4](#74-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
 > - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.2](#72-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
-> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.1](#71-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026-latest)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,151 metadata findings](results/review/metadata_issues.csv), e.g. 6,176 MassBank records with the average molecular weight in the exact-mass field.
+> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.1](#71-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026-latest)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
 > - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.3](#73-run-6-eight-times-faster-9-december-2026)).
 > - Chimeric spectra and wrong precursors are not found by the model; for wrong precursors a simple mass check against the stated compound helps (run 8).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
@@ -318,14 +318,14 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 
 1. **Does the precursor m/z fit the stated compound and adduct?**
    - The expected m/z comes from the formula, otherwise from the structure (SMILES/InChI, via RDKit), plus the adduct (from the record, or from the end of the name in GNPS).
-   - The tolerance is 0.03 Da + 30 ppm, or 0.6 Da for low-resolution instruments and for precursors given with at most one decimal.
+   - The tolerance is 0.03 Da + 30 ppm, or 0.6 Da for low-resolution instruments and for precursors given with at most one decimal. The charge follows from the adduct ([M+2H] is doubly charged); negative-mode labels are skipped.
    - Not counted as errors: the M+2 or M+4 isotope peak of compounds with chlorine or bromine (often chosen on purpose), a permanent cation labelled [M+H]+, and a labelled compound (e.g. d5) whose formula lacks the label. These are listed separately.
 2. **Is there a strong peak (≥ 5 %) more than 10 Da above the precursor?** Such a peak cannot be a fragment of that precursor.
 
 | Strong peaks flagged by the model | GNPS: spectra | precursor m/z does not fit | strong peak far above precursor | MassBank: spectra | precursor m/z does not fit | strong peak far above precursor |
 |---|---|---|---|---|---|---|
-| none | 8,203 | 4.4 % | 1.3 % | 46,561 | 0.07 % | 0.18 % |
-| 1–9 | 3,693 | 8.4 % | 8.4 % | 16,474 | 0.41 % | 2.7 % |
+| none | 8,203 | 4.1 % | 1.3 % | 46,561 | 0.07 % | 0.18 % |
+| 1–9 | 3,693 | 8.2 % | 8.4 % | 16,474 | 0.41 % | 2.7 % |
 | 10 or more | 298 | 11.9 % | 46.3 % | 82 | 9.3 % | 11.0 % |
 
 *The precursor check needs a formula or structure and a readable adduct; that holds for 74 % of the GNPS spectra and 96 % of the MassBank spectra.*
@@ -334,11 +334,11 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 
 - **Yes, the flags point to real problems.** Spectra with ten or more flagged strong peaks fail the independent checks much more often:
   - in MassBank, 126 times more often for the precursor and 62 times more often for peaks far above it;
-  - in GNPS, 2.7 and 36 times more often.
+  - in GNPS, 2.9 and 36 times more often.
   
   The model never saw the stated compound or adduct.
 - **But not all of them.** Most flagged spectra pass both checks. They may still be wrong (a wrong compound with a fitting mass), or just unusual: carotenoids such as lycopene have 20 to 26 flagged peaks and pass both checks.
-- **And the model misses many metadata errors.** Of the precursor mismatches, 278 of 506 in GNPS and 33 of 105 in MassBank are in spectra without any flag. This matches runs 1 to 4, where wrong precursors were not found; the mass check is the right tool for those.
+- **And the model misses many metadata errors.** Of the precursor mismatches, 258 of 480 in GNPS and 33 of 105 in MassBank are in spectra without any flag. This matches runs 1 to 4, where wrong precursors were not found; the mass check is the right tool for those.
 
 **The review list** ([`results/review/review_list.csv`](results/review/review_list.csv)) has 415 spectra (GNPS 333, MassBank 82). Each has at least one flagged strong peak and either two agreeing signals or ten or more flagged peaks. 198 have two or more signals. Examples:
 
@@ -353,30 +353,38 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 
 ![Three spectra from the MassBank part of the review list: glycan with a precursor 149 Da above its formula (top), aspartic acid cluster with strong peaks far above the precursor (middle), lycopene with many flagged peaks but no other signal (bottom)](results/review/figures/review_examples_massbank_library.png)
 
-**Metadata findings in all spectra, flagged or not** ([`results/review/metadata_issues.csv`](results/review/metadata_issues.csv), 7,151 rows). These come from the mass check alone; the spectra themselves may be fine.
+**Metadata findings in all spectra, flagged or not** ([`results/review/metadata_issues.csv`](results/review/metadata_issues.csv), 7,125 rows). These come from the mass check alone; the spectra themselves may be fine.
 
 | | GNPS | MassBank |
 |---|---|---|
-| Precursor m/z does not fit compound and adduct | 410 | 88 |
-| Precursor m/z fits another common adduct instead (e.g. [M+NH4]+ for [M+H]+) | 83 | 17 |
-| M+1 isotope peak as precursor | 13 | 0 |
+| Precursor m/z does not fit compound and adduct | 399 | 88 |
+| Precursor m/z fits another common adduct instead (e.g. [M+NH4]+ for [M+H]+) | 76 | 17 |
+| M+1 isotope peak as precursor | 5 | 0 |
 | Permanent cation labelled [M+H]+ (fits [M]+) | 344 | 10 |
 | Labelled compound, label missing from the formula | 0 | 10 |
 | Exact-mass field does not fit the formula | not given | 6,176 |
 | *Not counted: M+2/M+4 isotope peak of a Cl/Br compound as precursor* | *38* | *21* |
 
 - **MassBank:**
-  - **Exact-mass field.** 6,176 records from RIKEN (4,483) and RIKEN ReSpect (1,673) store the average molecular weight in the exact-mass field. For example, gelsenicine has 326.396 there instead of 326.163. This is harmless for the spectra, but any tool that computes m/z from this field is off by 0.1 to 0.6 Da.
+  - **Exact-mass field.** 6,166 records, almost all from RIKEN (4,483) and RIKEN ReSpect (1,673), store the average molecular weight in the exact-mass field. For example, gelsenicine has 326.396 there instead of 326.163. This is harmless for the spectra, but any tool that computes m/z from this field is off by 0.1 to 0.6 Da.
   - **Wrong adduct.** Pesticide spectra from Waters are labelled [M+H]+, but their precursors fit [M+NH4]+ (phenmedipham: 318.2, [M+NH4]+ 318.1, [M+H]+ 301.1).
   - **Precursor one too high.** Triple-quadrupole spectra from Keio University give integer precursors one too high (carnitine 163, [M+H]+ 162.1).
   - **Precursor of another compound.** Seven *deoxyguanosine* spectra from Eawag have their precursor at 186.091, although [M+H]+ is 268.104.
-- **GNPS:** a spectrum named *4-aminobutanoate* (GABA, CCMSLIB00005884701) has its precursor at m/z 104.107. That is the m/z of choline, not of GABA (104.071), so it is probably a different compound.
+- **GNPS:** a spectrum in the gold library named *4-aminobutanoate* (GABA, CCMSLIB00005884701) has its precursor at m/z 104.107, the m/z of choline, not of GABA (104.071). The spectrum is mostly choline (with its fragment at 60.081) plus weak GABA ions: both were isolated together.
+
+**Hand check** ([`results/review/hand_check.md`](results/review/hand_check.md), [`hand_check.csv`](results/review/hand_check.csv), [`scripts/hand_check.py`](scripts/hand_check.py)). Afterwards every MassBank finding was looked at in its record (stated precursor, precursor type, formula, structure, peaks). GNPS findings were sorted by rules that were first checked by hand on examples and, for a few spectra, against the GNPS spectrum page.
+
+- **Metadata findings hold up.** In MassBank, 123 of the 125 precursor findings are plain from the record; 2 remain plausible (a possible calibration offset, a deviation of 0.095 Da). All 6,176 exact-mass findings hold. In GNPS, 718 of the 949 spectra with findings are confirmed.
+- **The review list holds up where two signals agree.** Of its 198 spectra with two or more signals, 122 are confirmed and 75 plausible. The 215 spectra with only the model's flags have no independent evidence (e.g. the carotenoids).
+- **The hand check corrected the mass check.** The first version treated [M+2H] and [M+H+Na] as singly charged and misread a few labels such as "M+H-H20"; GNPS precursor findings fell from 506 to 480 after the fix.
+- **And it explained some flags.** 22 peptide spectra in GNPS are labelled [M+H]+, but their precursor is doubly or triply charged. The peaks above their precursor are ordinary fragments, so there the model's flags point to the wrong charge in the metadata, not to noise.
+- **Strong peaks above the precursor** are clearly impossible as fragments in 55 GNPS and 6 MassBank spectra (e.g. the [M+Na]+ isolated together with the [M+H]+ of a lipid). In 89 more GNPS spectra they are impossible only if the precursor is singly charged, which the metadata do not prove.
 
 **Limits.**
 
-- Nobody has looked at these spectra one by one. *On the list* means *look here*, not *wrong*.
+- *Confirmed* means the inconsistency is plain from the record or the peaks, not that the correct value is known.
 - The mass check is only as good as the metadata it can read. It cannot check 26 % of the GNPS spectra (no usable structure or adduct), and it skips cluster ions such as [2M+…].
-- Nothing has been reported to the library maintainers yet.
+- Nothing has been reported to the library maintainers yet. Drafts for MassBank (GitHub issues) and GNPS exist, but they are not in this repository and have not been sent.
 
 ### 7.2 Run 7: the whole GNPS core library (9 December 2026)
 
@@ -842,6 +850,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`scripts/speed_check.py`](scripts/speed_check.py) | Compares scoring with several hidden peaks per pass against one per pass (run 6) |
 | [`scripts/library_report.py`](scripts/library_report.py) | Report on a whole library: what `clean` removes and flags, lists of conspicuous spectra, figures (run 7) |
 | [`scripts/review_list.py`](scripts/review_list.py) | Review list for curators: combines the model's flags with two checks without the model (precursor m/z vs. compound and adduct, strong peaks far above the precursor); also lists metadata findings (run 8) |
+| [`scripts/hand_check.py`](scripts/hand_check.py) | Hand check of the review list and the metadata findings: the notes from looking at each MassBank record, and the rules used for GNPS (run 8) |
 | [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: rebuilds the review list from the committed library runs without the model (a few minutes) |
 | [`results/`](results/) | One folder per run with summary, CSV files and figures; [`results/cleaning_rule/`](results/cleaning_rule/) for the cleaning rule |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX export and verification, then .NET tests and a test run of the command-line tool |
@@ -907,7 +916,7 @@ Peaks at or above 5 % relative intensity are never removed, only flagged (`--str
 8. ✅ Cleaning rule v1 from intensity + bits, fitted on the replicate data of run 4, used by `clean` in .NET.
 9. ✅ Run 5: cleaning rule checked on 243 new MassBank groups and 31 GNPS groups; the ranking holds, no rule per instrument needed; `clean` v1.1 only flags strong peaks; recommended thresholds per kind of data.
 10. ✅ Run 6: several hidden peaks per pass, about 8 times faster at the same quality; ONNX models v2 and `--passes` in .NET.
-11. ✅ Score whole libraries: GNPS core library (run 7), MassBank (run 8); review list for curators, checked with two tests that do not use the model. Next: look at the top of the list by hand and, if it holds up, report it to the maintainers of both libraries.
+11. ✅ Score whole libraries: GNPS core library (run 7), MassBank (run 8); review list for curators, checked with two tests that do not use the model. Checked by hand: the metadata findings and the spectra with two agreeing signals hold up. Next: report them to the maintainers of both libraries (drafts exist, not sent).
 12. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
 13. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 14. Novelty vs. error: rare compound classes.

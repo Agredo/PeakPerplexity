@@ -12,7 +12,7 @@ PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein
 > - Daraus eine Bereinigungsregel ([Abschnitt 7.5](#75-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
 > - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.4](#74-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
 > - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.2](#72-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
-> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.1](#71-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026-neuester-stand)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.151 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.176 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
+> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.1](#71-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026-neuester-stand)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
 > - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.3](#73-lauf-6-achtmal-schneller-9-dezember-2026)).
 > - Chimäre Spektren und falsche Präkursoren erkennt das Modell nicht; bei falschen Präkursoren hilft eine einfache Massenprüfung gegen die angegebene Verbindung (Lauf 8).
 > - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
@@ -318,14 +318,14 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 
 1. **Passt die Präkursor-m/z zur angegebenen Verbindung und zum Addukt?**
    - Die erwartete m/z kommt aus der Summenformel, sonst aus der Struktur (SMILES/InChI, über RDKit), plus dem Addukt (aus dem Eintrag, bei GNPS vom Ende des Namens).
-   - Die Toleranz ist 0,03 Da + 30 ppm, bzw. 0,6 Da bei niedrig auflösenden Geräten und bei Präkursoren mit höchstens einer Nachkommastelle.
+   - Die Toleranz ist 0,03 Da + 30 ppm, bzw. 0,6 Da bei niedrig auflösenden Geräten und bei Präkursoren mit höchstens einer Nachkommastelle. Die Ladung ergibt sich aus dem Addukt ([M+2H] ist doppelt geladen); Angaben aus dem negativen Modus werden übersprungen.
    - Nicht als Fehler gezählt: der M+2- oder M+4-Isotopenpeak bei Verbindungen mit Chlor oder Brom (oft mit Absicht gewählt), ein dauerhaftes Kation mit der Angabe [M+H]+, und eine markierte Verbindung (z. B. d5), deren Summenformel die Markierung nicht enthält. Diese werden getrennt aufgelistet.
 2. **Gibt es einen starken Peak (ab 5 %) mehr als 10 Da über dem Präkursor?** So ein Peak kann kein Fragment dieses Präkursors sein.
 
 | Vom Modell markierte starke Peaks | GNPS: Spektren | Präkursor-m/z passt nicht | starker Peak weit über dem Präkursor | MassBank: Spektren | Präkursor-m/z passt nicht | starker Peak weit über dem Präkursor |
 |---|---|---|---|---|---|---|
-| keine | 8.203 | 4,4 % | 1,3 % | 46.561 | 0,07 % | 0,18 % |
-| 1–9 | 3.693 | 8,4 % | 8,4 % | 16.474 | 0,41 % | 2,7 % |
+| keine | 8.203 | 4,1 % | 1,3 % | 46.561 | 0,07 % | 0,18 % |
+| 1–9 | 3.693 | 8,2 % | 8,4 % | 16.474 | 0,41 % | 2,7 % |
 | 10 oder mehr | 298 | 11,9 % | 46,3 % | 82 | 9,3 % | 11,0 % |
 
 *Die Präkursor-Prüfung braucht eine Summenformel oder Struktur und ein lesbares Addukt; das gilt für 74 % der GNPS-Spektren und 96 % der MassBank-Spektren.*
@@ -334,11 +334,11 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 
 - **Ja, die Markierungen zeigen auf echte Probleme.** Spektren mit zehn oder mehr markierten starken Peaks fallen bei den unabhängigen Prüfungen viel öfter durch:
   - in MassBank 126-mal so oft beim Präkursor und 62-mal so oft bei Peaks weit darüber;
-  - in GNPS 2,7- und 36-mal so oft.
+  - in GNPS 2,9- und 36-mal so oft.
   
   Das Modell hat die angegebene Verbindung und das Addukt nie gesehen.
 - **Aber nicht alle.** Die meisten markierten Spektren bestehen beide Prüfungen. Sie können trotzdem falsch sein (eine falsche Verbindung mit passender Masse) oder einfach ungewöhnlich: Carotinoide wie Lycopin haben 20 bis 26 markierte Peaks und bestehen beide Prüfungen.
-- **Und viele Fehler in den Metadaten übersieht das Modell.** Von den Präkursor-Fehlern liegen in GNPS 278 von 506 und in MassBank 33 von 105 in Spektren ganz ohne Markierung. Das passt zu den Läufen 1 bis 4, in denen falsche Präkursoren nicht erkannt wurden; dafür ist die Massenprüfung das richtige Werkzeug.
+- **Und viele Fehler in den Metadaten übersieht das Modell.** Von den Präkursor-Fehlern liegen in GNPS 258 von 480 und in MassBank 33 von 105 in Spektren ganz ohne Markierung. Das passt zu den Läufen 1 bis 4, in denen falsche Präkursoren nicht erkannt wurden; dafür ist die Massenprüfung das richtige Werkzeug.
 
 **Die Prüfliste** ([`results/review/review_list.csv`](results/review/review_list.csv)) enthält 415 Spektren (GNPS 333, MassBank 82). Jedes hat mindestens einen markierten starken Peak und entweder zwei übereinstimmende Signale oder zehn oder mehr markierte Peaks. 198 haben zwei oder mehr Signale. Beispiele:
 
@@ -353,30 +353,38 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 
 ![Drei Spektren aus dem MassBank-Teil der Prüfliste: Glykan mit einem Präkursor 149 Da über seiner Summenformel (oben), Asparaginsäure-Cluster mit starken Peaks weit über dem Präkursor (Mitte), Lycopin mit vielen markierten Peaks, aber ohne weiteres Signal (unten)](results/review/figures/review_examples_massbank_library.png)
 
-**Befunde in den Metadaten aller Spektren, markiert oder nicht** ([`results/review/metadata_issues.csv`](results/review/metadata_issues.csv), 7.151 Zeilen). Sie stammen allein aus der Massenprüfung; die Spektren selbst können in Ordnung sein.
+**Befunde in den Metadaten aller Spektren, markiert oder nicht** ([`results/review/metadata_issues.csv`](results/review/metadata_issues.csv), 7.125 Zeilen). Sie stammen allein aus der Massenprüfung; die Spektren selbst können in Ordnung sein.
 
 | | GNPS | MassBank |
 |---|---|---|
-| Präkursor-m/z passt nicht zu Verbindung und Addukt | 410 | 88 |
-| Präkursor-m/z passt stattdessen zu einem anderen üblichen Addukt (z. B. [M+NH4]+ statt [M+H]+) | 83 | 17 |
-| M+1-Isotopenpeak als Präkursor | 13 | 0 |
+| Präkursor-m/z passt nicht zu Verbindung und Addukt | 399 | 88 |
+| Präkursor-m/z passt stattdessen zu einem anderen üblichen Addukt (z. B. [M+NH4]+ statt [M+H]+) | 76 | 17 |
+| M+1-Isotopenpeak als Präkursor | 5 | 0 |
 | Dauerhaftes Kation mit der Angabe [M+H]+ (passt zu [M]+) | 344 | 10 |
 | Markierte Verbindung, Markierung fehlt in der Summenformel | 0 | 10 |
 | Feld für die exakte Masse passt nicht zur Summenformel | nicht angegeben | 6.176 |
 | *Nicht gezählt: M+2/M+4-Isotopenpeak einer Cl/Br-Verbindung als Präkursor* | *38* | *21* |
 
 - **MassBank:**
-  - **Feld für die exakte Masse.** 6.176 Einträge von RIKEN (4.483) und RIKEN ReSpect (1.673) speichern dort die mittlere Molmasse. Gelsenicin zum Beispiel hat dort 326,396 statt 326,163. Für die Spektren ist das harmlos, aber jedes Werkzeug, das aus diesem Feld eine m/z berechnet, liegt 0,1 bis 0,6 Da daneben.
+  - **Feld für die exakte Masse.** 6.166 Einträge, fast alle von RIKEN (4.483) und RIKEN ReSpect (1.673), speichern dort die mittlere Molmasse. Gelsenicin zum Beispiel hat dort 326,396 statt 326,163. Für die Spektren ist das harmlos, aber jedes Werkzeug, das aus diesem Feld eine m/z berechnet, liegt 0,1 bis 0,6 Da daneben.
   - **Falsches Addukt.** Pestizid-Spektren von Waters sind als [M+H]+ angegeben, ihre Präkursoren passen aber zu [M+NH4]+ (Phenmedipham: 318,2; [M+NH4]+ 318,1; [M+H]+ 301,1).
   - **Präkursor um eins zu hoch.** Triple-Quadrupol-Spektren der Keio-Universität geben ganzzahlige Präkursoren um eins zu hoch an (Carnitin 163, [M+H]+ 162,1).
   - **Präkursor einer anderen Verbindung.** Sieben *Desoxyguanosin*-Spektren der Eawag haben ihren Präkursor bei 186,091, obwohl [M+H]+ bei 268,104 liegt.
-- **GNPS:** Ein Spektrum namens *4-Aminobutanoat* (GABA, CCMSLIB00005884701) hat seinen Präkursor bei m/z 104,107. Das ist die m/z von Cholin, nicht von GABA (104,071); es ist also wahrscheinlich eine andere Verbindung.
+- **GNPS:** Ein Spektrum der Gold-Bibliothek namens *4-Aminobutanoat* (GABA, CCMSLIB00005884701) hat seinen Präkursor bei m/z 104,107, der m/z von Cholin, nicht von GABA (104,071). Das Spektrum ist überwiegend Cholin (mit seinem Fragment bei 60,081) plus schwache GABA-Ionen: Beide wurden zusammen isoliert.
+
+**Prüfung von Hand** ([`results/review/hand_check.md`](results/review/hand_check.md), [`hand_check.csv`](results/review/hand_check.csv), [`scripts/hand_check.py`](scripts/hand_check.py)). Danach wurde jeder MassBank-Befund im Eintrag angesehen (angegebener Präkursor, Präkursor-Typ, Summenformel, Struktur, Peaks). GNPS-Befunde wurden nach Regeln sortiert, die vorher von Hand an Beispielen geprüft wurden, bei einigen Spektren auch auf der GNPS-Seite des Spektrums.
+
+- **Die Befunde in den Metadaten halten.** In MassBank sind 123 der 125 Präkursor-Befunde aus dem Eintrag eindeutig; 2 bleiben plausibel (eine mögliche Kalibrierverschiebung, eine Abweichung von 0,095 Da). Alle 6.176 Befunde zur exakten Masse halten. In GNPS sind 718 der 949 Spektren mit Befunden bestätigt.
+- **Die Prüfliste hält, wo zwei Signale übereinstimmen.** Von ihren 198 Spektren mit zwei oder mehr Signalen sind 122 bestätigt und 75 plausibel. Für die 215 Spektren mit nur den Markierungen des Modells gibt es keinen unabhängigen Beleg (z. B. die Carotinoide).
+- **Die Prüfung von Hand hat die Massenprüfung korrigiert.** Die erste Fassung behandelte [M+2H] und [M+H+Na] als einfach geladen und las einige Angaben wie „M+H-H20“ falsch; nach der Korrektur sanken die GNPS-Präkursor-Befunde von 506 auf 480.
+- **Und sie hat manche Markierungen erklärt.** 22 Peptid-Spektren in GNPS sind als [M+H]+ angegeben, ihr Präkursor ist aber zwei- oder dreifach geladen. Die Peaks über ihrem Präkursor sind gewöhnliche Fragmente; dort zeigen die Markierungen des Modells auf die falsche Ladung in den Metadaten, nicht auf Rauschen.
+- **Starke Peaks über dem Präkursor** sind in 55 GNPS- und 6 MassBank-Spektren eindeutig unmöglich als Fragmente (z. B. das [M+Na]+, das zusammen mit dem [M+H]+ eines Lipids isoliert wurde). In 89 weiteren GNPS-Spektren sind sie nur dann unmöglich, wenn der Präkursor einfach geladen ist, was die Metadaten nicht belegen.
 
 **Grenzen.**
 
-- Niemand hat sich diese Spektren einzeln angesehen. *Auf der Liste* heißt *hier hinschauen*, nicht *falsch*.
+- *Bestätigt* heißt: Die Unstimmigkeit ist aus dem Eintrag oder den Peaks eindeutig, nicht, dass der richtige Wert bekannt ist.
 - Die Massenprüfung ist nur so gut wie die Metadaten, die sie lesen kann. Sie kann 26 % der GNPS-Spektren nicht prüfen (keine brauchbare Struktur oder kein Addukt), und Cluster-Ionen wie [2M+…] überspringt sie.
-- Den Betreibern der Bibliotheken wurde noch nichts gemeldet.
+- Den Betreibern der Bibliotheken wurde noch nichts gemeldet. Entwürfe für MassBank (GitHub-Issues) und GNPS gibt es, sie liegen aber nicht in diesem Repository und sind nicht verschickt.
 
 ### 7.2 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
 
@@ -842,6 +850,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`scripts/speed_check.py`](scripts/speed_check.py) | Vergleicht die Bewertung mit mehreren verdeckten Peaks pro Durchlauf mit einem pro Durchlauf (Lauf 6) |
 | [`scripts/library_report.py`](scripts/library_report.py) | Bericht über eine ganze Bibliothek: was `clean` entfernt und markiert, Listen auffälliger Spektren, Abbildungen (Lauf 7) |
 | [`scripts/review_list.py`](scripts/review_list.py) | Prüfliste für Kuratoren: verbindet die Markierungen des Modells mit zwei Prüfungen ohne Modell (Präkursor-m/z gegen Verbindung und Addukt, starke Peaks weit über dem Präkursor); listet auch Befunde in den Metadaten (Lauf 8) |
+| [`scripts/hand_check.py`](scripts/hand_check.py) | Prüfung von Hand für Prüfliste und Befunde in den Metadaten: die Notizen zu jedem angesehenen MassBank-Eintrag und die Regeln für GNPS (Lauf 8) |
 | [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: baut die Prüfliste aus den gespeicherten Bibliotheksläufen ohne Modell neu (wenige Minuten) |
 | [`results/`](results/) | Ein Ordner pro Lauf mit Zusammenfassung, CSV-Dateien und Abbildungen; [`results/cleaning_rule/`](results/cleaning_rule/) für die Bereinigungsregel |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX-Export und Prüfung, danach .NET-Tests und ein Probelauf des Kommandozeilenwerkzeugs |
@@ -907,7 +916,7 @@ Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`
 8. ✅ Bereinigungsregel v1 aus Intensität + Bits, angepasst an den Replikatdaten aus Lauf 4, eingebaut in `clean` (.NET).
 9. ✅ Lauf 5: Bereinigungsregel an 243 neuen MassBank-Gruppen und 31 GNPS-Gruppen geprüft; die Rangfolge hält, keine Regel je Gerät nötig; `clean` v1.1 markiert starke Peaks nur noch; empfohlene Schwellen je Art von Daten.
 10. ✅ Lauf 6: mehrere verdeckte Peaks pro Durchlauf, etwa achtmal schneller bei gleicher Qualität; ONNX-Modelle v2 und `--passes` in .NET.
-11. ✅ Ganze Bibliotheken bewerten: GNPS-Kernbibliothek (Lauf 7), MassBank (Lauf 8); Prüfliste für Kuratoren, kontrolliert mit zwei Tests ohne Modell. Als Nächstes: die Spitze der Liste von Hand ansehen und, wenn sie hält, den Betreibern beider Bibliotheken melden.
+11. ✅ Ganze Bibliotheken bewerten: GNPS-Kernbibliothek (Lauf 7), MassBank (Lauf 8); Prüfliste für Kuratoren, kontrolliert mit zwei Tests ohne Modell. Von Hand geprüft: Die Befunde in den Metadaten und die Spektren mit zwei übereinstimmenden Signalen halten. Als Nächstes: den Betreibern beider Bibliotheken melden (Entwürfe gibt es, nicht verschickt).
 12. Größere echte Wahrheit für rohe Spektren, vor allem Orbitrap (andere Bibliotheken mit technischen Wiederholungen).
 13. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 14. Neuheit gegen Fehler: seltene Substanzklassen.

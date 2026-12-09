@@ -6,6 +6,7 @@ on:
     paths:
       - "scripts/**"
       - "!scripts/review_list.py"
+      - "!scripts/hand_check.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
