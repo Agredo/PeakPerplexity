@@ -1,0 +1,132 @@
+{
+  "datasets": {},
+  "seconds_per_spectrum": 5.311,
+  "n_scores": 1433,
+  "replicates_by_dataset": {
+    "MassBank replicates": {
+      "groups": 243,
+      "n_real": 24288,
+      "n_singleton": 6849,
+      "auc_bits": 0.7290940239970406,
+      "auc_intensity": 0.7856633157019163,
+      "cv_intensity": 0.7836908033177958,
+      "cv_intensity_plus_bits": 0.8322659327424582,
+      "within_median": 0.7585034013605442,
+      "strata": {
+        "0-0.001": {
+          "n_real": 0,
+          "n_single": 0,
+          "auc": null
+        },
+        "0.001-0.01": {
+          "n_real": 6256,
+          "n_single": 4596,
+          "auc": 0.7045660534903029
+        },
+        "0.01-0.05": {
+          "n_real": 11564,
+          "n_single": 2151,
+          "auc": 0.6935099808781513
+        },
+        "0.05-0.2": {
+          "n_real": 4761,
+          "n_single": 94,
+          "auc": 0.6194166253290253
+        },
+        "0.2-1.01": {
+          "n_real": 1707,
+          "n_single": 8,
+          "auc": 0.6028851786760399
+        }
+      },
+      "by_instrument": {
+        "Orbitrap/FT": 0.7194362959562779,
+        "QTOF/TOF": 0.7306625148008675,
+        "Triple quad": 0.44041137326073804
+      }
+    },
+    "GNPS replicates": {
+      "groups": 95,
+      "n_real": 21300,
+      "n_singleton": 33604,
+      "auc_bits": 0.9049416589406694,
+      "auc_intensity": 0.8082457836731934,
+      "cv_intensity": 0.80473635977273,
+      "cv_intensity_plus_bits": 0.9223879206477208,
+      "within_median": 0.9525862068965517,
+      "strata": {
+        "0-0.001": {
+          "n_real": 4675,
+          "n_single": 21389,
+          "auc": 0.8720857665104983
+        },
+        "0.001-0.01": {
+          "n_real": 7235,
+          "n_single": 10935,
+          "auc": 0.8861742994113928
+        },
+        "0.01-0.05": {
+          "n_real": 4973,
+          "n_single": 1248,
+          "auc": 0.8346046213656308
+        },
+        "0.05-0.2": {
+          "n_real": 3182,
+          "n_single": 25,
+          "auc": 0.6522564424890006
+        },
+        "0.2-1.01": {
+          "n_real": 1235,
+          "n_single": 7,
+          "auc": 0.7111625216888374
+        }
+      },
+      "by_instrument": {
+        "Orbitrap/FT": 0.9555077849927688,
+        "QTOF/TOF": 0.792549440494426
+      }
+    }
+  },
+  "replicates": {
+    "groups": 243,
+    "n_real": 24288,
+    "n_singleton": 6849,
+    "auc_bits": 0.7290940239970406,
+    "auc_intensity": 0.7856633157019163,
+    "cv_intensity": 0.7836908033177958,
+    "cv_intensity_plus_bits": 0.8322659327424582,
+    "within_median": 0.7585034013605442,
+    "strata": {
+      "0-0.001": {
+        "n_real": 0,
+        "n_single": 0,
+        "auc": null
+      },
+      "0.001-0.01": {
+        "n_real": 6256,
+        "n_single": 4596,
+        "auc": 0.7045660534903029
+      },
+      "0.01-0.05": {
+        "n_real": 11564,
+        "n_single": 2151,
+        "auc": 0.6935099808781513
+      },
+      "0.05-0.2": {
+        "n_real": 4761,
+        "n_single": 94,
+        "auc": 0.6194166253290253
+      },
+      "0.2-1.01": {
+        "n_real": 1707,
+        "n_single": 8,
+        "auc": 0.6028851786760399
+      }
+    },
+    "by_instrument": {
+      "Orbitrap/FT": 0.7194362959562779,
+      "QTOF/TOF": 0.7306625148008675,
+      "Triple quad": 0.44041137326073804
+    }
+  }
+}
