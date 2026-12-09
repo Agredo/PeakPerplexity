@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  MODELS_TAG: onnx-models-v1
+  MODELS_TAG: onnx-models-v2
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
 
 jobs:
@@ -57,8 +57,11 @@ jobs:
             "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
           set -o pipefail
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- score data/example_5_spectra.mgf \
+            --model models/peakperplexity-dreams-int8.onnx --passes 1 \
+            --out onnx/results/cli_example_scores_1pass.csv | tee cli.log
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- score data/example_5_spectra.mgf \
             --model models/peakperplexity-dreams-int8.onnx \
-            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee cli.log
+            --out onnx/results/cli_example_scores.csv --peaks onnx/results/cli_example_peaks.csv | tee -a cli.log
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- clean data/example_5_spectra.mgf \
             --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf \
             --review onnx/results/cli_example_review.csv | tee -a cli.log
