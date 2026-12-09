@@ -9,8 +9,9 @@ PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein
 > **Status:** Proof of Concept, bisher 5 Läufe. Stufe 1 läuft als GitHub Action auf öffentlichen MassBank- und GNPS-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
 > - Eingefügte Rauschpeaks in kuratierten Spektren werden mit AUC 0,91 gefunden (spektrale Entropie: 0,59), einzelne Rauschpeaks mit 0,95.
 > - Bei **echtem** Rauschen (Peaks, die nur in einer von mehreren Wiederholungsmessungen vorkommen) erreicht die Intensität allein 0,81, Intensität + Bits 0,85.
-> - Daraus eine Bereinigungsregel ([Abschnitt 7.2](#72-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
-> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.1](#71-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026-neuester-stand)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
+> - Daraus eine Bereinigungsregel ([Abschnitt 7.3](#73-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
+> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.2](#72-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
+> - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.1](#71-lauf-6-achtmal-schneller-9-dezember-2026-neuester-stand)).
 > - Chimäre Spektren und falsche Präkursoren werden nicht erkannt.
 > - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1).
 
@@ -294,7 +295,41 @@ Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liege
 
 **So liest man die Beispielspektren:** Jede senkrechte Linie ist ein Peak, ihre Höhe ist die relative Intensität. Die Farbe zeigt, wie überrascht das Modell von diesem Peak ist: hellblau = erwartet, dunkelblau = überraschend, grau = Basispeak (nicht bewertet, wie im DreaMS-Training). Zahlen über Peaks sind ihre Bits; über der Markierung „no knowledge“ an der Farbskala (14,3 Bits exakt in Lauf 1, 12,0 Bits tolerant ab Lauf 2) liegt das Modell schlechter als blindes Raten. ▼ markiert Peaks, die wir absichtlich eingefügt haben. Der graue Bereich ist m/z unter 50. Beispielspektren für eingebaute Fehler zeigen immer den *typischen* Fall: das Spektrum, dessen Trennung dem Median über alle Spektren am nächsten liegt.
 
-### 7.1 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026, neuester Stand)
+### 7.1 Lauf 6: achtmal schneller (9. Dezember 2026, neuester Stand)
+
+Bisher brauchte jeder Peak einen eigenen Durchlauf durch das Modell: Peak verdecken, Modell raten lassen, nächster Peak. Ein Spektrum mit 30 Peaks kostete 30 Durchläufe (4,2 s pro Spektrum auf einem GitHub-Rechner). DreaMS wurde anders trainiert: Es hat etwa 30 % der Peaks gleichzeitig verdeckt. Lauf 6 prüft, ob die Bewertung das auch kann, also mehrere Peaks pro Durchlauf verdecken und ihre Bits alle aus diesem einen Durchlauf nehmen. Details: [`results/run6/speed_check/summary.md`](results/run6/speed_check/summary.md), Skript: [`scripts/speed_check.py`](scripts/speed_check.py).
+
+**Wie die Peaks gruppiert werden.** Im Modus *i3* werden die Peaks eines Fensters nach m/z sortiert, und jeder dritte Peak wird im selben Durchlauf verdeckt (Peaks 1, 4, 7 … im ersten Durchlauf, 2, 5, 8 … im zweiten, 3, 6, 9 … im dritten). Benachbarte Peaks wie Isotope werden so nie gemeinsam verdeckt, und jeder Durchlauf verdeckt etwa ein Drittel der Peaks, wie im Training. Außerdem getestet: zwei und vier Gruppen (*i2*, *i4*) und drei zufällige Gruppen (*r3*). Alle Modi liefen auf denselben 1.969 Spektren: einer kleineren Mischung aus dem synthetischen Test (150 MassBank- und 60 GNPS-Spektren, jeweils mit ihren verfälschten Kopien) und Replikatgruppen (149 MassBank, 31 GNPS).
+
+| Modus | Zeit pro Spektrum | Schneller um | Größter Verlust an ROC-AUC (10 Tests) | Gleiche Entscheidung von `clean` (MassBank- / GNPS-Replikate) |
+|---|---|---|---|---|
+| ein verdeckter Peak pro Durchlauf (bisher) | 4,21 s | – | – | – |
+| i2 | 0,38 s | 11,1× | 0,002 | 96,6 % / 97,1 % |
+| **i3 (neuer Standard)** | 0,53 s | 8,0× | 0,001 | 97,1 % / 97,7 % |
+| i4 | 0,67 s | 6,3× | 0,003 | 97,6 % / 98,0 % |
+| r3 (zufällig) | 0,53 s | 8,0× | 0,003 | 97,1 % / 97,6 % |
+
+| ROC-AUC | Ein verdeckter Peak pro Durchlauf | i3 |
+|---|---|---|
+| MassBank: eingefügte Rauschpeaks | 0,950 | 0,955 |
+| MassBank: schwache eingefügte Rauschpeaks | 0,944 | 0,944 |
+| GNPS: eingefügte Rauschpeaks | 0,836 | 0,835 |
+| MassBank-Replikate: Einzelgänger (Regel v1) | 0,829 | 0,829 |
+| GNPS-Replikate: Einzelgänger (Regel v1) | 0,832 | 0,834 |
+| GNPS: verrauschte Spektren (überraschendster Peak) | 0,735 | 0,831 |
+
+- **Alle vier Modi sind so gut wie die Referenz.** Keine ROC-AUC sinkt um mehr als 0,003, manche steigen sogar leicht.
+- **Peak für Peak unterscheiden sich die Zahlen** (i3: mittlere Abweichung 0,87 Bits, Korrelation 0,95), in beide Richtungen, mit einer leichten Verschiebung zu weniger Bits (im Mittel −0,31 Bits). Die Rangfolge bleibt gleich, und `clean` trifft für 97 % der Peaks dieselbe Entscheidung. Ein möglicher Grund für die Verschiebung: Ein Drittel der Peaks zu verdecken ist näher am Training als nur einen.
+- **Warum i3 und nicht der schnellste Modus i2:** i3 verdeckt pro Durchlauf etwa ein Drittel der Peaks, wie im Training, und bleibt Peak für Peak näher an der Referenz (Korrelation 0,95 gegen 0,92). i2 wäre noch einmal 1,4-mal schneller.
+- **Eine Überraschung:** Bei den rohen GNPS-Spektren wird der Score auf Spektrum-Ebene (der überraschendste Peak) deutlich besser (0,74 → 0,83). Warum, ist noch nicht untersucht.
+
+![Links: Änderung der ROC-AUC gegenüber einem verdeckten Peak pro Durchlauf, für vier Tests und vier Modi; der schattierte Bereich ist ± 0,01. Rechts: Bits pro Peak, Modus i3 gegen die Referenz](results/run6/speed_check/figures/speed_check.png)
+
+**In .NET (Modelle v2).** Der ONNX-Graph nimmt jetzt mehrere verdeckte Positionen pro Zeile (`mask_pos [batch, masks]`); mit einer Position pro Zeile rechnet er genau dasselbe wie die Modelle v1. Geprüft wie v1 ([`onnx/results/verification.md`](onnx/results/verification.md)): gleiche Größen und Genauigkeit (INT8: 117 MB, mittlere Abweichung von PyTorch 0,04 Bits mit einem und mit drei Durchläufen), und .NET stimmt in beiden Modi mit Python-ONNX-Runtime auf 10⁻¹⁴ Bits überein. Auf den fünf DreaMS-Beispielspektren braucht das Kommandozeilenwerkzeug 1,2 s statt 6,2 s; Python-ONNX-Runtime auf 165 Spektren 0,66 s statt 3,29 s pro Spektrum (INT8) und 0,35 s statt 2,62 s (INT4). `--passes 3` ist der neue Standard; mit Modellen v1 fällt das Werkzeug auf einen verdeckten Peak pro Durchlauf zurück.
+
+**Als Nächstes:** eine ganze Bibliothek bewerten (zuerst die GNPS-Kernbibliothek, dann MassBank) und ansehen, was PeakPerplexity dort findet.
+
+### 7.2 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026)
 
 Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie unverändert an Replikatgruppen, die sie nie gesehen hat: an den 243 übrigen MassBank-Gruppen (die Geräteklassen kamen im Budget abwechselnd dran: 173 QTOF, 61 Orbitrap, 9 Triple-Quadrupol) und zum ersten Mal an Replikatgruppen aus GNPS. Der synthetische Test wurde weggelassen. Details: [`results/run5/rule_check/summary.md`](results/run5/rule_check/summary.md), [`results/run5/summary.md`](results/run5/summary.md), Skript: [`scripts/rule_check.py`](scripts/rule_check.py).
 
@@ -338,9 +373,9 @@ Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie un
 
 **Als Nächstes:** eine größere echte Wahrheit für rohe Spektren (andere Bibliotheken mit technischen Wiederholungen, vor allem Orbitrap); schneller bewerten.
 
-### 7.2 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
+### 7.3 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
 
-*Nachtrag nach Lauf 5 ([Abschnitt 7.1](#71-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026-neuester-stand)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
+*Nachtrag nach Lauf 5 ([Abschnitt 7.2](#72-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
 
 Lauf 4 hat gezeigt, dass Intensität und Bits zusammen echtes Rauschen am besten trennen. Dieser Schritt macht daraus eine Regel für `clean`, allein aus den Zahlen von Lauf 4 (kein neuer Bewertungslauf). Details: [`results/cleaning_rule/summary.md`](results/cleaning_rule/summary.md), Skript: [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py).
 
@@ -391,7 +426,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Echte Wahrheit über MassBank-QTOF hinaus: Replikatgruppen aus GNPS und aus Orbitrap-Daten, um die Regel zu prüfen und bei Bedarf je Gerät neu anzupassen.
 - Schneller bewerten (mehrere maskierte Peaks pro Durchlauf).
 
-### 7.3 Lauf 4 (8. Dezember 2026)
+### 7.4 Lauf 4 (8. Dezember 2026)
 
 **Was neu war**
 - **Strengere Replikatgruppen:** Die Wiederholungen einer Gruppe müssen einander ähneln (Cosinus ≥ 0,7; Mitglieder darunter werden nacheinander entfernt). 268 Gruppen, 1.092 Spektren, 24.541 reproduzierbare und 8.107 Einzelgänger-Peaks (m/z ≥ 50).
@@ -447,7 +482,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Eine Bereinigungsregel aus Intensität + Bits, angepasst an den Replikatdaten, in Python und .NET.
 - Schneller bewerten: mehrere Peaks pro Durchlauf maskieren, wie im Training, und das Ergebnis gegen die bisherige Referenz mit einem Peak pro Durchlauf prüfen.
 
-### 7.4 Lauf 3 (8. Dezember 2026)
+### 7.5 Lauf 3 (8. Dezember 2026)
 
 **Was neu war**
 - **Echte Wahrheit.** MassBank-Replikatgruppen: Spektren derselben Substanz (volle InChIKey) mit gleichem Addukt, Gerätetyp, gleicher Kollisionsenergie und gleichem Beitragenden, exakte Dubletten entfernt. Ein Peak gilt als **reproduzierbar**, wenn er in mindestens der Hälfte der anderen Wiederholungen vorkommt, als **Einzelgänger**, wenn er in keiner vorkommt (Toleranz 0,01 Da + 10 ppm, 0,3 Da bei niedrig auflösenden Geräten). 183 Gruppen, 710 Spektren, 14.272 reproduzierbare und 7.054 Einzelgänger-Peaks (m/z ≥ 50).
@@ -503,7 +538,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Die Peakzahl pro Spektrum begrenzen und die Rechner gleichmäßig auslasten, damit keiner ins Zeitlimit läuft.
 - Danach der ONNX-Export für .NET.
 
-### 7.5 Lauf 2 (7. Dezember 2026)
+### 7.6 Lauf 2 (7. Dezember 2026)
 
 **Was sich gegenüber Lauf 1 geändert hat**
 - **Mehr Daten:** 500 saubere MassBank-Spektren (nur NIST-Format) statt 120, jedes mit fünf gestörten Kopien, dazu die 5 DreaMS-Beispiele: 3.005 Spektren und 117.601 bewertete Peaks, gerechnet auf 6 GitHub-Rechnern parallel (2,6 s pro Spektrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -575,7 +610,7 @@ Saubere Spektren von Triple-Quadrupolen (LC-ESI-QQ, Nominalmasse) kosten im Mitt
 - **Kombinierter Score:** z. B. der Mittelwert der drei überraschendsten Peaks, zwischen „Mittelwert“ und „Maximum“.
 - **GNPS** als zweiter Datensatz.
 
-### 7.6 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
+### 7.7 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
 
 **Aufbau.** 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Kopien pro Fehlerart, dazu die 5 DreaMS-Beispielspektren. Gerechnet auf einem GitHub-CPU-Rechner, 3,1 s pro Spektrum. Details: [`results/run1/summary.md`](results/run1/summary.md). Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
 
@@ -699,6 +734,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`scripts/make_figures.py`](scripts/make_figures.py) | Beispielspektren und Diagramme für diese README (ohne Modell) |
 | [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py) | Passt die Bereinigungsregel (Intensität + Bits) an die Replikatdaten an, prüft sie und schreibt die Koeffizienten für .NET |
 | [`scripts/rule_check.py`](scripts/rule_check.py) | Prüft die Bereinigungsregel unverändert an den Replikatgruppen eines späteren Laufs (läuft seit Lauf 5 im Workflow mit) |
+| [`scripts/speed_check.py`](scripts/speed_check.py) | Vergleicht die Bewertung mit mehreren verdeckten Peaks pro Durchlauf mit einem pro Durchlauf (Lauf 6) |
 | [`results/`](results/) | Ein Ordner pro Lauf mit Zusammenfassung, CSV-Dateien und Abbildungen; [`results/cleaning_rule/`](results/cleaning_rule/) für die Bereinigungsregel |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX-Export und Prüfung, danach .NET-Tests und ein Probelauf des Kommandozeilenwerkzeugs |
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET-Tests und Kommandozeilenwerkzeug mit den veröffentlichten Modellen (wenige Minuten, ohne Export) |
@@ -711,7 +747,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 
 ### 9.2 ONNX-Modelle und .NET
 
-DreaMS mit seinem Kopf für maskierte Peaks wird nach ONNX exportiert (Eingabe: bis zu 61 Peaks inkl. Präkursor-Token und die Position des maskierten Peaks; Ausgabe: Log-Wahrscheinlichkeiten über die 20.000 m/z-Fächer). Um Platz zu sparen, werden **nur Varianten mit höchstens 8 Bit pro Gewicht behalten**; das float32-Modell (464 MB) entsteht nur vorübergehend für den Vergleich.
+DreaMS mit seinem Kopf für maskierte Peaks wird nach ONNX exportiert (Eingabe: bis zu 61 Peaks inkl. Präkursor-Token und die Positionen der maskierten Peaks; Ausgabe: Log-Wahrscheinlichkeiten über die 20.000 m/z-Fächer für jeden maskierten Peak; seit den Modellen v2 mehrere pro Zeile). Um Platz zu sparen, werden **nur Varianten mit höchstens 8 Bit pro Gewicht behalten**; das float32-Modell (464 MB) entsteht nur vorübergehend für den Vergleich.
 
 | Variante | Größe | Zeit pro Spektrum (CPU) | Mittlere Abweichung von PyTorch (Bits) | 99. Perzentil | Pearson r | AUC Rauscherkennung |
 |---|---|---|---|---|---|---|
@@ -726,11 +762,14 @@ DreaMS mit seinem Kopf für maskierte Peaks wird nach ONNX exportiert (Eingabe: 
 - **Nur die Gewichte werden quantisiert**, gerechnet wird weiter in float32. Auch die Aktivierungen zu quantisieren (INT8 dynamisch) wäre doppelt so schnell, aber die Werte zerfallen (AUC 0,61).
 - **Empfehlung:** INT8 als Standard (am nächsten an PyTorch), INT4, wenn es auf die Größe ankommt: Die Rauscherkennung bleibt gleich, einzelne Peaks weichen im Mittel um ein halbes Bit ab. FP8 ist so groß wie INT8, aber ungenauer.
 - **Die .NET-Portierung rechnet dieselben Zahlen wie Python:** Fenster, Masken und Präkursor-Token sind identisch, die Bits stimmen mit Python-ONNX-Runtime auf 0,0001 Bits überein (auf demselben Rechner exakt), und die Bereinigungsregel auf 10⁻⁹. 11 Tests laufen bei jedem Workflow-Lauf mit.
-- **Tempo:** etwa 3,5 s pro Spektrum auf einem GitHub-Rechner, weil jeder Peak einen eigenen Durchlauf durch das Modell braucht ([Fahrplan](#93-fahrplan)).
+- **Tempo:** mit einem verdeckten Peak pro Durchlauf etwa 3,5 s pro Spektrum auf einem GitHub-Rechner; mit Modellen v2 und `--passes 3` (Standard) etwa 5- bis 8-mal schneller ([Abschnitt 7.1](#71-lauf-6-achtmal-schneller-9-dezember-2026-neuester-stand)).
 
 ```bash
-# Bits pro Spektrum (und optional pro Peak) als CSV
+# Bits pro Spektrum (und optional pro Peak) als CSV; drei Durchläufe pro Fenster (Standard, Modelle v2)
 peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out scores.csv --peaks peaks.csv
+
+# ein verdeckter Peak pro Durchlauf (die Referenz, langsamer; der einzige Modus der Modelle v1)
+peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out scores.csv --passes 1
 
 # Peaks entfernen, die wahrscheinlich Rauschen sind (p(Rauschen) > 0,5) oder überraschender als blindes Raten (14,3 Bits)
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf
@@ -744,9 +783,9 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --strong off
 ```
 
-Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.1](#71-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026-neuester-stand). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
+Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.2](#72-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
 
-**Woher die Modelle kommen:** INT8 und INT4 gibt es zum Herunterladen im Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1), mit SHA-256-Prüfsummen und einer Beschreibung der Ein- und Ausgaben. FP8 wird nicht veröffentlicht (so groß wie INT8, aber ungenauer). Selbst bauen: mit dem Workflow `onnx-dotnet` oder lokal mit `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. Die Modelle sind aus den DreaMS-Gewichten abgeleitet (Bushuiev et al., CC BY 4.0) und stehen unter derselben Lizenz.
+**Woher die Modelle kommen:** INT8 und INT4 gibt es zum Herunterladen im Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1), mit SHA-256-Prüfsummen und einer Beschreibung der Ein- und Ausgaben. Das sind die Modelle v1 (ein verdeckter Peak pro Durchlauf); die Modelle v2 (mehrere pro Durchlauf, Lauf 6) sind gebaut und geprüft, bisher nur als Workflow-Artefakt, und sollen als Release `onnx-models-v2` folgen. FP8 wird nicht veröffentlicht (so groß wie INT8, aber ungenauer). Selbst bauen: mit dem Workflow `onnx-dotnet` oder lokal mit `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. Die Modelle sind aus den DreaMS-Gewichten abgeleitet (Bushuiev et al., CC BY 4.0) und stehen unter derselben Lizenz.
 
 ### 9.3 Fahrplan
 
@@ -759,12 +798,13 @@ Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`
 7. ✅ ONNX-Modelle veröffentlicht: Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) (INT8, INT4).
 8. ✅ Bereinigungsregel v1 aus Intensität + Bits, angepasst an den Replikatdaten aus Lauf 4, eingebaut in `clean` (.NET).
 9. ✅ Lauf 5: Bereinigungsregel an 243 neuen MassBank-Gruppen und 31 GNPS-Gruppen geprüft; die Rangfolge hält, keine Regel je Gerät nötig; `clean` v1.1 markiert starke Peaks nur noch; empfohlene Schwellen je Art von Daten.
-10. Größere echte Wahrheit für rohe Spektren, vor allem Orbitrap (andere Bibliotheken mit technischen Wiederholungen).
-11. Schneller: mehrere Peaks pro Durchlauf maskieren, wie im Training; gegen die Referenz mit einem Peak pro Durchlauf prüfen.
-12. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
-13. Neuheit gegen Fehler: seltene Substanzklassen.
-14. FLARE-Score als Stufe 2 (chimäre Spektren, falsche Präkursoren).
-15. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
+10. ✅ Lauf 6: mehrere verdeckte Peaks pro Durchlauf, etwa achtmal schneller bei gleicher Qualität; ONNX-Modelle v2 und `--passes` in .NET.
+11. Ganze Bibliotheken bewerten (GNPS-Kernbibliothek, dann MassBank) und zeigen, was gefunden wird.
+12. Größere echte Wahrheit für rohe Spektren, vor allem Orbitrap (andere Bibliotheken mit technischen Wiederholungen).
+13. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+14. Neuheit gegen Fehler: seltene Substanzklassen.
+15. FLARE-Score als Stufe 2 (chimäre Spektren, falsche Präkursoren).
+16. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
 
 ---
 

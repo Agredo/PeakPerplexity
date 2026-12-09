@@ -47,7 +47,8 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-          { echo "run_id=$RUN_ID"; echo "tag=$TAG"; echo "notes=$NOTES"; echo "variants=$VARIANTS"; } >> "$GITHUB_OUTPUT"
+          { echo "run_id=$RUN_ID"; echo "tag=$TAG"; echo "notes=$NOTES"; echo "variants=$VARIANTS"
+            echo "title=${TITLE:-ONNX models v1: DreaMS with masked-peak head (INT8, INT4)}"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@v4
         if: steps.cfg.outputs.skip == 'false'
@@ -65,6 +66,7 @@ jobs:
           TAG: ${{ steps.cfg.outputs.tag }}
           NOTES: ${{ steps.cfg.outputs.notes }}
           VARIANTS: ${{ steps.cfg.outputs.variants }}
+          TITLE: ${{ steps.cfg.outputs.title }}
         run: |
           set -euo pipefail
           ls -la models
@@ -78,5 +80,5 @@ jobs:
           sed "s/RUN_ID/$RUN_ID/g" "$NOTES" > notes.md
           { echo; echo '**SHA-256**'; echo; echo '```'; cat SHA256SUMS.txt; echo '```'; } >> notes.md
           gh release create "$TAG" "${files[@]}" SHA256SUMS.txt \
-            --title "ONNX models v1: DreaMS with masked-peak head (INT8, INT4)" \
+            --title "$TITLE" \
             --notes-file notes.md --target "$GITHUB_SHA"
