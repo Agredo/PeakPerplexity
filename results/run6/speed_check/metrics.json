@@ -1,0 +1,189 @@
+{
+  "modes": [
+    "1",
+    "i2",
+    "i3",
+    "i4",
+    "r3"
+  ],
+  "speedup": {
+    "1": 1.0,
+    "i2": 11.133208715177732,
+    "i3": 7.997367394257492,
+    "i4": 6.271248749537834,
+    "r3": 7.9835899900157665
+  },
+  "timing": {
+    "spectra": 1969,
+    "seconds": {
+      "1": 8281.52889585495,
+      "i2": 743.8582270145416,
+      "i3": 1035.5318803787231,
+      "i4": 1320.5550005435944,
+      "r3": 1037.3189136981964
+    }
+  },
+  "results": {
+    "1": {
+      "mean_abs_diff": 0.0,
+      "mean_diff": 0.0,
+      "p99_abs_diff": 0.0,
+      "pearson_r": 1.0,
+      "auc": {
+        "GNPS noise, peaks": 0.8361720595621642,
+        "GNPS noise_weak, peaks": 0.858253165134285,
+        "GNPS noise, spectra (max bits)": 0.7347222222222223,
+        "MassBank noise, peaks": 0.9499204090963946,
+        "MassBank noise_weak, peaks": 0.9444236564241734,
+        "MassBank noise, spectra (max bits)": 0.9352572706935123,
+        "GNPS replicates, bits": 0.7942246174947729,
+        "GNPS replicates, rule v1": 0.832220582812876,
+        "MassBank replicates, bits": 0.7216456772472624,
+        "MassBank replicates, rule v1": 0.8294673608426939
+      },
+      "clean": {
+        "GNPS replicates": {
+          "singletons_removed": 0.8828104049342987,
+          "reproducible_removed": 0.41796126835496916,
+          "same_decision": 1.0
+        },
+        "MassBank replicates": {
+          "singletons_removed": 0.44559979710880043,
+          "reproducible_removed": 0.08484205741989244,
+          "same_decision": 1.0
+        }
+      }
+    },
+    "i2": {
+      "mean_abs_diff": 1.093513961472762,
+      "mean_diff": -0.2788692137263855,
+      "p99_abs_diff": 5.004,
+      "pearson_r": 0.9246670651172878,
+      "auc": {
+        "GNPS noise, peaks": 0.8371938705030292,
+        "GNPS noise_weak, peaks": 0.865055096365644,
+        "GNPS noise, spectra (max bits)": 0.8375,
+        "MassBank noise, peaks": 0.9527002478238921,
+        "MassBank noise_weak, peaks": 0.9430133928427917,
+        "MassBank noise, spectra (max bits)": 0.9388814317673378,
+        "GNPS replicates, bits": 0.7950865343904157,
+        "GNPS replicates, rule v1": 0.831045641076301,
+        "MassBank replicates, bits": 0.7193337957339708,
+        "MassBank replicates, rule v1": 0.8284988304765528
+      },
+      "clean": {
+        "GNPS replicates": {
+          "singletons_removed": 0.8820058997050148,
+          "reproducible_removed": 0.41391785486273674,
+          "same_decision": 0.9714329245067418
+        },
+        "MassBank replicates": {
+          "singletons_removed": 0.4319046411361907,
+          "reproducible_removed": 0.08097871373380805,
+          "same_decision": 0.9659939337377508
+        }
+      },
+      "max_auc_loss": 0.002311881513291536
+    },
+    "i3": {
+      "mean_abs_diff": 0.8696200635919292,
+      "mean_diff": -0.3064310974681618,
+      "p99_abs_diff": 4.2444700000000015,
+      "pearson_r": 0.9529397781584182,
+      "auc": {
+        "GNPS noise, peaks": 0.8346965967114892,
+        "GNPS noise_weak, peaks": 0.8645684182261887,
+        "GNPS noise, spectra (max bits)": 0.8313888888888888,
+        "MassBank noise, peaks": 0.9548630764497613,
+        "MassBank noise_weak, peaks": 0.9442225269703132,
+        "MassBank noise, spectra (max bits)": 0.9416107382550336,
+        "GNPS replicates, bits": 0.8025031971621059,
+        "GNPS replicates, rule v1": 0.8338213182300702,
+        "MassBank replicates, bits": 0.7217088165858984,
+        "MassBank replicates, rule v1": 0.8289001538340564
+      },
+      "clean": {
+        "GNPS replicates": {
+          "singletons_removed": 0.882274068114776,
+          "reproducible_removed": 0.4138114492445201,
+          "same_decision": 0.9766130875295194
+        },
+        "MassBank replicates": {
+          "singletons_removed": 0.427085975145828,
+          "reproducible_removed": 0.07870615862434664,
+          "same_decision": 0.9711852543163789
+        }
+      },
+      "max_auc_loss": 0.0014754628506750134
+    },
+    "i4": {
+      "mean_abs_diff": 0.7511549376765269,
+      "mean_diff": -0.304507805232804,
+      "p99_abs_diff": 3.8629999999999995,
+      "pearson_r": 0.9647392609891671,
+      "auc": {
+        "GNPS noise, peaks": 0.8331118786297723,
+        "GNPS noise_weak, peaks": 0.8639429071378604,
+        "GNPS noise, spectra (max bits)": 0.8208333333333333,
+        "MassBank noise, peaks": 0.9540384840928676,
+        "MassBank noise_weak, peaks": 0.9453743333099736,
+        "MassBank noise, spectra (max bits)": 0.9412751677852349,
+        "GNPS replicates, bits": 0.8023902143127284,
+        "GNPS replicates, rule v1": 0.8343883868411776,
+        "MassBank replicates, bits": 0.7244119256944986,
+        "MassBank replicates, rule v1": 0.8299595172423611
+      },
+      "clean": {
+        "GNPS replicates": {
+          "singletons_removed": 0.8817377312952535,
+          "reproducible_removed": 0.4122153649712705,
+          "same_decision": 0.9795840633808182
+        },
+        "MassBank replicates": {
+          "singletons_removed": 0.429368501141263,
+          "reproducible_removed": 0.08014544352700553,
+          "same_decision": 0.976201586560896
+        }
+      },
+      "max_auc_loss": 0.0030601809323919094
+    },
+    "r3": {
+      "mean_abs_diff": 0.8953526392341908,
+      "mean_diff": -0.2524568048438108,
+      "p99_abs_diff": 4.337000000000001,
+      "pearson_r": 0.9485138294858286,
+      "auc": {
+        "GNPS noise, peaks": 0.8334410766565894,
+        "GNPS noise_weak, peaks": 0.8659087303040289,
+        "GNPS noise, spectra (max bits)": 0.83,
+        "MassBank noise, peaks": 0.9520073862738199,
+        "MassBank noise_weak, peaks": 0.9438567006754393,
+        "MassBank noise, spectra (max bits)": 0.9442953020134228,
+        "GNPS replicates, bits": 0.7988969769333507,
+        "GNPS replicates, rule v1": 0.8328567765540799,
+        "MassBank replicates, bits": 0.720116452647715,
+        "MassBank replicates, rule v1": 0.8283758658220757
+      },
+      "clean": {
+        "GNPS replicates": {
+          "singletons_removed": 0.882274068114776,
+          "reproducible_removed": 0.41519472228133647,
+          "same_decision": 0.9759274777176811
+        },
+        "MassBank replicates": {
+          "singletons_removed": 0.43241186913517626,
+          "reproducible_removed": 0.08075145822286191,
+          "same_decision": 0.9706019598693421
+        }
+      },
+      "max_auc_loss": 0.0027309829055748303
+    }
+  },
+  "equivalent": [
+    "i2",
+    "i3",
+    "i4",
+    "r3"
+  ],
+  "best": "i2"
+}

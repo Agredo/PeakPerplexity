@@ -1,0 +1,311 @@
+{
+  "datasets": {
+    "MassBank": {
+      "n_clean": 150,
+      "auc": {
+        "noise": {
+          "bits_per_peak": 0.8171364653243848,
+          "bits_per_peak_cal": 0.8223266219239374,
+          "top3_bits": 0.9226845637583893,
+          "top3_bits_cal": 0.9230872483221476,
+          "max_bits": 0.9277852348993288,
+          "max_bits_cal": 0.929351230425056,
+          "spectral_entropy": 0.5922666666666667,
+          "n_peaks_model": 0.6056222222222222
+        },
+        "noise_weak": {
+          "bits_per_peak": 0.7711409395973154,
+          "bits_per_peak_cal": 0.7747651006711409,
+          "top3_bits": 0.8867561521252797,
+          "top3_bits_cal": 0.8844742729306487,
+          "max_bits": 0.880089485458613,
+          "max_bits_cal": 0.8777628635346756,
+          "spectral_entropy": 0.5596888888888889,
+          "n_peaks_model": 0.6046444444444444
+        },
+        "chimeric": {
+          "bits_per_peak": 0.6130425055928411,
+          "bits_per_peak_cal": 0.6181431767337807,
+          "top3_bits": 0.7652572706935123,
+          "top3_bits_cal": 0.7643624161073825,
+          "max_bits": 0.7561073825503356,
+          "max_bits_cal": 0.7538702460850112,
+          "spectral_entropy": 0.7283111111111111,
+          "n_peaks_model": 0.7331555555555556
+        },
+        "wrong_precursor": {
+          "bits_per_peak": 0.610738255033557,
+          "bits_per_peak_cal": 0.6115490293230035,
+          "top3_bits": 0.5747038421692716,
+          "top3_bits_cal": 0.5746587991531913,
+          "max_bits": 0.5795684879059502,
+          "max_bits_cal": 0.5776316382144948,
+          "spectral_entropy": 0.5001111111111111,
+          "n_peaks_model": 0.5
+        },
+        "random_mz": {
+          "bits_per_peak": 0.9776286353467561,
+          "bits_per_peak_cal": 0.9714093959731543,
+          "top3_bits": 0.8830425055928411,
+          "top3_bits_cal": 0.8812080536912752,
+          "max_bits": 0.8617002237136465,
+          "max_bits_cal": 0.8582997762863535,
+          "spectral_entropy": 0.4998666666666667,
+          "n_peaks_model": 0.5
+        }
+      },
+      "by_class": {
+        "Orbitrap/FT": {
+          "n": 72,
+          "mean": 7.335899430310182,
+          "median": 7.2841080216062135
+        },
+        "QTOF/TOF": {
+          "n": 63,
+          "mean": 7.194686945135407,
+          "median": 7.228966753777462
+        },
+        "Triple quad": {
+          "n": 13,
+          "mean": 8.647329024607515,
+          "median": 8.872189324546747
+        },
+        "Ion trap": {
+          "n": 1,
+          "mean": 8.898101169919526,
+          "median": 8.898101169919526
+        }
+      },
+      "peak_level": {
+        "noise_weak": {
+          "exact": 0.9444236564241734,
+          "tol": 0.9166955448700845,
+          "within": 0.9883190883190883
+        },
+        "chimeric": {
+          "exact": 0.5177603545932785,
+          "tol": 0.5214719671372023,
+          "within": 0.6404389880952381
+        },
+        "noise": {
+          "exact": 0.9499204090963946,
+          "tol": 0.9274188750699023,
+          "within": 0.9906828703703703
+        }
+      }
+    },
+    "GNPS": {
+      "n_clean": 60,
+      "auc": {
+        "noise": {
+          "bits_per_peak": 0.6230555555555556,
+          "bits_per_peak_cal": 0.6355555555555555,
+          "top3_bits": 0.7166666666666667,
+          "top3_bits_cal": 0.7255555555555555,
+          "max_bits": 0.7405555555555555,
+          "max_bits_cal": 0.7441666666666666,
+          "spectral_entropy": 0.5475,
+          "n_peaks_model": 0.5931944444444445
+        },
+        "noise_weak": {
+          "bits_per_peak": 0.5811111111111111,
+          "bits_per_peak_cal": 0.5852777777777778,
+          "top3_bits": 0.6352777777777778,
+          "top3_bits_cal": 0.6347222222222222,
+          "max_bits": 0.6331944444444444,
+          "max_bits_cal": 0.6329166666666667,
+          "spectral_entropy": 0.5777777777777777,
+          "n_peaks_model": 0.5930555555555556
+        },
+        "chimeric": {
+          "bits_per_peak": 0.5654166666666667,
+          "bits_per_peak_cal": 0.5701388888888889,
+          "top3_bits": 0.5959722222222222,
+          "top3_bits_cal": 0.60375,
+          "max_bits": 0.5841666666666666,
+          "max_bits_cal": 0.5875,
+          "spectral_entropy": 0.64125,
+          "n_peaks_model": 0.7393055555555555
+        },
+        "wrong_precursor": {
+          "bits_per_peak": 0.5172316384180791,
+          "bits_per_peak_cal": 0.5217514124293785,
+          "top3_bits": 0.4384180790960452,
+          "top3_bits_cal": 0.42627118644067796,
+          "max_bits": 0.4454802259887006,
+          "max_bits_cal": 0.4322033898305085,
+          "spectral_entropy": 0.492090395480226,
+          "n_peaks_model": 0.49392655367231636
+        },
+        "random_mz": {
+          "bits_per_peak": 0.7986111111111112,
+          "bits_per_peak_cal": 0.7869444444444444,
+          "top3_bits": 0.2752777777777778,
+          "top3_bits_cal": 0.2683333333333333,
+          "max_bits": 0.25833333333333336,
+          "max_bits_cal": 0.2575,
+          "spectral_entropy": 0.5016666666666667,
+          "n_peaks_model": 0.5
+        }
+      },
+      "by_class": {
+        "Orbitrap/FT": {
+          "n": 37,
+          "mean": 9.001116883139076,
+          "median": 9.207765100219644
+        },
+        "QTOF/TOF": {
+          "n": 23,
+          "mean": 9.295821842339665,
+          "median": 9.770646622219282
+        }
+      },
+      "peak_level": {
+        "noise": {
+          "exact": 0.8361720595621642,
+          "tol": 0.8159180654200907,
+          "within": 0.8762485614400799
+        },
+        "chimeric": {
+          "exact": 0.5005850428601721,
+          "tol": 0.5029301168497616,
+          "within": 0.5818181818181818
+        },
+        "noise_weak": {
+          "exact": 0.858253165134285,
+          "tol": 0.825369188046459,
+          "within": 0.9002142282033587
+        }
+      }
+    }
+  },
+  "seconds_per_spectrum": 4.2066,
+  "n_scores": 1969,
+  "replicates_by_dataset": {
+    "MassBank replicates": {
+      "groups": 149,
+      "n_real": 13201,
+      "n_singleton": 3943,
+      "auc_bits": 0.7216456772472624,
+      "auc_intensity": 0.7784347526450849,
+      "cv_intensity": 0.7726050791616302,
+      "cv_intensity_plus_bits": 0.8248293715327517,
+      "within_median": 0.7578748890860691,
+      "strata": {
+        "0-0.001": {
+          "n_real": 0,
+          "n_single": 0,
+          "auc": null
+        },
+        "0.001-0.01": {
+          "n_real": 3396,
+          "n_single": 2595,
+          "auc": 0.6896823532615726
+        },
+        "0.01-0.05": {
+          "n_real": 6161,
+          "n_single": 1295,
+          "auc": 0.6874930046330793
+        },
+        "0.05-0.2": {
+          "n_real": 2579,
+          "n_single": 45,
+          "auc": 0.5944681401059843
+        },
+        "0.2-1.01": {
+          "n_real": 1065,
+          "n_single": 8,
+          "auc": 0.627406103286385
+        }
+      },
+      "by_instrument": {
+        "Orbitrap/FT": 0.719435847689814,
+        "QTOF/TOF": 0.7212099085993057,
+        "Triple quad": 0.44041137326073804
+      }
+    },
+    "GNPS replicates": {
+      "groups": 31,
+      "n_real": 9398,
+      "n_singleton": 3729,
+      "auc_bits": 0.7942246174947729,
+      "auc_intensity": 0.7811970771869037,
+      "cv_intensity": 0.7738090061098911,
+      "cv_intensity_plus_bits": 0.8329400833930135,
+      "within_median": 0.8013698630136986,
+      "strata": {
+        "0-0.001": {
+          "n_real": 1594,
+          "n_single": 1924,
+          "auc": 0.719833438544229
+        },
+        "0.001-0.01": {
+          "n_real": 3552,
+          "n_single": 1466,
+          "auc": 0.7745229135172007
+        },
+        "0.01-0.05": {
+          "n_real": 2521,
+          "n_single": 305,
+          "auc": 0.6956229963389495
+        },
+        "0.05-0.2": {
+          "n_real": 1354,
+          "n_single": 27,
+          "auc": 0.6741068986268396
+        },
+        "0.2-1.01": {
+          "n_real": 377,
+          "n_single": 7,
+          "auc": 0.5672603258810155
+        }
+      },
+      "by_instrument": {
+        "Orbitrap/FT": 0.7346097201767305,
+        "QTOF/TOF": 0.7946916490616018
+      }
+    }
+  },
+  "replicates": {
+    "groups": 149,
+    "n_real": 13201,
+    "n_singleton": 3943,
+    "auc_bits": 0.7216456772472624,
+    "auc_intensity": 0.7784347526450849,
+    "cv_intensity": 0.7726050791616302,
+    "cv_intensity_plus_bits": 0.8248293715327517,
+    "within_median": 0.7578748890860691,
+    "strata": {
+      "0-0.001": {
+        "n_real": 0,
+        "n_single": 0,
+        "auc": null
+      },
+      "0.001-0.01": {
+        "n_real": 3396,
+        "n_single": 2595,
+        "auc": 0.6896823532615726
+      },
+      "0.01-0.05": {
+        "n_real": 6161,
+        "n_single": 1295,
+        "auc": 0.6874930046330793
+      },
+      "0.05-0.2": {
+        "n_real": 2579,
+        "n_single": 45,
+        "auc": 0.5944681401059843
+      },
+      "0.2-1.01": {
+        "n_real": 1065,
+        "n_single": 8,
+        "auc": 0.627406103286385
+      }
+    },
+    "by_instrument": {
+      "Orbitrap/FT": 0.719435847689814,
+      "QTOF/TOF": 0.7212099085993057,
+      "Triple quad": 0.44041137326073804
+    }
+  }
+}

@@ -1,0 +1,1402 @@
+{
+  "rule": "results/cleaning_rule/rule.json",
+  "rule_version": 1,
+  "datasets": {
+    "MassBank replicates": {
+      "by_class": {
+        "all": {
+          "n_groups": 149,
+          "n_reproducible": 13201,
+          "n_singleton": 3943,
+          "auc_intensity": 0.7784347526450849,
+          "auc_bits": 0.7216456772472624,
+          "auc_rule": 0.8294673608426939,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.19680446360639106,
+              "neg_removed": 0.019922733126278312,
+              "precision": 0.7468719923002888,
+              "repro_intensity_removed": 0.022235888449374262,
+              "singleton_intensity_removed": 0.17392667855425883,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.44636063910727874,
+              "neg_removed": 0.0915839709112946,
+              "precision": 0.5927921859211855,
+              "repro_intensity_removed": 0.026871533759228346,
+              "singleton_intensity_removed": 0.27457446220791853,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.44559979710880043,
+              "neg_removed": 0.08484205741989244,
+              "precision": 0.610705596107056,
+              "repro_intensity_removed": 0.00780842867356238,
+              "singleton_intensity_removed": 0.26090200729476576,
+              "review": 92,
+              "review_singletons": 3
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.28835911742328174,
+              "neg_removed": 0.03181577153245966,
+              "precision": 0.7302504816955684,
+              "repro_intensity_removed": 0.0037579444558756936,
+              "singleton_intensity_removed": 0.1774513456997204,
+              "review": 92,
+              "review_singletons": 3
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.2117676895764646,
+              "neg_removed": 0.014392849026588895,
+              "precision": 0.8146341463414634,
+              "repro_intensity_removed": 0.0031937581325296362,
+              "singleton_intensity_removed": 0.16192334501326483,
+              "review": 92,
+              "review_singletons": 3
+            }
+          },
+          "old": {
+            "pos_removed": 0.19680446360639106,
+            "neg_removed": 0.019922733126278312,
+            "precision": 0.7468719923002888,
+            "repro_intensity_removed": 0.022235888449374262,
+            "singleton_intensity_removed": 0.17392667855425883,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.44559979710880043,
+            "neg_removed": 0.08484205741989244,
+            "precision": 0.610705596107056,
+            "repro_intensity_removed": 0.00780842867356238,
+            "singleton_intensity_removed": 0.26090200729476576,
+            "review": 92,
+            "review_singletons": 3
+          },
+          "mean_p": 0.2502199482815347,
+          "share_singleton": 0.22999300046663557,
+          "recall_at_5_rule": 0.3601318792797362,
+          "auc_refit_cv": 0.8248293715327517,
+          "recall_at_5_refit_cv": 0.348212021303576,
+          "refit_coef": {
+            "intercept": -7.906356429382244,
+            "c_log10_rel": -2.1959807285727413,
+            "c_bits": 0.25870064534076953
+          }
+        },
+        "QTOF/TOF": {
+          "n_groups": 79,
+          "n_reproducible": 10397,
+          "n_singleton": 3481,
+          "auc_intensity": 0.7895504932214635,
+          "auc_bits": 0.7212099085993057,
+          "auc_rule": 0.840722277051777,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.2056880206837116,
+              "neg_removed": 0.015966144080023083,
+              "precision": 0.8117913832199547,
+              "repro_intensity_removed": 0.013824850523950258,
+              "singleton_intensity_removed": 0.18778185335371217,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.42430336110313127,
+              "neg_removed": 0.06655766086371069,
+              "precision": 0.6809589672660212,
+              "repro_intensity_removed": 0.01905520773011857,
+              "singleton_intensity_removed": 0.29618630089343484,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.42430336110313127,
+              "neg_removed": 0.06213330768490911,
+              "precision": 0.6957136128120585,
+              "repro_intensity_removed": 0.008830455023549807,
+              "singleton_intensity_removed": 0.29618630089343484,
+              "review": 46,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.2677391554151106,
+              "neg_removed": 0.01731268635183226,
+              "precision": 0.8381294964028777,
+              "repro_intensity_removed": 0.003916713408708474,
+              "singleton_intensity_removed": 0.20208823304603507,
+              "review": 46,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.2128698649813272,
+              "neg_removed": 0.011541790901221507,
+              "precision": 0.8606271777003485,
+              "repro_intensity_removed": 0.003600097817381494,
+              "singleton_intensity_removed": 0.1885206284475579,
+              "review": 46,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.2056880206837116,
+            "neg_removed": 0.015966144080023083,
+            "precision": 0.8117913832199547,
+            "repro_intensity_removed": 0.013824850523950258,
+            "singleton_intensity_removed": 0.18778185335371217,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.42430336110313127,
+            "neg_removed": 0.06213330768490911,
+            "precision": 0.6957136128120585,
+            "repro_intensity_removed": 0.008830455023549807,
+            "singleton_intensity_removed": 0.29618630089343484,
+            "review": 46,
+            "review_singletons": 0
+          },
+          "mean_p": 0.2510681495945547,
+          "share_singleton": 0.2508286496613345,
+          "recall_at_5_rule": 0.3970123527721919,
+          "auc_refit_cv": 0.8390711090864746,
+          "recall_at_5_refit_cv": 0.39500143636885954,
+          "refit_coef": {
+            "intercept": -9.714880049357072,
+            "c_log10_rel": -3.037806723286966,
+            "c_bits": 0.2857541213901994
+          }
+        },
+        "Orbitrap/FT": {
+          "n_groups": 61,
+          "n_reproducible": 2576,
+          "n_singleton": 433,
+          "auc_intensity": 0.8070109771491687,
+          "auc_bits": 0.719435847689814,
+          "auc_rule": 0.815325871788619,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.13163972286374134,
+              "neg_removed": 0.026785714285714284,
+              "precision": 0.4523809523809524,
+              "repro_intensity_removed": 0.015950864845928184,
+              "singleton_intensity_removed": 0.1299025798654693,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.6466512702078522,
+              "neg_removed": 0.18982919254658384,
+              "precision": 0.3641092327698309,
+              "repro_intensity_removed": 0.020169015542977904,
+              "singleton_intensity_removed": 0.2204776578754095,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.6420323325635104,
+              "neg_removed": 0.18322981366459629,
+              "precision": 0.37066666666666664,
+              "repro_intensity_removed": 0.006751982221015825,
+              "singleton_intensity_removed": 0.1187577475625537,
+              "review": 19,
+              "review_singletons": 2
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.46882217090069284,
+              "neg_removed": 0.09239130434782608,
+              "precision": 0.4603174603174603,
+              "repro_intensity_removed": 0.0037900436524427954,
+              "singleton_intensity_removed": 0.07248804106645322,
+              "review": 19,
+              "review_singletons": 2
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.21247113163972287,
+              "neg_removed": 0.026397515527950312,
+              "precision": 0.575,
+              "repro_intensity_removed": 0.002602763689660037,
+              "singleton_intensity_removed": 0.03692600033418953,
+              "review": 19,
+              "review_singletons": 2
+            }
+          },
+          "old": {
+            "pos_removed": 0.13163972286374134,
+            "neg_removed": 0.026785714285714284,
+            "precision": 0.4523809523809524,
+            "repro_intensity_removed": 0.015950864845928184,
+            "singleton_intensity_removed": 0.1299025798654693,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.6420323325635104,
+            "neg_removed": 0.18322981366459629,
+            "precision": 0.37066666666666664,
+            "repro_intensity_removed": 0.006751982221015825,
+            "singleton_intensity_removed": 0.1187577475625537,
+            "review": 19,
+            "review_singletons": 2
+          },
+          "mean_p": 0.2632412858823331,
+          "share_singleton": 0.14390162844798937,
+          "recall_at_5_rule": 0.3533487297921478,
+          "auc_refit_cv": 0.8111399595484343,
+          "recall_at_5_refit_cv": 0.3672055427251732,
+          "refit_coef": {
+            "intercept": -6.033298901815694,
+            "c_log10_rel": -1.5899709212385462,
+            "c_bits": 0.11431503006843667
+          }
+        },
+        "Triple quad": {
+          "n_groups": 9,
+          "n_reproducible": 228,
+          "n_singleton": 29,
+          "auc_intensity": 0.808076225045372,
+          "auc_bits": 0.44041137326073804,
+          "auc_rule": 0.705686630369026,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.10344827586206896,
+              "neg_removed": 0.12280701754385964,
+              "precision": 0.0967741935483871,
+              "repro_intensity_removed": 0.1554602199342051,
+              "singleton_intensity_removed": 0.05512520594580326,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.10344827586206896,
+              "neg_removed": 0.12280701754385964,
+              "precision": 0.0967741935483871,
+              "repro_intensity_removed": 0.1554602199342051,
+              "singleton_intensity_removed": 0.05512520594580326,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.06896551724137931,
+              "neg_removed": 0.008771929824561403,
+              "precision": 0.5,
+              "repro_intensity_removed": 0.0017235236748551755,
+              "singleton_intensity_removed": 0.02870042509034308,
+              "review": 27,
+              "review_singletons": 1
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.06896551724137931,
+              "neg_removed": 0.008771929824561403,
+              "precision": 0.5,
+              "repro_intensity_removed": 0.0017235236748551755,
+              "singleton_intensity_removed": 0.02870042509034308,
+              "review": 27,
+              "review_singletons": 1
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.06896551724137931,
+              "neg_removed": 0.008771929824561403,
+              "precision": 0.5,
+              "repro_intensity_removed": 0.0017235236748551755,
+              "singleton_intensity_removed": 0.02870042509034308,
+              "review": 27,
+              "review_singletons": 1
+            }
+          },
+          "old": {
+            "pos_removed": 0.10344827586206896,
+            "neg_removed": 0.12280701754385964,
+            "precision": 0.0967741935483871,
+            "repro_intensity_removed": 0.1554602199342051,
+            "singleton_intensity_removed": 0.05512520594580326,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.06896551724137931,
+            "neg_removed": 0.008771929824561403,
+            "precision": 0.5,
+            "repro_intensity_removed": 0.0017235236748551755,
+            "singleton_intensity_removed": 0.02870042509034308,
+            "review": 27,
+            "review_singletons": 1
+          },
+          "mean_p": 0.051961027414243605,
+          "share_singleton": 0.11284046692607004,
+          "recall_at_5_rule": 0.1724137931034483
+        }
+      },
+      "strata": [
+        {
+          "range": "0.1\u20130.3 %",
+          "n_groups": 46,
+          "n_reproducible": 311,
+          "n_singleton": 462,
+          "auc_intensity": 0.6187622666722346,
+          "auc_bits": 0.6367986247407469,
+          "auc_rule": 0.6983512200554001,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.20346320346320346,
+              "neg_removed": 0.03536977491961415,
+              "precision": 0.8952380952380953,
+              "repro_intensity_removed": 0.035856573705179286,
+              "singleton_intensity_removed": 0.21540880503144652,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.974025974025974,
+              "neg_removed": 0.9356913183279743,
+              "precision": 0.6072874493927125,
+              "repro_intensity_removed": 0.9203187250996017,
+              "singleton_intensity_removed": 0.9622641509433962,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.974025974025974,
+              "neg_removed": 0.9356913183279743,
+              "precision": 0.6072874493927125,
+              "repro_intensity_removed": 0.9203187250996017,
+              "singleton_intensity_removed": 0.9622641509433962,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.8246753246753247,
+              "neg_removed": 0.6302250803858521,
+              "precision": 0.6603119584055459,
+              "repro_intensity_removed": 0.5796812749003984,
+              "singleton_intensity_removed": 0.7877358490566038,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.33766233766233766,
+              "neg_removed": 0.08681672025723473,
+              "precision": 0.8524590163934426,
+              "repro_intensity_removed": 0.07171314741035857,
+              "singleton_intensity_removed": 0.3270440251572327,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.20346320346320346,
+            "neg_removed": 0.03536977491961415,
+            "precision": 0.8952380952380953,
+            "repro_intensity_removed": 0.035856573705179286,
+            "singleton_intensity_removed": 0.21540880503144652,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.974025974025974,
+            "neg_removed": 0.9356913183279743,
+            "precision": 0.6072874493927125,
+            "repro_intensity_removed": 0.9203187250996017,
+            "singleton_intensity_removed": 0.9622641509433962,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.7850125468878031,
+          "share_singleton": 0.5976714100905562,
+          "recall_at_5_rule": 0.24458874458874458
+        },
+        {
+          "range": "0.3\u20131 %",
+          "n_groups": 119,
+          "n_reproducible": 3085,
+          "n_singleton": 2133,
+          "auc_intensity": 0.4958276250113027,
+          "auc_bits": 0.7017142062563969,
+          "auc_rule": 0.688998914184069,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.2039381153305204,
+              "neg_removed": 0.01653160453808752,
+              "precision": 0.8950617283950617,
+              "repro_intensity_removed": 0.015330584714796107,
+              "singleton_intensity_removed": 0.20939776201316743,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.4838255977496484,
+              "neg_removed": 0.22495948136142627,
+              "precision": 0.5979142526071842,
+              "repro_intensity_removed": 0.1803862490091771,
+              "singleton_intensity_removed": 0.45918768568124047,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.4838255977496484,
+              "neg_removed": 0.22495948136142627,
+              "precision": 0.5979142526071842,
+              "repro_intensity_removed": 0.1803862490091771,
+              "singleton_intensity_removed": 0.45918768568124047,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.24003750586029068,
+              "neg_removed": 0.03630470016207456,
+              "precision": 0.8205128205128205,
+              "repro_intensity_removed": 0.026834923753696612,
+              "singleton_intensity_removed": 0.2358159839155928,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.2039381153305204,
+              "neg_removed": 0.01653160453808752,
+              "precision": 0.8950617283950617,
+              "repro_intensity_removed": 0.015330584714796107,
+              "singleton_intensity_removed": 0.20939776201316743,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.2039381153305204,
+            "neg_removed": 0.01653160453808752,
+            "precision": 0.8950617283950617,
+            "repro_intensity_removed": 0.015330584714796107,
+            "singleton_intensity_removed": 0.20939776201316743,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.4838255977496484,
+            "neg_removed": 0.22495948136142627,
+            "precision": 0.5979142526071842,
+            "repro_intensity_removed": 0.1803862490091771,
+            "singleton_intensity_removed": 0.45918768568124047,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.43902661087083944,
+          "share_singleton": 0.4087773093139134,
+          "recall_at_5_rule": 0.2587904360056259
+        },
+        {
+          "range": "1\u20135 %",
+          "n_groups": 143,
+          "n_reproducible": 6161,
+          "n_singleton": 1295,
+          "auc_intensity": 0.6827545796544335,
+          "auc_bits": 0.6874930046330793,
+          "auc_rule": 0.7464680368916694,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.18841698841698842,
+              "neg_removed": 0.018178867067034574,
+              "precision": 0.6853932584269663,
+              "repro_intensity_removed": 0.01699854810872281,
+              "singleton_intensity_removed": 0.17395575194265284,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.21235521235521235,
+              "neg_removed": 0.0219120272683006,
+              "precision": 0.6707317073170732,
+              "repro_intensity_removed": 0.018742957151283615,
+              "singleton_intensity_removed": 0.18925636551891667,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.21235521235521235,
+              "neg_removed": 0.0219120272683006,
+              "precision": 0.6707317073170732,
+              "repro_intensity_removed": 0.018742957151283615,
+              "singleton_intensity_removed": 0.18925636551891667,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.18841698841698842,
+              "neg_removed": 0.018178867067034574,
+              "precision": 0.6853932584269663,
+              "repro_intensity_removed": 0.01699854810872281,
+              "singleton_intensity_removed": 0.17395575194265284,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.18841698841698842,
+              "neg_removed": 0.018178867067034574,
+              "precision": 0.6853932584269663,
+              "repro_intensity_removed": 0.01699854810872281,
+              "singleton_intensity_removed": 0.17395575194265284,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.18841698841698842,
+            "neg_removed": 0.018178867067034574,
+            "precision": 0.6853932584269663,
+            "repro_intensity_removed": 0.01699854810872281,
+            "singleton_intensity_removed": 0.17395575194265284,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.21235521235521235,
+            "neg_removed": 0.0219120272683006,
+            "precision": 0.6707317073170732,
+            "repro_intensity_removed": 0.018742957151283615,
+            "singleton_intensity_removed": 0.18925636551891667,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.1766327870183106,
+          "share_singleton": 0.17368562231759657,
+          "recall_at_5_rule": 0.29266409266409266
+        },
+        {
+          "range": "5\u2013100 %",
+          "n_groups": 148,
+          "n_reproducible": 3644,
+          "n_singleton": 53,
+          "auc_intensity": 0.68113518215521,
+          "auc_bits": 0.6132153138785909,
+          "auc_rule": 0.6755379740281259,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.05660377358490566,
+              "neg_removed": 0.02442371020856202,
+              "precision": 0.03260869565217391,
+              "repro_intensity_removed": 0.02348479964357051,
+              "singleton_intensity_removed": 0.09178613588874372,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.05660377358490566,
+              "neg_removed": 0.02442371020856202,
+              "precision": 0.03260869565217391,
+              "repro_intensity_removed": 0.02348479964357051,
+              "singleton_intensity_removed": 0.09178613588874372,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 92,
+              "review_singletons": 3
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 92,
+              "review_singletons": 3
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 92,
+              "review_singletons": 3
+            }
+          },
+          "old": {
+            "pos_removed": 0.05660377358490566,
+            "neg_removed": 0.02442371020856202,
+            "precision": 0.03260869565217391,
+            "repro_intensity_removed": 0.02348479964357051,
+            "singleton_intensity_removed": 0.09178613588874372,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.0,
+            "neg_removed": 0.0,
+            "precision": NaN,
+            "repro_intensity_removed": 0.0,
+            "singleton_intensity_removed": 0.0,
+            "review": 92,
+            "review_singletons": 3
+          },
+          "mean_p": 0.020324906427318122,
+          "share_singleton": 0.014335948065999459,
+          "recall_at_5_rule": 0.16981132075471697
+        }
+      ],
+      "calibration": [
+        {
+          "bin": "0.0\u20130.1",
+          "n": 6395,
+          "predicted": 0.0341690153952022,
+          "observed": 0.03674745895230649
+        },
+        {
+          "bin": "0.1\u20130.2",
+          "n": 2883,
+          "predicted": 0.14732984825473552,
+          "observed": 0.1408255289628859
+        },
+        {
+          "bin": "0.2\u20130.3",
+          "n": 2194,
+          "predicted": 0.24739051734440468,
+          "observed": 0.2670920692798541
+        },
+        {
+          "bin": "0.3\u20130.4",
+          "n": 1699,
+          "predicted": 0.34793432825741494,
+          "observed": 0.29487934078869926
+        },
+        {
+          "bin": "0.4\u20130.5",
+          "n": 1165,
+          "predicted": 0.44582495566760255,
+          "observed": 0.40772532188841204
+        },
+        {
+          "bin": "0.5\u20130.6",
+          "n": 831,
+          "predicted": 0.5477592873512501,
+          "observed": 0.4452466907340554
+        },
+        {
+          "bin": "0.6\u20130.7",
+          "n": 637,
+          "predicted": 0.6477991069705169,
+          "observed": 0.5368916797488226
+        },
+        {
+          "bin": "0.7\u20130.8",
+          "n": 508,
+          "predicted": 0.7497967059544887,
+          "observed": 0.6633858267716536
+        },
+        {
+          "bin": "0.8\u20130.9",
+          "n": 425,
+          "predicted": 0.849712553565971,
+          "observed": 0.7764705882352941
+        },
+        {
+          "bin": "0.9\u20131.0",
+          "n": 407,
+          "predicted": 0.9418823941834299,
+          "observed": 0.8869778869778869
+        }
+      ]
+    },
+    "GNPS replicates": {
+      "by_class": {
+        "all": {
+          "n_groups": 31,
+          "n_reproducible": 9398,
+          "n_singleton": 3729,
+          "auc_intensity": 0.7811970771869037,
+          "auc_bits": 0.7942246174947729,
+          "auc_rule": 0.832220582812876,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.43711450791096806,
+              "neg_removed": 0.08661417322834646,
+              "precision": 0.6669394435351882,
+              "repro_intensity_removed": 0.038585293040332765,
+              "singleton_intensity_removed": 0.17011531655358225,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.883883078573344,
+              "neg_removed": 0.4255160672483507,
+              "precision": 0.45181631254283755,
+              "repro_intensity_removed": 0.05309569117752469,
+              "singleton_intensity_removed": 0.31766233488851847,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.8828104049342987,
+              "neg_removed": 0.41796126835496916,
+              "precision": 0.45595567867036013,
+              "repro_intensity_removed": 0.02585316840359596,
+              "singleton_intensity_removed": 0.2911044118302961,
+              "review": 75,
+              "review_singletons": 4
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.8240815231965675,
+              "neg_removed": 0.32709087039795703,
+              "precision": 0.49991865950870346,
+              "repro_intensity_removed": 0.018937787007887875,
+              "singleton_intensity_removed": 0.2423840002914794,
+              "review": 75,
+              "review_singletons": 4
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.608474121748458,
+              "neg_removed": 0.14109384975526706,
+              "precision": 0.63115438108484,
+              "repro_intensity_removed": 0.012598583131019204,
+              "singleton_intensity_removed": 0.17116250669805935,
+              "review": 75,
+              "review_singletons": 4
+            }
+          },
+          "old": {
+            "pos_removed": 0.43711450791096806,
+            "neg_removed": 0.08661417322834646,
+            "precision": 0.6669394435351882,
+            "repro_intensity_removed": 0.038585293040332765,
+            "singleton_intensity_removed": 0.17011531655358225,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.8828104049342987,
+            "neg_removed": 0.41796126835496916,
+            "precision": 0.45595567867036013,
+            "repro_intensity_removed": 0.02585316840359596,
+            "singleton_intensity_removed": 0.2911044118302961,
+            "review": 75,
+            "review_singletons": 4
+          },
+          "mean_p": 0.5329592331841617,
+          "share_singleton": 0.2840709987049592,
+          "recall_at_5_rule": 0.3437919013140252,
+          "auc_refit_cv": 0.8311980587780183,
+          "recall_at_5_refit_cv": 0.3445964065433092,
+          "refit_coef": {
+            "intercept": -6.739080631100974,
+            "c_log10_rel": -1.2915644496989402,
+            "c_bits": 0.22901313071948304
+          }
+        },
+        "QTOF/TOF": {
+          "n_groups": 27,
+          "n_reproducible": 9223,
+          "n_singleton": 3632,
+          "auc_intensity": 0.7843261746037129,
+          "auc_bits": 0.7946916490616018,
+          "auc_rule": 0.8350835555957836,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.44493392070484583,
+              "neg_removed": 0.08739022010191912,
+              "precision": 0.6672171758876961,
+              "repro_intensity_removed": 0.0387480884253816,
+              "singleton_intensity_removed": 0.1597969347143632,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.8827092511013216,
+              "neg_removed": 0.4194947414073512,
+              "precision": 0.4531448763250883,
+              "repro_intensity_removed": 0.05272087767687219,
+              "singleton_intensity_removed": 0.3090048715021482,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.8824339207048458,
+              "neg_removed": 0.41179659546785213,
+              "precision": 0.45766100242753105,
+              "repro_intensity_removed": 0.025317485908137188,
+              "singleton_intensity_removed": 0.30154175970697256,
+              "review": 72,
+              "review_singletons": 1
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.823237885462555,
+              "neg_removed": 0.3212620622357151,
+              "precision": 0.5022677641525282,
+              "repro_intensity_removed": 0.018553296667906484,
+              "singleton_intensity_removed": 0.25027065762932743,
+              "review": 72,
+              "review_singletons": 1
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.6134361233480177,
+              "neg_removed": 0.1411688170877155,
+              "precision": 0.6311614730878187,
+              "repro_intensity_removed": 0.012555065752797025,
+              "singleton_intensity_removed": 0.18092532396796487,
+              "review": 72,
+              "review_singletons": 1
+            }
+          },
+          "old": {
+            "pos_removed": 0.44493392070484583,
+            "neg_removed": 0.08739022010191912,
+            "precision": 0.6672171758876961,
+            "repro_intensity_removed": 0.0387480884253816,
+            "singleton_intensity_removed": 0.1597969347143632,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.8824339207048458,
+            "neg_removed": 0.41179659546785213,
+            "precision": 0.45766100242753105,
+            "repro_intensity_removed": 0.025317485908137188,
+            "singleton_intensity_removed": 0.30154175970697256,
+            "review": 72,
+            "review_singletons": 1
+          },
+          "mean_p": 0.5293026733729042,
+          "share_singleton": 0.282535978218592,
+          "recall_at_5_rule": 0.3482929515418502,
+          "auc_refit_cv": 0.8217760342010325,
+          "recall_at_5_refit_cv": 0.3207599118942731,
+          "refit_coef": {
+            "intercept": -6.77816159051485,
+            "c_log10_rel": -1.3153478602327027,
+            "c_bits": 0.2266177999439429
+          }
+        },
+        "Orbitrap/FT": {
+          "n_groups": 4,
+          "n_reproducible": 175,
+          "n_singleton": 97,
+          "auc_intensity": 0.6063033873343152,
+          "auc_bits": 0.7346097201767305,
+          "auc_rule": 0.6777025036818851,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.14432989690721648,
+              "neg_removed": 0.045714285714285714,
+              "precision": 0.6363636363636364,
+              "repro_intensity_removed": 0.011016543760686191,
+              "singleton_intensity_removed": 0.3238201753510016,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.9278350515463918,
+              "neg_removed": 0.7428571428571429,
+              "precision": 0.4090909090909091,
+              "repro_intensity_removed": 0.11656886287102686,
+              "singleton_intensity_removed": 0.4466257913762458,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.8969072164948454,
+              "neg_removed": 0.7428571428571429,
+              "precision": 0.4009216589861751,
+              "repro_intensity_removed": 0.11656886287102686,
+              "singleton_intensity_removed": 0.13562740907910767,
+              "review": 3,
+              "review_singletons": 3
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.8556701030927835,
+              "neg_removed": 0.6342857142857142,
+              "precision": 0.42783505154639173,
+              "repro_intensity_removed": 0.08404969285345533,
+              "singleton_intensity_removed": 0.12490263825367977,
+              "review": 3,
+              "review_singletons": 3
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.422680412371134,
+              "neg_removed": 0.13714285714285715,
+              "precision": 0.6307692307692307,
+              "repro_intensity_removed": 0.01996807759890498,
+              "singleton_intensity_removed": 0.0257334584889457,
+              "review": 3,
+              "review_singletons": 3
+            }
+          },
+          "old": {
+            "pos_removed": 0.14432989690721648,
+            "neg_removed": 0.045714285714285714,
+            "precision": 0.6363636363636364,
+            "repro_intensity_removed": 0.011016543760686191,
+            "singleton_intensity_removed": 0.3238201753510016,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.8969072164948454,
+            "neg_removed": 0.7428571428571429,
+            "precision": 0.4009216589861751,
+            "repro_intensity_removed": 0.11656886287102686,
+            "singleton_intensity_removed": 0.13562740907910767,
+            "review": 3,
+            "review_singletons": 3
+          },
+          "mean_p": 0.7057720139698835,
+          "share_singleton": 0.35661764705882354,
+          "recall_at_5_rule": 0.36082474226804123
+        }
+      },
+      "strata": [
+        {
+          "range": "0\u20130.1 %",
+          "n_groups": 17,
+          "n_reproducible": 1594,
+          "n_singleton": 1924,
+          "auc_intensity": 0.6142883787174879,
+          "auc_bits": 0.719833438544229,
+          "auc_rule": 0.719833438544229,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.5582120582120582,
+              "neg_removed": 0.2383939774153074,
+              "precision": 0.7386519944979367,
+              "repro_intensity_removed": 0.22133564795448843,
+              "singleton_intensity_removed": 0.5292848897259859,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 1.0,
+              "neg_removed": 1.0,
+              "precision": 0.5469016486640137,
+              "repro_intensity_removed": 1.0,
+              "singleton_intensity_removed": 1.0,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 1.0,
+              "neg_removed": 1.0,
+              "precision": 0.5469016486640137,
+              "repro_intensity_removed": 1.0,
+              "singleton_intensity_removed": 1.0,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.9937629937629938,
+              "neg_removed": 0.9661229611041405,
+              "precision": 0.5538818076477404,
+              "repro_intensity_removed": 0.9611917510248473,
+              "singleton_intensity_removed": 0.9921724689632825,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.8253638253638254,
+              "neg_removed": 0.5025094102885822,
+              "precision": 0.6647132691502721,
+              "repro_intensity_removed": 0.476344850665105,
+              "singleton_intensity_removed": 0.8048079065151792,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.5582120582120582,
+            "neg_removed": 0.2383939774153074,
+            "precision": 0.7386519944979367,
+            "repro_intensity_removed": 0.22133564795448843,
+            "singleton_intensity_removed": 0.5292848897259859,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 1.0,
+            "neg_removed": 1.0,
+            "precision": 0.5469016486640137,
+            "repro_intensity_removed": 1.0,
+            "singleton_intensity_removed": 1.0,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.917525704807122,
+          "share_singleton": 0.5469016486640137,
+          "recall_at_5_rule": 0.11538461538461539
+        },
+        {
+          "range": "0.1\u20130.3 %",
+          "n_groups": 25,
+          "n_reproducible": 1897,
+          "n_singleton": 1080,
+          "auc_intensity": 0.5264315976493098,
+          "auc_bits": 0.7488851793279837,
+          "auc_rule": 0.7375827329701868,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.38333333333333336,
+              "neg_removed": 0.09172377438060095,
+              "precision": 0.7040816326530612,
+              "repro_intensity_removed": 0.08694661682758455,
+              "singleton_intensity_removed": 0.3807837492871303,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.9916666666666667,
+              "neg_removed": 0.9219820769636268,
+              "precision": 0.3797872340425532,
+              "repro_intensity_removed": 0.8946095255794991,
+              "singleton_intensity_removed": 0.9886646932623633,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.9916666666666667,
+              "neg_removed": 0.9219820769636268,
+              "precision": 0.3797872340425532,
+              "repro_intensity_removed": 0.8946095255794991,
+              "singleton_intensity_removed": 0.9886646932623633,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.8972222222222223,
+              "neg_removed": 0.6636794939377966,
+              "precision": 0.43491921005386,
+              "repro_intensity_removed": 0.5941751821754339,
+              "singleton_intensity_removed": 0.8715150856801456,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.5027777777777778,
+              "neg_removed": 0.17712177121771217,
+              "precision": 0.6177474402730375,
+              "repro_intensity_removed": 0.14924147275087152,
+              "singleton_intensity_removed": 0.4716780273198816,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.38333333333333336,
+            "neg_removed": 0.09172377438060095,
+            "precision": 0.7040816326530612,
+            "repro_intensity_removed": 0.08694661682758455,
+            "singleton_intensity_removed": 0.3807837492871303,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.9916666666666667,
+            "neg_removed": 0.9219820769636268,
+            "precision": 0.3797872340425532,
+            "repro_intensity_removed": 0.8946095255794991,
+            "singleton_intensity_removed": 0.9886646932623633,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.7925036479469917,
+          "share_singleton": 0.36278132348001346,
+          "recall_at_5_rule": 0.2074074074074074
+        },
+        {
+          "range": "0.3\u20131 %",
+          "n_groups": 27,
+          "n_reproducible": 1655,
+          "n_singleton": 386,
+          "auc_intensity": 0.5444977537059937,
+          "auc_bits": 0.7902477967534399,
+          "auc_rule": 0.7740572609301379,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.2849740932642487,
+              "neg_removed": 0.04773413897280967,
+              "precision": 0.582010582010582,
+              "repro_intensity_removed": 0.04505682059110376,
+              "singleton_intensity_removed": 0.27150026121924686,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.694300518134715,
+              "neg_removed": 0.28580060422960724,
+              "precision": 0.3616734143049933,
+              "repro_intensity_removed": 0.2314718229232922,
+              "singleton_intensity_removed": 0.6332290054017264,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.694300518134715,
+              "neg_removed": 0.28580060422960724,
+              "precision": 0.3616734143049933,
+              "repro_intensity_removed": 0.2314718229232922,
+              "singleton_intensity_removed": 0.6332290054017264,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.42487046632124353,
+              "neg_removed": 0.09969788519637462,
+              "precision": 0.49848024316109424,
+              "repro_intensity_removed": 0.08025378450578807,
+              "singleton_intensity_removed": 0.3733853535087257,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.2849740932642487,
+              "neg_removed": 0.04773413897280967,
+              "precision": 0.582010582010582,
+              "repro_intensity_removed": 0.04505682059110376,
+              "singleton_intensity_removed": 0.27150026121924686,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.2849740932642487,
+            "neg_removed": 0.04773413897280967,
+            "precision": 0.582010582010582,
+            "repro_intensity_removed": 0.04505682059110376,
+            "singleton_intensity_removed": 0.27150026121924686,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.694300518134715,
+            "neg_removed": 0.28580060422960724,
+            "precision": 0.3616734143049933,
+            "repro_intensity_removed": 0.2314718229232922,
+            "singleton_intensity_removed": 0.6332290054017264,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.45052918643761053,
+          "share_singleton": 0.18912297893189614,
+          "recall_at_5_rule": 0.2849740932642487
+        },
+        {
+          "range": "1\u20135 %",
+          "n_groups": 29,
+          "n_reproducible": 2521,
+          "n_singleton": 305,
+          "auc_intensity": 0.6180880602935344,
+          "auc_bits": 0.6956229963389495,
+          "auc_rule": 0.7280080113928249,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.09180327868852459,
+              "neg_removed": 0.0436334787782626,
+              "precision": 0.2028985507246377,
+              "repro_intensity_removed": 0.048303581893127695,
+              "singleton_intensity_removed": 0.07696661007357102,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.09508196721311475,
+              "neg_removed": 0.044426814756049184,
+              "precision": 0.20567375886524822,
+              "repro_intensity_removed": 0.04863083113801078,
+              "singleton_intensity_removed": 0.07852447495910994,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.09508196721311475,
+              "neg_removed": 0.044426814756049184,
+              "precision": 0.20567375886524822,
+              "repro_intensity_removed": 0.04863083113801078,
+              "singleton_intensity_removed": 0.07852447495910994,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.09180327868852459,
+              "neg_removed": 0.0436334787782626,
+              "precision": 0.2028985507246377,
+              "repro_intensity_removed": 0.048303581893127695,
+              "singleton_intensity_removed": 0.07696661007357102,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.09180327868852459,
+              "neg_removed": 0.0436334787782626,
+              "precision": 0.2028985507246377,
+              "repro_intensity_removed": 0.048303581893127695,
+              "singleton_intensity_removed": 0.07696661007357102,
+              "review": 0,
+              "review_singletons": 0
+            }
+          },
+          "old": {
+            "pos_removed": 0.09180327868852459,
+            "neg_removed": 0.0436334787782626,
+            "precision": 0.2028985507246377,
+            "repro_intensity_removed": 0.048303581893127695,
+            "singleton_intensity_removed": 0.07696661007357102,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.09508196721311475,
+            "neg_removed": 0.044426814756049184,
+            "precision": 0.20567375886524822,
+            "repro_intensity_removed": 0.04863083113801078,
+            "singleton_intensity_removed": 0.07852447495910994,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "mean_p": 0.15278706282597007,
+          "share_singleton": 0.10792639773531493,
+          "recall_at_5_rule": 0.13442622950819672
+        },
+        {
+          "range": "5\u2013100 %",
+          "n_groups": 29,
+          "n_reproducible": 1731,
+          "n_singleton": 34,
+          "auc_intensity": 0.4744112549699256,
+          "auc_bits": 0.6423437659292487,
+          "auc_rule": 0.6081829612260848,
+          "decisions": {
+            "old": {
+              "pos_removed": 0.11764705882352941,
+              "neg_removed": 0.04101675332177932,
+              "precision": 0.05333333333333334,
+              "repro_intensity_removed": 0.034910245821911115,
+              "singleton_intensity_removed": 0.09247241269945426,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1": {
+              "pos_removed": 0.11764705882352941,
+              "neg_removed": 0.04101675332177932,
+              "precision": 0.05333333333333334,
+              "repro_intensity_removed": 0.034910245821911115,
+              "singleton_intensity_removed": 0.09247241269945426,
+              "review": 0,
+              "review_singletons": 0
+            },
+            "v1.1 (0.5)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 75,
+              "review_singletons": 4
+            },
+            "v1.1 (0.7)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 75,
+              "review_singletons": 4
+            },
+            "v1.1 (0.9)": {
+              "pos_removed": 0.0,
+              "neg_removed": 0.0,
+              "precision": NaN,
+              "repro_intensity_removed": 0.0,
+              "singleton_intensity_removed": 0.0,
+              "review": 75,
+              "review_singletons": 4
+            }
+          },
+          "old": {
+            "pos_removed": 0.11764705882352941,
+            "neg_removed": 0.04101675332177932,
+            "precision": 0.05333333333333334,
+            "repro_intensity_removed": 0.034910245821911115,
+            "singleton_intensity_removed": 0.09247241269945426,
+            "review": 0,
+            "review_singletons": 0
+          },
+          "new": {
+            "pos_removed": 0.0,
+            "neg_removed": 0.0,
+            "precision": NaN,
+            "repro_intensity_removed": 0.0,
+            "singleton_intensity_removed": 0.0,
+            "review": 75,
+            "review_singletons": 4
+          },
+          "mean_p": 0.03269731189432697,
+          "share_singleton": 0.019263456090651557,
+          "recall_at_5_rule": 0.08823529411764706
+        }
+      ],
+      "calibration": [
+        {
+          "bin": "0.0\u20130.1",
+          "n": 2851,
+          "predicted": 0.03928292638774981,
+          "observed": 0.02525429673798667
+        },
+        {
+          "bin": "0.1\u20130.2",
+          "n": 1244,
+          "predicted": 0.14314658295698637,
+          "observed": 0.08922829581993569
+        },
+        {
+          "bin": "0.2\u20130.3",
+          "n": 775,
+          "predicted": 0.24475891942809047,
+          "observed": 0.1406451612903226
+        },
+        {
+          "bin": "0.3\u20130.4",
+          "n": 598,
+          "predicted": 0.34856846527287494,
+          "observed": 0.1354515050167224
+        },
+        {
+          "bin": "0.4\u20130.5",
+          "n": 522,
+          "predicted": 0.45054807920451523,
+          "observed": 0.13984674329501914
+        },
+        {
+          "bin": "0.5\u20130.6",
+          "n": 488,
+          "predicted": 0.551566790714969,
+          "observed": 0.19057377049180327
+        },
+        {
+          "bin": "0.6\u20130.7",
+          "n": 629,
+          "predicted": 0.6520378302476912,
+          "observed": 0.22257551669316375
+        },
+        {
+          "bin": "0.7\u20130.8",
+          "n": 997,
+          "predicted": 0.7554844641525803,
+          "observed": 0.26479438314944836
+        },
+        {
+          "bin": "0.8\u20130.9",
+          "n": 1689,
+          "predicted": 0.8560579394358354,
+          "observed": 0.3641207815275311
+        },
+        {
+          "bin": "0.9\u20131.0",
+          "n": 3334,
+          "predicted": 0.9581198020341538,
+          "observed": 0.6511697660467907
+        }
+      ]
+    }
+  }
+}
