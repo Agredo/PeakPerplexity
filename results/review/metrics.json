@@ -2,21 +2,21 @@
   "libraries": {
     "GNPS library": {
       "spectra": 12194,
-      "mass_checked": 9027,
+      "mass_checked": 8998,
       "cl_br_isotope_as_precursor": 38,
       "groups": [
         {
           "group": "none",
           "spectra": 8203,
-          "mass_checked": 6373,
-          "mismatch_share": 0.043621528322611014,
+          "mass_checked": 6353,
+          "mismatch_share": 0.04061073508578624,
           "far_above_share": 0.012800195050591247
         },
         {
           "group": "1\u20139",
           "spectra": 3693,
-          "mass_checked": 2511,
-          "mismatch_share": 0.08403026682596575,
+          "mass_checked": 2502,
+          "mismatch_share": 0.08193445243804956,
           "far_above_share": 0.08367181153533712
         },
         {
@@ -28,30 +28,36 @@
         }
       ],
       "metadata_issues": {
-        "M+1 isotope peak as precursor": 13,
+        "M+1 isotope peak as precursor": 5,
         "permanent cation labelled with an adduct (fits [M]+)": 344,
-        "precursor m/z does not fit compound and adduct": 410,
-        "precursor m/z fits another adduct": 83
+        "precursor m/z does not fit compound and adduct": 399,
+        "precursor m/z fits another adduct": 76
       },
-      "fits_other_adduct": 83
+      "fits_other_adduct": 76,
+      "what_the_spectrum_shows": {
+        "ion at stated precursor only": 273,
+        "ion at expected m/z only": 99,
+        "both": 77,
+        "neither": 375
+      }
     },
     "MassBank library": {
       "spectra": 63117,
-      "mass_checked": 60305,
+      "mass_checked": 60299,
       "cl_br_isotope_as_precursor": 21,
       "groups": [
         {
           "group": "none",
           "spectra": 46561,
-          "mass_checked": 44498,
-          "mismatch_share": 0.0007416063643309812,
+          "mass_checked": 44495,
+          "mismatch_share": 0.0007416563658838071,
           "far_above_share": 0.0017826077618607848
         },
         {
           "group": "1\u20139",
           "spectra": 16474,
-          "mass_checked": 15732,
-          "mismatch_share": 0.004131706076786168,
+          "mass_checked": 15729,
+          "mismatch_share": 0.004132494119142984,
           "far_above_share": 0.027376472016510865
         },
         {
@@ -69,7 +75,13 @@
         "precursor m/z does not fit compound and adduct": 88,
         "precursor m/z fits another adduct": 17
       },
-      "fits_other_adduct": 17
+      "fits_other_adduct": 17,
+      "what_the_spectrum_shows": {
+        "ion at stated precursor only": 70,
+        "ion at expected m/z only": 17,
+        "both": 3,
+        "neither": 35
+      }
     }
   },
   "review_list": {

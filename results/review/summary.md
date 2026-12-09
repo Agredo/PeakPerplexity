@@ -8,11 +8,13 @@
 
 | Flagged strong peaks | Spectra | Mass check possible | Precursor m/z does not fit | Strong peak > 10 Da above precursor |
 |---|---|---|---|---|
-| none | 8,203 | 6,373 | 4.4 % | 1.3 % |
-| 1–9 | 3,693 | 2,511 | 8.4 % | 8.4 % |
+| none | 8,203 | 6,353 | 4.1 % | 1.3 % |
+| 1–9 | 3,693 | 2,502 | 8.2 % | 8.4 % |
 | ≥ 10 | 298 | 143 | 11.9 % | 46.3 % |
 
-Metadata findings for all spectra, flagged or not (`metadata_issues.csv`): M+1 isotope peak as precursor: 13; permanent cation labelled with an adduct (fits [M]+): 344; precursor m/z does not fit compound and adduct: 410; precursor m/z fits another adduct: 83. Not counted: 38 spectra of Cl/Br compounds whose precursor is the M+2 (M+4 …) isotope peak, which is common practice.
+Metadata findings for all spectra, flagged or not (`metadata_issues.csv`): M+1 isotope peak as precursor: 5; permanent cation labelled with an adduct (fits [M]+): 344; precursor m/z does not fit compound and adduct: 399; precursor m/z fits another adduct: 76. Not counted: 38 spectra of Cl/Br compounds whose precursor is the M+2 (M+4 …) isotope peak, which is common practice.
+
+What the spectra show for these precursor findings: an ion at the stated precursor but none at the expected m/z in 273 (compound, structure or adduct may be wrong), the reverse in 99 (the stated precursor m/z may be wrong), both in 77, neither in 375.
 
 Review list: 333 spectra, 182 with two or more signals, 8 with three. The first 25:
 
@@ -50,11 +52,13 @@ Review list: 333 spectra, 182 with two or more signals, 8 with three. The first 
 
 | Flagged strong peaks | Spectra | Mass check possible | Precursor m/z does not fit | Strong peak > 10 Da above precursor |
 |---|---|---|---|---|
-| none | 46,561 | 44,498 | 0.1 % | 0.2 % |
-| 1–9 | 16,474 | 15,732 | 0.4 % | 2.7 % |
+| none | 46,561 | 44,495 | 0.1 % | 0.2 % |
+| 1–9 | 16,474 | 15,729 | 0.4 % | 2.7 % |
 | ≥ 10 | 82 | 75 | 9.3 % | 11.0 % |
 
 Metadata findings for all spectra, flagged or not (`metadata_issues.csv`): exact mass field does not fit the formula: 6,176; labelled compound, label missing from formula or structure: 10; permanent cation labelled with an adduct (fits [M]+): 10; precursor m/z does not fit compound and adduct: 88; precursor m/z fits another adduct: 17. Not counted: 21 spectra of Cl/Br compounds whose precursor is the M+2 (M+4 …) isotope peak, which is common practice.
+
+What the spectra show for these precursor findings: an ion at the stated precursor but none at the expected m/z in 70 (compound, structure or adduct may be wrong), the reverse in 17 (the stated precursor m/z may be wrong), both in 3, neither in 35.
 
 Review list: 82 spectra, 16 with two or more signals, 0 with three. The first 25:
 
