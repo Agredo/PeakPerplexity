@@ -2,8 +2,9 @@
 
 Combines the model's view (strong peaks flagged by clean v1.1, from library_report.py) with two checks that do not
 use the model at all:
-  * mass check: does the precursor m/z match the stated compound and adduct? (exact mass from the record, else from
-    the formula, else from SMILES/InChI with RDKit; tolerance 0.02 Da + 20 ppm, 0.6 Da for low-resolution instruments)
+  * mass check: does the precursor m/z match the stated compound and adduct? (mass from the formula, else from
+    SMILES/InChI with RDKit, else the record's exact mass; tolerance 0.03 Da + 30 ppm, 0.6 Da for low-resolution
+    instruments; the M+2, M+4 ... peak of Cl/Br compounds counts as fitting)
   * strong peak far above the precursor: a peak with >= 5 % intensity more than 10 Da above the precursor cannot be a
     fragment of it (isotopes stay within a few Da).
 If spectra with many flagged peaks fail these independent checks much more often than other spectra, the flags point
@@ -51,7 +52,8 @@ def adduct_shift(adduct: str, mass: float) -> float | None:
         k = int(n) if n else 1
         val = ION.get(grp, NEUTRAL.get(grp))
         if val is None:
-            val = formula_mass(grp)
+            fm = formula_mass(grp)
+            val = fm[0] if fm else None
         if val is None:
             return None
         total += (1 if sign == "+" else -1) * k * val
@@ -61,8 +63,12 @@ def adduct_shift(adduct: str, mass: float) -> float | None:
 _ISO: dict[str, float] = {}
 
 
-def formula_mass(formula: str) -> float | None:
-    f = re.sub(r"[+-]\d*$", "", formula.strip()).strip("[]")
+def formula_mass(formula: str) -> tuple[float, int, int] | None:
+    """Monoisotopic mass of the neutral atoms, the charge written after the formula, and the number of Cl + Br."""
+    f = formula.strip()
+    m = re.search(r"([+-])(\d*)$", f)
+    charge = (1 if m.group(1) == "+" else -1) * (int(m.group(2)) if m.group(2) else 1) if m else 0
+    f = re.sub(r"[+-]\d*$", "", f).strip().strip("[]")
     if not f or not re.fullmatch(r"([A-Z][a-z]?\d*)+", f):
         return None
     try:
@@ -70,20 +76,24 @@ def formula_mass(formula: str) -> float | None:
         pt = Chem.GetPeriodicTable()
     except ImportError:
         return None
-    total = 0.0
+    total, halo = 0.0, 0
     for el, n in re.findall(r"([A-Z][a-z]?)(\d*)", f):
         if el not in _ISO:
             try:
                 _ISO[el] = pt.GetMostCommonIsotopeMass(el)
             except Exception:
                 return None
-        total += _ISO[el] * (int(n) if n else 1)
-    return total
+            if _ISO[el] <= 0:
+                return None
+        k = int(n) if n else 1
+        total += _ISO[el] * k
+        halo += k if el in ("Cl", "Br") else 0
+    return total, charge, halo
 
 
-def structure_mass(smiles: str, inchi: str) -> float | None:
-    """Monoisotopic mass of the largest component (salts and solvents dropped); for a charged structure the mass of
-    the neutral atoms, so that adduct 'M' gives the cation's m/z."""
+def structure_mass(smiles: str, inchi: str) -> tuple[float, int, int, str] | None:
+    """Monoisotopic mass of the largest component (salts and solvents dropped) as the sum of its neutral atoms, so that
+    adduct 'M' gives a cation's m/z; its formal charge, its number of Cl + Br, and the text that was parsed."""
     try:
         from rdkit import Chem, RDLogger
         from rdkit.Chem import Descriptors
@@ -101,21 +111,38 @@ def structure_mass(smiles: str, inchi: str) -> float | None:
             continue
         frags = Chem.GetMolFrags(mol, asMols=True)
         mol = max(frags, key=lambda f: f.GetNumHeavyAtoms())
-        return Descriptors.ExactMolWt(mol) + ELECTRON * Chem.GetFormalCharge(mol)
+        charge = Chem.GetFormalCharge(mol)
+        halo = sum(a.GetSymbol() in ("Cl", "Br") for a in mol.GetAtoms())
+        return Descriptors.ExactMolWt(mol) + ELECTRON * charge, charge, halo, src
     return None
 
 
-ALTERNATIVES = ["M+H", "M+Na", "M+K", "M+NH4", "M", "M+H-H2O", "M+H-2H2O", "M+H-NH3", "M+Li", "2M+H", "2M+Na",
-                "M+ACN+H", "M+CH3OH+H"]
+ALTERNATIVES = ["M+H", "M+Na", "M+K", "M+NH4", "M", "M+H-H2O", "M+H-2H2O", "M+H-NH3", "2M+H", "2M+Na", "M+ACN+H",
+                "M+CH3OH+H"]
+D_STEP = 1.006277  # 2H - 1H
+LABEL = re.compile(r"(?:\b|[\[(\-_])(?:d|D)\d{1,2}(?:\b|[\])])|deuter|13C|15N", re.I)
+ISSUE = {"does not match": "precursor m/z does not fit compound and adduct",
+         "adduct does not fit": "precursor m/z fits another adduct",
+         "isotope peak as precursor": "M+1 isotope peak as precursor",
+         "permanent cation labelled with an adduct": "permanent cation labelled with an adduct (fits [M]+)",
+         "isotope label missing": "labelled compound, label missing from formula or structure"}
+LABEL_SLIPS = ("permanent cation labelled with an adduct", "isotope label missing")
+CL_BR_STEP = 1.9975  # 37Cl - 35Cl = 1.99705, 81Br - 79Br = 1.99795
 
 
 def mass_check(meta: dict) -> dict:
     """Expected precursor m/z from the stated compound and adduct, its deviation from the stated precursor m/z, and,
-    if it does not fit, a common adduct or the M+1 isotope that would fit."""
+    if it does not fit, what would fit: the M+1 isotope, another common adduct, or [M]+ for a permanent cation.
+    A precursor on the M+2, M+4 ... peak of a Cl/Br compound is common practice and counts as fitting."""
     # the formula first: some records hold the average molecular weight in the exact mass field
-    mass, source = (formula_mass(meta["formula"]) if meta.get("formula") else None), "formula"
-    if mass is None:
-        mass, source = structure_mass(meta.get("smiles", ""), meta.get("inchi", "")), "structure"
+    info = formula_mass(meta["formula"]) if meta.get("formula") else None
+    if info:
+        mass, charge, halo = info
+        source, compared = "formula", meta["formula"]
+    else:
+        st = structure_mass(meta.get("smiles", ""), meta.get("inchi", ""))
+        mass, charge, halo, compared = st if st else (None, 0, 0, "")
+        source = "structure"
     stated = None
     try:
         v = float(meta.get("exactmass") or "nan")
@@ -124,26 +151,33 @@ def mass_check(meta: dict) -> dict:
         pass
     exact_mass_off = bool(mass and stated and abs(stated - mass) > 0.01)
     if mass is None and stated:
-        mass, source = stated, "exact mass"
+        mass, source, compared = stated, "exact mass", meta.get("exactmass", "")
+    base = {"checked": False, "exact_mass_off": exact_mass_off, "stated_mass": stated, "mass": mass,
+            "compared_with": compared, "charge": charge}
     if mass is None or not meta.get("adduct"):
-        return {"checked": False, "exact_mass_off": exact_mass_off, "stated_mass": stated, "mass": mass}
+        return base
     exp = adduct_shift(meta["adduct"], mass)
     if exp is None:
-        return {"checked": False, "exact_mass_off": exact_mass_off, "stated_mass": stated, "mass": mass}
+        return base
     prec = float(meta["precursor_mz"])
     coarse = abs(prec * 10 - round(prec * 10)) < 1e-6  # stated with at most one decimal
     low_res = meta.get("instrument_class") in LOW_RES or coarse
-    tol = 0.6 if low_res else 0.02 + 20e-6 * prec
+    tol = 0.6 if low_res else 0.03 + 30e-6 * prec
     delta = prec - exp
-    out = {"checked": True, "expected": exp, "delta": delta, "mismatch": abs(delta) > tol, "kind": "",
-           "fits_instead": "", "mass_source": source, "tolerance": tol, "exact_mass_off": exact_mass_off,
-           "stated_mass": stated, "mass": mass}
+    out = dict(base, checked=True, expected=exp, delta=delta, mismatch=abs(delta) > tol, kind="", fits_instead="",
+               mass_source=source, tolerance=tol, halogen_isotope=False)
     if not out["mismatch"]:
+        return out
+    if halo and any(abs(delta - k * CL_BR_STEP) <= tol for k in range(1, halo + 1)):
+        out.update(mismatch=False, halogen_isotope=True)
+        return out
+    if LABEL.search(meta.get("name", "")) and any(abs(delta - k * D_STEP) <= tol or abs(delta - k * 1.00336) <= tol
+                                                   for k in range(2, 13)):
+        out["kind"] = "isotope label missing"
         return out
     if not low_res and abs(delta - 1.00336) <= tol:
         out["kind"] = "isotope peak as precursor"
         return out
-    out["kind"] = "does not match"
     for alt in ALTERNATIVES:
         if alt == meta["adduct"]:
             continue
@@ -151,6 +185,12 @@ def mass_check(meta: dict) -> dict:
         if e2 is not None and abs(prec - e2) <= tol:
             out["fits_instead"] = f"[{alt}]+"
             break
+    if out["fits_instead"] == "[M]+" and charge > 0:
+        out["kind"] = "permanent cation labelled with an adduct"
+    elif out["fits_instead"]:
+        out["kind"] = "adduct does not fit"
+    else:
+        out["kind"] = "does not match"
     return out
 
 
@@ -281,6 +321,11 @@ def main():
                          "mass_kind": mc.get("kind", ""), "mass_source": mc.get("mass_source", ""),
                          "fits_instead": mc.get("fits_instead", ""), "exact_mass_off": mc.get("exact_mass_off", False),
                          "stated_mass": mc.get("stated_mass"), "mass": mc.get("mass"),
+                         "compared_with": mc.get("compared_with", ""), "charge": mc.get("charge", 0),
+                         "halogen_isotope": bool(mc.get("halogen_isotope")),
+                         # a permanent cation labelled [M+H]+ or a missing isotope label is a slip in the metadata, not a sign of a
+                         # wrong spectrum
+                         "mass_problem": bool(mc.get("mismatch")) and mc.get("kind") not in LABEL_SLIPS,
                          "strong_far_above": n_far, "strongest_far_above": round(max_far, 3)})
 
     # how often do the independent checks fail, by flag group?
@@ -292,17 +337,18 @@ def main():
             gr = [r for r in lr if r["flag_group"] == g]
             chk = [r for r in gr if r["mass_checked"]]
             gs.append({"group": g, "spectra": len(gr), "mass_checked": len(chk),
-                       "mismatch_share": (sum(r["mass_mismatch"] for r in chk) / len(chk)) if chk else float("nan"),
+                       "mismatch_share": (sum(r["mass_problem"] for r in chk) / len(chk)) if chk else float("nan"),
                        "far_above_share": (sum(r["strong_far_above"] > 0 for r in gr) / len(gr)) if gr else float("nan")})
         groups_stats[lib] = gs
         metrics["libraries"][lib] = {"spectra": len(lr), "mass_checked": sum(r["mass_checked"] for r in lr),
+                                     "cl_br_isotope_as_precursor": sum(r["halogen_isotope"] for r in lr),
                                      "groups": gs}
 
     # review list: spectra where at least two signals agree, or very many peaks are flagged
     def signals(r):
         fit = "precursor m/z does not fit" + (f" (fits {r['fits_instead']})" if r["fits_instead"] else "")
         return [s for s, ok in (("many flagged peaks", r["flagged"] >= 10),
-                                (fit, r["mass_mismatch"] and r["mass_kind"] == "does not match"),
+                                (fit, r["mass_kind"] in ("does not match", "adduct does not fit")),
                                 ("isotope peak as precursor", r["mass_kind"] == "isotope peak as precursor"),
                                 ("strong peaks > 10 Da above precursor", r["strong_far_above"] > 0)) if ok]
     review = []
@@ -324,23 +370,23 @@ def main():
     issues = []
     for r in rows:
         if r["mass_mismatch"]:
-            issues.append(dict(r, issue=r["mass_kind"] if r["mass_kind"] != "does not match"
-                               else "precursor m/z does not fit compound and adduct"))
+            issues.append(dict(r, issue=ISSUE[r["mass_kind"]]))
         if r["exact_mass_off"]:
             issues.append(dict(r, issue="exact mass field does not fit the formula",
                                expected_mz=round(r["mass"], 4), delta_mz=round(r["stated_mass"] - r["mass"], 4)))
     issues.sort(key=lambda r: (r["library"], r["issue"], -r["flagged"], r["sid"]))
     with open(a.out / "metadata_issues.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["library", "id", "name", "issue", "adduct", "precursor_mz", "expected_mz",
-                                           "delta_mz", "fits_instead", "mass_source", "stated_mass", "instrument_type",
-                                           "flagged", "run"], extrasaction="ignore")
+                                           "delta_mz", "fits_instead", "mass_source", "compared_with", "charge",
+                                           "stated_mass", "instrument_type", "flagged", "run"], extrasaction="ignore")
         w.writeheader()
         w.writerows(issues)
     for lib in groups_stats:
         li = [r for r in issues if r["library"] == lib]
         metrics["libraries"][lib]["metadata_issues"] = {k: sum(r["issue"] == k for r in li)
                                                         for k in sorted({r["issue"] for r in li})}
-        metrics["libraries"][lib]["fits_other_adduct"] = sum(bool(r["fits_instead"]) for r in li)
+        metrics["libraries"][lib]["fits_other_adduct"] = sum(bool(r["fits_instead"]) for r in li
+                                                             if r["mass_kind"] == "adduct does not fit")
     metrics["review_list"] = {lib: {"spectra": sum(r["library"] == lib for r in review),
                                     "with_2_or_more_signals": sum(r["library"] == lib and r["n_signals"] >= 2 for r in review),
                                     "with_3_signals": sum(r["library"] == lib and r["n_signals"] >= 3 for r in review)}
@@ -353,7 +399,9 @@ def main():
     md = ["# Spectra for a curator to look at", "",
           "- **Model:** strong peaks (≥ 5 %) that `clean` v1.1 flags for review (`--max-noise 0.9`).",
           "- **Checks without the model:** (1) the precursor m/z does not fit the stated compound and adduct "
-          "(0.02 Da + 20 ppm; 0.6 Da for low-resolution instruments); (2) a peak with ≥ 5 % intensity more than 10 Da "
+          "(0.03 Da + 30 ppm; 0.6 Da for low-resolution instruments or a precursor given with at most one decimal; "
+          "M+2, M+4 … of Cl/Br compounds count as fitting; a permanent cation labelled [M+H]+ and a labelled compound "
+          "whose formula lacks the label are listed but not counted as a mismatch); (2) a peak with ≥ 5 % intensity more than 10 Da "
           "above the precursor, which cannot be a fragment of it.",
           "- The review list holds spectra with at least one flagged peak and at least two agreeing signals, or with "
           "≥ 10 flagged peaks. *On the list* means *look here*, not *wrong*.", ""]
@@ -365,9 +413,9 @@ def main():
         mi = metrics["libraries"][lib]["metadata_issues"]
         if mi:
             md += ["", "Metadata findings for all spectra, flagged or not (`metadata_issues.csv`): "
-                   + "; ".join(f"{k}: {v:,}" for k, v in mi.items())
-                   + f"; {metrics['libraries'][lib]['fits_other_adduct']:,} of the precursor mismatches fit another "
-                     "common adduct."]
+                   + "; ".join(f"{k}: {v:,}" for k, v in mi.items()) + ". Not counted: "
+                   + f"{metrics['libraries'][lib]['cl_br_isotope_as_precursor']:,} spectra of Cl/Br compounds whose "
+                     "precursor is the M+2 (M+4 …) isotope peak, which is common practice."]
         rl = [r for r in review if r["library"] == lib]
         md += ["", f"Review list: {len(rl)} spectra, {sum(r['n_signals'] >= 2 for r in rl)} with two or more signals, "
                    f"{sum(r['n_signals'] >= 3 for r in rl)} with three. The first {min(a.top, len(rl))}:", "",

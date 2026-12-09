@@ -1,0 +1,57 @@
+name: Review list
+
+# Rebuilds results/review from the committed library runs (7: GNPS, 8: MassBank) without the model: downloads the
+# libraries again only for their metadata (stated compound, adduct, precursor m/z). A few minutes on a free runner.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/review_list.py"
+      - ".github/workflows/review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: review-list
+  cancel-in-progress: true
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy matplotlib rdkit==2025.3.6
+
+      - name: Download MassBank and GNPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/massbank data/gnps
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+          curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://external.gnps2.org/gnpslibrary/GNPS-LIBRARY.mgf" \
+            || curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1"
+
+      - name: Metadata and review list
+        run: |
+          python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp --gnps data/gnps/gnps.mgf \
+            --n-massbank 0 --n-gnps 0 --n-gnps-curated 0 --replicate-windows 0 --gnps-replicate-windows 0 \
+            --out jobinfo/jobs.jsonl.gz
+          python scripts/review_list.py --runs results/run7 results/run8 --meta jobinfo/library_meta.csv.gz \
+            --out results/review
+          cat results/review/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/review
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: review list (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push
