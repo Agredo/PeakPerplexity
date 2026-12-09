@@ -7,6 +7,8 @@ on:
       - "scripts/**"
       - "!scripts/review_list.py"
       - "!scripts/hand_check.py"
+      - "!scripts/check_vectors.py"
+      - "!scripts/compare_dotnet_check.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
