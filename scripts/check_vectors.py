@@ -91,10 +91,11 @@ def main():
 
     structures = []
     smiles = sorted({m.get("smiles", "") for m, _ in recs if m.get("smiles")})
-    inchis = sorted({m.get("inchi", "") for m, _ in recs if m.get("inchi", "").startswith("InChI=") and "/i" not in m["inchi"]})
+    inchis = sorted({m.get("inchi", "") for m, _ in recs if m.get("inchi", "").startswith("InChI=")})
+    labelled = [s for s in inchis if "/i" in s or "/p" in s or "." in s.split("/")[1]]
     tricky = [s for s in smiles if re.search(r"\[[^\]]*[+-]|\.|\[\d|\[nH\]|Cl|Br", s)]
     for kind, pool, n, parse in (("smiles", tricky, 250, Chem.MolFromSmiles), ("smiles", smiles, 250, Chem.MolFromSmiles),
-                                  ("inchi", inchis, 250, Chem.MolFromInchi)):
+                                  ("inchi", inchis, 250, Chem.MolFromInchi), ("inchi", labelled, 150, Chem.MolFromInchi)):
         for s in rnd.sample(pool, min(n, len(pool))):
             r = rl.structure_mass(s if kind == "smiles" else "", s if kind == "inchi" else "")
             if r is None or "*" in s:

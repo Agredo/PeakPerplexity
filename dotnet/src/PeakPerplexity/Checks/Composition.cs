@@ -56,8 +56,8 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
         FromInchi(inchi) ?? FromSmiles(smiles);
 
     /// <summary>
-    /// Reads the formula, charge (/q) and proton (/p) layers of a standard InChI. Returns null for InChIs with an
-    /// isotope layer (/i): those are left to the SMILES.
+    /// Reads the formula, charge (/q), proton (/p) and isotope (/i) layers of a standard InChI, for the largest
+    /// component. Null if it cannot be read.
     /// </summary>
     public static Composition? FromInchi(string? inchi)
     {
@@ -66,7 +66,6 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
         if (!s.StartsWith("InChI=", StringComparison.Ordinal)) return null;
         var layers = s.Split('/');
         if (layers.Length < 2) return null;
-        if (layers.Skip(2).Any(l => l.StartsWith('i'))) return null;
         // components, with multipliers expanded ("2C2H3O2.Cu" is three components), as the charge layer counts them
         var parts = new List<string>();
         foreach (var part in layers[1].Split('.'))
@@ -91,7 +90,8 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
             if (bestIndex < charges.Count && charges[bestIndex] is { } qc) best = best with { Charge = qc };
         }
         // protons added or removed (/p): with one component they belong to it. In salts and complexes the InChI
-        // removes them from neutral components that carry a heteroatom (HCl -> Cl-, acetylacetone -> acac-), one each.
+        // removes them from neutral components that have hydrogen and a heteroatom (HCl -> Cl-, acetylacetone -> acac-,
+        // a disodium phosphate loses both), taking turns; water keeps its protons.
         var pl = layers.Skip(2).FirstOrDefault(l => l.StartsWith('p'));
         if (pl is not null && int.TryParse(pl[1..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var protons))
         {
@@ -101,10 +101,11 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
             {
                 var charges = q is null ? new List<int?>() : ExpandCharges(q[1..]);
                 var takers = Enumerable.Range(0, parts.Count)
-                    .Where(i => (i < charges.Count ? charges[i] ?? 0 : 0) == 0 && Regex.IsMatch(parts[i], "[A-GI-Z]"))
-                    .Where(i => Regex.Replace(parts[i], @"[\d]", "") is var e && Regex.IsMatch(e, "(?!C(?![a-z]))(?!H(?![a-z]))[A-Z]"))
-                    .Take(-protons).ToList();
-                if (takers.Contains(bestIndex)) change = -1;
+                    .Where(i => (i < charges.Count ? charges[i] ?? 0 : 0) == 0 && parts[i] != "H2O"
+                                && HasHydrogenAndHeteroatom(parts[i]))
+                    .ToList();
+                for (var k = 0; k < -protons && takers.Count > 0; k++)
+                    if (takers[k % takers.Count] == bestIndex) change--;
             }
             if (change != 0)
                 best = best with
@@ -114,7 +115,70 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
                     Charge = best.Charge + change,
                 };
         }
+        // isotopes (/i): deuterium and tritium counts and mass shifts of the largest component
+        var iso = layers.Skip(2).FirstOrDefault(l => l.StartsWith('i'));
+        if (iso is not null)
+        {
+            var segments = iso[1..].Split(';');
+            var segment = parts.Count == 1 ? segments[0] : bestIndex < segments.Length ? segments[bestIndex] : "";
+            var shift = IsotopeShift(segment, parts[bestIndex]);
+            if (shift is null) return null;
+            // exchangeable deuterium or tritium ("/i/hD", "/i/hD2T") in the sublayer after /i
+            var after = layers.SkipWhile(l => !l.StartsWith('i')).Skip(1).FirstOrDefault();
+            if (after is not null && after.StartsWith('h'))
+            {
+                var hm = Regex.Match(after, @"^h(?:D(\d*))?(?:T(\d*))?$");
+                if (!hm.Success) return null;
+                var dMass = Elements.Isotope[("H", 2)] - Elements.Monoisotopic["H"];
+                var tMass = Elements.Isotope[("H", 3)] - Elements.Monoisotopic["H"];
+                if (hm.Groups[1].Success) shift += (hm.Groups[1].Value.Length > 0 ? int.Parse(hm.Groups[1].Value, CultureInfo.InvariantCulture) : 1) * dMass;
+                if (hm.Groups[2].Success) shift += (hm.Groups[2].Value.Length > 0 ? int.Parse(hm.Groups[2].Value, CultureInfo.InvariantCulture) : 1) * tMass;
+            }
+            best = best with { Mass = best.Mass + shift.Value };
+        }
         return best;
+    }
+
+    private static bool HasHydrogenAndHeteroatom(string formula)
+    {
+        var els = FormulaTerm.Matches(formula).Select(m => m.Groups[1].Value).ToList();
+        return els.Contains("H") && els.Any(e => e is not ("C" or "H"));
+    }
+
+    /// <summary>
+    /// Mass change from an InChI isotope segment such as "1D3,2D3" (three deuterium atoms on atoms 1 and 2) or
+    /// "5+1" (atom 5 one mass unit heavier, e.g. 13C). Atoms are numbered in the order of the formula, hydrogen left
+    /// out. Null if the segment cannot be read.
+    /// </summary>
+    private static double? IsotopeShift(string segment, string formula)
+    {
+        var atoms = new List<string>();
+        foreach (Match t in FormulaTerm.Matches(formula))
+        {
+            if (t.Groups[1].Value == "H") continue;
+            var n = t.Groups[2].Value.Length > 0 ? int.Parse(t.Groups[2].Value, CultureInfo.InvariantCulture) : 1;
+            for (var k = 0; k < n; k++) atoms.Add(t.Groups[1].Value);
+        }
+        double shift = 0;
+        var dMass = Elements.Isotope[("H", 2)] - Elements.Monoisotopic["H"];
+        var tMass = Elements.Isotope[("H", 3)] - Elements.Monoisotopic["H"];
+        foreach (var item in segment.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var m = Regex.Match(item, @"^(\d+)([+-]\d+)?(?:H(\d*))?(?:D(\d*))?(?:T(\d*))?$");
+            if (!m.Success) return null;
+            var atom = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
+            if (atom < 1 || atom > atoms.Count) return null;
+            if (m.Groups[2].Success)
+            {
+                var el = atoms[atom - 1];
+                var nominal = (int)Math.Round(Elements.Monoisotopic[el]) + int.Parse(m.Groups[2].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+                if (!Elements.Isotope.TryGetValue((el, nominal), out var mass)) return null;
+                shift += mass - Elements.Monoisotopic[el];
+            }
+            if (m.Groups[4].Success) shift += (m.Groups[4].Value.Length > 0 ? int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture) : 1) * dMass;
+            if (m.Groups[5].Success) shift += (m.Groups[5].Value.Length > 0 ? int.Parse(m.Groups[5].Value, CultureInfo.InvariantCulture) : 1) * tMass;
+        }
+        return shift;
     }
 
     private static List<int?> ExpandCharges(string layer)
@@ -136,7 +200,7 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
     public static Composition? FromSmiles(string? smiles)
     {
         if (string.IsNullOrWhiteSpace(smiles) || Missing.Contains(smiles.Trim())) return null;
-        return SmilesParser.Parse(smiles.Trim());
+        return SmilesParser.Parse(smiles.Trim().Split((char[]?)null, 2, StringSplitOptions.RemoveEmptyEntries)[0]);
     }
 }
 
