@@ -25,6 +25,7 @@ import csv
 import gzip
 import json
 import random
+import zlib
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -35,7 +36,8 @@ from library_report import LOW_MASS, decide, read_peaks
 
 HIRES = {"QTOF/TOF", "Orbitrap/FT"}
 VARIANTS = ["raw", "clean", "intensity", "random"]
-MEASURES = ["cosine", "entropy"]
+MEASURES = ["cosine", "entropy", "binary"]
+OPEN_MEASURES = ["cosine", "binary"]
 COMBOS = [("raw", "raw"), ("clean", "clean"), ("intensity", "intensity"), ("random", "random"),
           ("clean", "raw"), ("raw", "clean")]
 LABEL = {"raw": "raw", "clean": "clean (model)", "intensity": "weakest peaks removed",
@@ -57,7 +59,7 @@ def load(run: Path, meta: dict, threshold: float, rule: dict, library: str) -> d
         n = int(remove.sum())
         cand = np.flatnonzero(eligible)
         weakest = cand[np.argsort(d["rel"][cand], kind="stable")[:n]]
-        rnd = np.random.default_rng(abs(hash(sid)) % 2**32)
+        rnd = np.random.default_rng(zlib.crc32(sid.encode()))
         chosen = rnd.choice(cand, size=min(n, len(cand)), replace=False) if n else np.array([], dtype=int)
         masks = {"raw": np.ones(len(d["mz"]), bool), "clean": ~remove}
         for name, idx in (("intensity", weakest), ("random", chosen)):
@@ -86,11 +88,12 @@ def _weighted(x: np.ndarray) -> np.ndarray:
     return p
 
 
-def similarity(mz1, x1, mz2, x2, tol=0.02) -> tuple[float, float]:
-    """Cosine of square-root intensities and entropy similarity, from one greedy assignment: peak pairs within tol,
-    largest intensity products first, each peak used once."""
+def similarity(mz1, x1, mz2, x2, tol=0.02) -> tuple[float, float, float]:
+    """Cosine of square-root intensities, entropy similarity and binary cosine (every peak counts the same: matched
+    peaks / sqrt(n1 * n2)), from one greedy assignment: peak pairs within tol, largest intensity products first, each
+    peak used once."""
     if len(mz1) == 0 or len(mz2) == 0:
-        return 0.0, 0.0
+        return 0.0, 0.0, 0.0
     lo = np.searchsorted(mz2, mz1 - tol, "left")
     hi = np.searchsorted(mz2, mz1 + tol, "right")
     cnt = hi - lo
@@ -113,7 +116,7 @@ def similarity(mz1, x1, mz2, x2, tol=0.02) -> tuple[float, float]:
         merged[a] += q[b] / 2
         merged[len(p) + b] = 0.0
     ent = 1 - (2 * _entropy(merged) - _entropy(p) - _entropy(q)) / np.log(4)
-    return float(cos), float(ent)
+    return float(cos), float(ent), len(pairs) / float(np.sqrt(len(mz1) * len(mz2)))
 
 
 def view(s: dict, variant: str):
@@ -155,9 +158,76 @@ def search(queries: dict, library: dict, same_contributor_excluded: bool, max_qu
     return results
 
 
+def binned(spectra: list[dict], variant: str, measure: str, width: float = 0.02):
+    """Spectra as unit vectors over m/z bins of 0.02 Da (square-root intensities, or 1 per peak for binary)."""
+    from scipy import sparse
+    rows, cols, vals = [], [], []
+    for r, s in enumerate(spectra):
+        mz, x = view(s, variant)
+        rows.append(np.full(len(mz), r))
+        cols.append(np.round(mz / width).astype(np.int64))
+        vals.append(np.sqrt(x) if measure == "cosine" else np.ones(len(mz)))
+    m = sparse.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+                          shape=(len(spectra), int(1000 / width) + 2), dtype=np.float32)
+    norm = np.sqrt(np.asarray(m.multiply(m).sum(axis=1)).ravel())
+    norm[norm == 0] = 1
+    return sparse.diags(1 / norm) @ m
+
+
+def open_search(queries: dict, library: dict, same_contributor_excluded: bool, max_queries: int, seed: int) -> dict:
+    """Search without a precursor filter: every library spectrum is a candidate (binned cosine, 0.02 Da bins)."""
+    lib_ids = sorted(library)
+    lib = [library[k] for k in lib_ids]
+    codes = {ik: i for i, ik in enumerate(sorted({s["ik"] for s in lib}))}
+    lib_ik = np.array([codes[s["ik"]] for s in lib])
+    lib_con = np.array([s["contributor"] for s in lib])
+    pos = {k: i for i, k in enumerate(lib_ids)}
+    qids = sorted(queries)
+    random.Random(seed).shuffle(qids)
+    chosen = []
+    for q in qids:
+        qs = queries[q]
+        ok = lib_ik == codes.get(qs["ik"], -1)
+        if same_contributor_excluded:
+            ok &= lib_con != qs["contributor"]
+        if q in pos:
+            ok[pos[q]] = False
+        if ok.any():
+            chosen.append(q)
+        if len(chosen) >= max_queries:
+            break
+    results = {}
+    mats = {}
+    for measure in OPEN_MEASURES:
+        for v in VARIANTS:
+            mats[(measure, v)] = binned(lib, v, measure)
+        for combo in COMBOS:
+            res = results[(measure, combo)] = {}
+            Q = binned([queries[q] for q in chosen], combo[0], measure)
+            L = mats[(measure, combo[1])]
+            for start in range(0, len(chosen), 256):
+                S = (Q[start:start + 256] @ L.T).toarray()
+                for row, q in enumerate(chosen[start:start + 256]):
+                    sc = S[row]
+                    qs = queries[q]
+                    bad = np.zeros(len(lib), bool)
+                    if same_contributor_excluded:
+                        bad |= lib_con == qs["contributor"]
+                    if q in pos:
+                        bad[pos[q]] = True
+                    sc = np.where(bad, -1.0, sc)
+                    right_mask = lib_ik == codes[qs["ik"]]
+                    right = float(sc[right_mask].max())
+                    above = lib_ik[(sc > right) & ~right_mask]
+                    wrong = float(sc[~right_mask].max()) if (~right_mask).any() else 0.0
+                    res[q] = {"rank": 1 + len(np.unique(above)), "right": right, "wrong": wrong,
+                              "compounds": len(codes)}
+    return results
+
+
 def summarize(results: dict) -> dict:
     out = {}
-    for measure in MEASURES:
+    for measure in [m for m in MEASURES if (m, ("raw", "raw")) in results]:
         raw = results[(measure, ("raw", "raw"))]
         for combo in COMBOS:
             r = results[(measure, combo)]
@@ -180,39 +250,50 @@ def summarize(results: dict) -> dict:
 
 
 def figure(all_metrics: dict, out: Path):
-    """Change in identified queries against raw spectra, with 95 % bootstrap intervals."""
+    """Change in identified queries against raw spectra, with 95 % bootstrap intervals; one panel per experiment."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from make_figures import BLUE, ORANGE, TEXT, TEXT2, GRID
+    from make_figures import BLUE, ORANGE, AQUA, TEXT, GRID
 
     exps = list(all_metrics)
-    fig, axes = plt.subplots(1, len(exps), figsize=(4.4 * len(exps), 4.0), layout="constrained", squeeze=False,
+    cols = min(3, len(exps))
+    rows = (len(exps) + cols - 1) // cols
+    fig, axes = plt.subplots(rows, cols, figsize=(4.6 * cols, 4.1 * rows), layout="constrained", squeeze=False,
                              sharey=True)
     shown = [("clean", "clean"), ("intensity", "intensity"), ("random", "random"), ("clean", "raw"), ("raw", "clean")]
     names = ["clean\n(model)", "weakest\nremoved", "random\nremoved", "clean\nquery only", "clean\nlibrary only"]
-    for ax, exp in zip(axes[0], exps):
+    style = [("cosine", BLUE, -0.18), ("entropy", ORANGE, 0.0), ("binary", AQUA, 0.18)]
+    for n, exp in enumerate(exps):
+        ax = axes[n // cols][n % cols]
         m = all_metrics[exp]
-        for k, (measure, color, dx) in enumerate([("cosine", BLUE, -0.12), ("entropy", ORANGE, 0.12)]):
+        raws = []
+        for measure, color, dx in style:
+            if f"{measure}|raw|raw" not in m:
+                continue
+            raws.append(f"{100 * m[f'{measure}|raw|raw']['top1']:.1f} % ({measure})")
             for x, combo in enumerate(shown):
                 v = m.get(f"{measure}|{combo[0]}|{combo[1]}")
                 if v is None:
                     continue
                 d = 100 * (v["top1"] - m[f"{measure}|raw|raw"]["top1"])
                 lo, hi = 100 * v["diff_ci"][0], 100 * v["diff_ci"][1]
-                ax.errorbar(x + dx, d, yerr=[[d - lo], [hi - d]], fmt="o", color=color, markersize=6, capsize=3,
-                            linewidth=1.4, label=measure if x == 0 else None)
+                ax.errorbar(x + dx, d, yerr=[[d - lo], [hi - d]], fmt="o", color=color, markersize=5.5, capsize=3,
+                            linewidth=1.3, label=measure if x == 0 else None)
         ax.axhline(0, color=TEXT, linewidth=0.9)
         ax.set_xticks(range(len(shown)), names, fontsize=8)
-        q = m["cosine|raw|raw"]["queries"]
-        ax.set_title(f"{exp}, {q:,} queries\nidentified with raw spectra: {100 * m['cosine|raw|raw']['top1']:.1f} % "
-                     f"(cosine),\n{100 * m['entropy|raw|raw']['top1']:.1f} % (entropy)", loc="left", fontsize=9)
+        q = next(iter(m.values()))["queries"]
+        ax.set_title(f"{exp}, {q:,} queries\nidentified with raw spectra:\n" + ", ".join(raws), loc="left", fontsize=9)
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         ax.set_axisbelow(True)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-    axes[0][0].set_ylabel("change in queries identified vs. raw\n(percentage points, 95 % interval)")
-    axes[0][0].legend(frameon=False, fontsize=8, loc="lower left")
+        if n % cols == 0:
+            ax.set_ylabel("change in queries identified vs. raw\n(percentage points, 95 % interval)")
+    for n in range(len(exps), rows * cols):
+        axes[n // cols][n % cols].set_visible(False)
+    handles = [plt.Line2D([], [], color=c, marker="o", linestyle="", label=mname) for mname, c, _ in style]
+    fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=160)
     plt.close(fig)
@@ -225,6 +306,7 @@ def main():
     ap.add_argument("--meta", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("results/search"))
     ap.add_argument("--max-queries", type=int, default=6000)
+    ap.add_argument("--max-open", type=int, default=3000, help="queries per open-search experiment (0: none)")
     ap.add_argument("--seed", type=int, default=9)
     a = ap.parse_args()
     rule = json.loads(Path("results/cleaning_rule/rule.json").read_text(encoding="utf-8"))
@@ -239,6 +321,11 @@ def main():
     if mb and gn:
         experiments["GNPS against MassBank"] = search(gn, mb, False, a.max_queries, a.seed)
         experiments["MassBank against GNPS"] = search(mb, gn, False, a.max_queries, a.seed)
+    if mb and a.max_open > 0:
+        experiments["MassBank across labs, open search"] = open_search(mb, mb, True, a.max_open, a.seed)
+    if mb and gn and a.max_open > 0:
+        experiments["GNPS against MassBank, open search"] = open_search(gn, mb, False, a.max_open, a.seed)
+        experiments["MassBank against GNPS, open search"] = open_search(mb, gn, False, a.max_open, a.seed)
     metrics = {e: summarize(r) for e, r in experiments.items()}
     metrics = {e: m for e, m in metrics.items() if m}
     a.out.mkdir(parents=True, exist_ok=True)
@@ -258,10 +345,13 @@ def main():
     if metrics:
         figure(metrics, a.out / "figures" / "search.png")
     md = ["# Does cleaning help library search?", "",
-          "Candidates within 0.02 Da of the query's precursor m/z, ranked by cosine similarity (square-root "
-          "intensities) or entropy similarity (Li et al. 2021), peaks matched within 0.02 Da; identified if the "
-          "right compound (first block of the InChIKey) ranks first. Only queries whose compound is among the "
-          "candidates; high-resolution spectra only (QTOF/TOF, Orbitrap/FT).", "",
+          "- **Search with precursor filter:** candidates within 0.02 Da of the query's precursor m/z, ranked by "
+          "cosine similarity (square-root intensities), entropy similarity (Li et al. 2021) or binary cosine (every "
+          "peak counts the same); peaks matched within 0.02 Da.",
+          "- **Open search:** every library spectrum is a candidate, spectra binned to 0.02 Da (cosine and binary "
+          "cosine).",
+          "- Identified if the right compound (first block of the InChIKey) ranks first. Only queries whose compound "
+          "is among the candidates; high-resolution spectra only (QTOF/TOF, Orbitrap/FT).", "",
           "Peaks removed by clean: " + "; ".join(f"{lib} {r:,} of {t:,} ({100 * r / max(t, 1):.1f} %)"
                                                 for lib, (r, t) in removed.items()) + ".", ""]
     for e, m in metrics.items():

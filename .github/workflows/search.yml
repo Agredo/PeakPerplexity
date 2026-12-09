@@ -2,7 +2,7 @@ name: Library search
 
 # Run 9: does cleaning help library search? Uses the bits already computed in runs 7 (GNPS) and 8 (MassBank), so no
 # model is needed; downloads the libraries again only for their metadata (compound, precursor m/z). Free runner,
-# about 15 minutes.
+# about 30 minutes.
 on:
   push:
     branches: [main]
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install numpy matplotlib rdkit==2025.3.6
+      - run: pip install numpy scipy matplotlib rdkit==2025.3.6
 
       - name: Download MassBank and GNPS
         env:
