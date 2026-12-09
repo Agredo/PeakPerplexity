@@ -39,26 +39,38 @@ FAR_ABOVE = 10.0
 STRONG = 0.05
 
 
-def adduct_shift(adduct: str, mass: float) -> float | None:
-    """m/z of [adduct] for a neutral monoisotopic mass, singly charged positive ions; None if not understood.
-    Groups that are neither a known ion nor an abbreviation are read as formulas (in-source losses like -C6H10O5)."""
-    m = re.fullmatch(r"(\d*)M((?:[+-]\d*[A-Za-z0-9]+)*)", adduct.strip())
+def adduct_shift(adduct: str, mass: float, single: bool = False) -> float | None:
+    """m/z of [adduct] for a neutral monoisotopic mass, positive ions; None if not understood.
+    The charge is the number of charge carriers (H, Na, K, NH4 ...), so [M+2H] and [M+H+Na] are doubly charged;
+    single=True gives the singly charged reading instead (some records write [M+2H]+ for an anion plus two protons).
+    Groups that are neither a known ion nor an abbreviation are read as formulas (in-source losses like -C6H10O5).
+    Not understood (None): negative-mode labels ([M-H2O-H], [M+Cl]), labels without a charge carrier ([M-H2O],
+    [M+NH3]) and numeric losses ([M+H-99])."""
+    a = re.sub(r"(?<=[+-])(\d*)H20(?![0-9A-Za-z])", r"\1H2O", adduct.strip())  # a common typo: H20 for H2O
+    m = re.fullmatch(r"(\d*)M((?:[+-]\d*[A-Za-z][A-Za-z0-9]*)*)", a)
     if not m:
         return None
     total = (int(m.group(1)) if m.group(1) else 1) * mass
     terms = re.findall(r"([+-])(\d*)([A-Za-z][A-Za-z0-9]*)", m.group(2))
     if not terms:  # "M": a permanently charged cation or a radical cation
         return total - ELECTRON
+    charge = 0
     for sign, n, grp in terms:
-        k = int(n) if n else 1
-        val = ION.get(grp, NEUTRAL.get(grp))
+        k = (int(n) if n else 1) * (1 if sign == "+" else -1)
+        if grp in ION:
+            total += k * ION[grp]
+            charge += k
+            continue
+        val = NEUTRAL.get(grp)
         if val is None:
             fm = formula_mass(grp)
             val = fm[0] if fm else None
         if val is None:
             return None
-        total += (1 if sign == "+" else -1) * k * val
-    return total
+        total += k * val
+    if charge < 1:
+        return None
+    return total if single else total / charge
 
 
 _ISO: dict[str, float] = {}
@@ -161,6 +173,9 @@ def mass_check(meta: dict) -> dict:
     if exp is None:
         return base
     prec = float(meta["precursor_mz"])
+    exp1 = adduct_shift(meta["adduct"], mass, single=True)
+    if abs(prec - exp1) < abs(prec - exp):  # the record may mean a singly charged ion
+        exp = exp1
     coarse = abs(prec * 10 - round(prec * 10)) < 1e-6  # stated with at most one decimal
     low_res = meta.get("instrument_class") in LOW_RES or coarse
     tol = 0.6 if low_res else 0.03 + 30e-6 * prec
@@ -215,6 +230,40 @@ def strong_far_above(path: Path, sids: set[str]) -> dict[str, tuple[int, float]]
                 n, mx = out.get(sid, (0, 0.0))
                 out[sid] = (n + 1, max(mx, rel))
     return out
+
+
+def ions_in_spectrum(rows: list[dict]) -> None:
+    """For each precursor finding: is there an ion at the stated precursor m/z, or at the expected one? Relative
+    intensity of the strongest peak within 0.02 Da (0.5 Da for low-resolution or rounded precursors), in place."""
+    by_file = defaultdict(list)
+    for r in rows:
+        by_file[r["peaks_file"]].append(r)
+    for f, rs in by_file.items():
+        want = {r["sid"]: r for r in rs}
+        for r in rs:
+            r["stated_in_spectrum"] = r["expected_in_spectrum"] = 0.0
+        opener = gzip.open if f.endswith(".gz") else open
+        with opener(f, "rt", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                r = want.get(row["sid"])
+                if r is None or row["condition"] != "library":
+                    continue
+                mz, rel = float(row["mz"]), float(row["rel_intensity"])
+                tol = 0.5 if r["tolerance"] >= 0.5 else 0.02
+                if abs(mz - r["precursor_mz"]) <= tol:
+                    r["stated_in_spectrum"] = max(r["stated_in_spectrum"], rel)
+                if r["expected_mz"] == r["expected_mz"] and abs(mz - r["expected_mz"]) <= tol:
+                    r["expected_in_spectrum"] = max(r["expected_in_spectrum"], rel)
+    for r in rows:
+        s, e = r["stated_in_spectrum"] >= 0.01, r["expected_in_spectrum"] >= 0.01
+        r["reading"] = {(True, False): "spectrum has an ion at the stated precursor, none at the expected m/z: "
+                                       "compound, structure or adduct may be wrong",
+                        (False, True): "spectrum has an ion at the expected m/z, none at the stated precursor: "
+                                       "the stated precursor m/z may be wrong",
+                        (True, True): "ions at both m/z (two precursors isolated together?)",
+                        (False, False): ""}[(s, e)]
+        r["stated_in_spectrum"] = round(100 * r["stated_in_spectrum"], 1)
+        r["expected_in_spectrum"] = round(100 * r["expected_in_spectrum"], 1)
 
 
 def figure(groups_stats, out: Path):
@@ -324,7 +373,7 @@ def main():
                          "fits_instead": mc.get("fits_instead", ""), "exact_mass_off": mc.get("exact_mass_off", False),
                          "stated_mass": mc.get("stated_mass"), "mass": mc.get("mass"),
                          "compared_with": mc.get("compared_with", ""), "charge": mc.get("charge", 0),
-                         "halogen_isotope": bool(mc.get("halogen_isotope")),
+                         "halogen_isotope": bool(mc.get("halogen_isotope")), "tolerance": mc.get("tolerance", 0.0),
                          # a permanent cation labelled [M+H]+ or a missing isotope label is a slip in the metadata, not a sign of a
                          # wrong spectrum
                          "mass_problem": bool(mc.get("mismatch")) and mc.get("kind") not in LABEL_SLIPS,
@@ -377,11 +426,13 @@ def main():
         if r["exact_mass_off"]:
             issues.append(dict(r, issue="exact mass field does not fit the formula",
                                expected_mz=round(r["mass"], 4), delta_mz=round(r["stated_mass"] - r["mass"], 4)))
+    ions_in_spectrum([r for r in issues if "exact mass" not in r["issue"]])
     issues.sort(key=lambda r: (r["library"], r["issue"], -r["flagged"], r["sid"]))
     with open(a.out / "metadata_issues.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["library", "id", "name", "issue", "adduct", "precursor_mz", "expected_mz",
                                            "delta_mz", "fits_instead", "mass_source", "compared_with", "charge",
-                                           "stated_mass", "instrument_type", "flagged", "run"], extrasaction="ignore")
+                                           "stated_mass", "instrument_type", "stated_in_spectrum",
+                                           "expected_in_spectrum", "reading", "flagged", "run"], extrasaction="ignore")
         w.writeheader()
         w.writerows(issues)
     for lib in groups_stats:
@@ -390,6 +441,12 @@ def main():
                                                         for k in sorted({r["issue"] for r in li})}
         metrics["libraries"][lib]["fits_other_adduct"] = sum(bool(r["fits_instead"]) for r in li
                                                              if r["mass_kind"] == "adduct does not fit")
+        pi = [r for r in li if "exact mass" not in r["issue"]]
+        metrics["libraries"][lib]["what_the_spectrum_shows"] = {
+            "ion at stated precursor only": sum(r["reading"].startswith("spectrum has an ion at the stated") for r in pi),
+            "ion at expected m/z only": sum(r["reading"].startswith("spectrum has an ion at the expected") for r in pi),
+            "both": sum(r["reading"].startswith("ions at both") for r in pi),
+            "neither": sum(r["reading"] == "" for r in pi)}
     metrics["review_list"] = {lib: {"spectra": sum(r["library"] == lib for r in review),
                                     "with_2_or_more_signals": sum(r["library"] == lib and r["n_signals"] >= 2 for r in review),
                                     "with_3_signals": sum(r["library"] == lib and r["n_signals"] >= 3 for r in review)}
@@ -419,6 +476,11 @@ def main():
                    + "; ".join(f"{k}: {v:,}" for k, v in mi.items()) + ". Not counted: "
                    + f"{metrics['libraries'][lib]['cl_br_isotope_as_precursor']:,} spectra of Cl/Br compounds whose "
                      "precursor is the M+2 (M+4 …) isotope peak, which is common practice."]
+            ws = metrics["libraries"][lib]["what_the_spectrum_shows"]
+            md += ["", f"What the spectra show for these precursor findings: an ion at the stated precursor but none "
+                       f"at the expected m/z in {ws['ion at stated precursor only']:,} (compound, structure or adduct "
+                       f"may be wrong), the reverse in {ws['ion at expected m/z only']:,} (the stated precursor m/z may "
+                       f"be wrong), both in {ws['both']:,}, neither in {ws['neither']:,}."]
         rl = [r for r in review if r["library"] == lib]
         md += ["", f"Review list: {len(rl)} spectra, {sum(r['n_signals'] >= 2 for r in rl)} with two or more signals, "
                    f"{sum(r['n_signals'] >= 3 for r in rl)} with three. The first {min(a.top, len(rl))}:", "",
