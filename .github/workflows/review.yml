@@ -1,6 +1,6 @@
 name: Review list
 
-# Rebuilds results/review from the committed library runs (7: GNPS, 8: MassBank) without the model: downloads the
+# Rebuilds results/review from all committed library runs (so far 7: GNPS, 8: MassBank) without the model: downloads the
 # libraries again only for their metadata (stated compound, adduct, precursor m/z). A few minutes on a free runner.
 on:
   push:
@@ -42,8 +42,8 @@ jobs:
           python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp --gnps data/gnps/gnps.mgf \
             --n-massbank 0 --n-gnps 0 --n-gnps-curated 0 --replicate-windows 0 --gnps-replicate-windows 0 \
             --out jobinfo/jobs.jsonl.gz
-          python scripts/review_list.py --runs results/run7 results/run8 --meta jobinfo/library_meta.csv.gz \
-            --out results/review
+          RUNS=$(for d in results/run*/library; do [ -f "$d/spectra.csv" ] && dirname "$d"; done)
+          python scripts/review_list.py --runs $RUNS --meta jobinfo/library_meta.csv.gz --out results/review
           cat results/review/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit results

@@ -13,6 +13,7 @@ to real errors. The review list ranks spectra by how many signals agree.
 Writes <out>/summary.md, review_list.csv, metrics.json and figures.
 
     python scripts/review_list.py --runs results/run7 results/run8 --meta library_meta.csv.gz --out results/review
+(library_meta.csv.gz is written by prepare_jobs.py; the workflow review.yml rebuilds it without the model)
 """
 from __future__ import annotations
 
@@ -293,8 +294,9 @@ def main():
 
     with gzip.open(a.meta, "rt", encoding="utf-8") as fh:
         meta = {r["sid"]: r for r in csv.DictReader(fh)}
-    rows = []
-    for run in a.runs:
+    rows = {}
+    # the same spectrum in several runs: the latest run counts
+    for run in sorted(set(a.runs), key=lambda r: int(re.sub(r"\D", "", r.name) or 0)):
         spec_csv = run / "library" / "spectra.csv"
         if not spec_csv.exists():
             print(f"{run}: no library report, skipped")
@@ -310,7 +312,7 @@ def main():
             mc = mass_check(m) if m else {"checked": False}
             n_far, max_far = far.get(r["sid"], (0, 0.0))
             flagged = int(r["review_09"])
-            rows.append({"library": library, "run": run.name, "sid": r["sid"], "id": r["sid"].split(":", 1)[-1],
+            rows[r["sid"]] = ({"library": library, "run": run.name, "sid": r["sid"], "id": r["sid"].split(":", 1)[-1],
                          "name": r["name"], "instrument_class": r["instrument_class"],
                          "instrument_type": r["instrument_type"], "adduct": m.get("adduct", ""),
                          "precursor_mz": float(r["precursor_mz"]), "n_peaks": int(r["n_peaks"]), "flagged": flagged,
@@ -327,6 +329,7 @@ def main():
                          # wrong spectrum
                          "mass_problem": bool(mc.get("mismatch")) and mc.get("kind") not in LABEL_SLIPS,
                          "strong_far_above": n_far, "strongest_far_above": round(max_far, 3)})
+    rows = list(rows.values())
 
     # how often do the independent checks fail, by flag group?
     groups_stats, metrics = {}, {"libraries": {}}

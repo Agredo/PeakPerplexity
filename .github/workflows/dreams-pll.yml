@@ -199,8 +199,9 @@ jobs:
             || echo "rule check failed"
           python scripts/speed_check.py --run "results/$RUN_NAME" --shards shards || echo "speed check failed"
           python scripts/library_report.py --run "results/$RUN_NAME" || echo "library report failed"
-          python scripts/review_list.py --runs results/run7 "results/$RUN_NAME" --meta jobinfo/library_meta.csv.gz \
-            --out results/review || echo "review list failed"
+          RUNS=$(for d in results/run*/library; do [ -f "$d/spectra.csv" ] && dirname "$d"; done)
+          python scripts/review_list.py --runs $RUNS --meta jobinfo/library_meta.csv.gz --out results/review \
+            || echo "review list failed"
           gzip -f "results/$RUN_NAME/peaks.csv"
           cat "results/$RUN_NAME/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
