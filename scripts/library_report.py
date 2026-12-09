@@ -115,7 +115,7 @@ def figure_examples(examples, peaks, rule, out: Path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
-    from make_figures import BLUE, ORANGE, TEXT, TEXT2, GRID, UNSCORED, LOWMASS_BG
+    from make_figures import BLUE, ORANGE, AQUA, TEXT, TEXT2, GRID, UNSCORED, LOWMASS_BG
 
     fig, axes = plt.subplots(len(examples), 1, figsize=(11, 3.1 * len(examples)), layout="constrained")
     axes = np.atleast_1d(axes)
@@ -130,21 +130,29 @@ def figure_examples(examples, peaks, rule, out: Path):
                                (rm, TEXT2, 1.6), (rv, ORANGE, 2.6)]:
             ax.vlines(d["mz"][sel], lo, d["rel"][sel], color=color, linewidth=lw, zorder=2 if color != TEXT2 else 1)
         ax.axvline(row["precursor_mz"], color=TEXT, linestyle=(0, (2, 2)), linewidth=1)
+        exp = row.get("expected_mz", float("nan"))
+        if exp == exp and abs(exp - row["precursor_mz"]) > 0.05:  # review list: where the precursor should be
+            ax.axvline(exp, color=AQUA, linestyle=(0, (5, 2, 1, 2)), linewidth=1.4)
         ax.set_yscale("log")
         ax.set_ylim(lo, 2)
         ax.minorticks_off()
         ticks = [(v, t) for v, t in [(1e-4, "0.01 %"), (1e-3, "0.1 %"), (1e-2, "1 %"), (1e-1, "10 %"), (1, "100 %")]
                  if v >= lo]
         ax.set_yticks([v for v, _ in ticks], [t for _, t in ticks])
-        ax.set_xlim(x0, max(d["mz"].max(), row["precursor_mz"]) * 1.03)
+        x1 = max(d["mz"].max(), row["precursor_mz"], exp if exp == exp else 0)
+        ax.set_xlim(min(x0, exp - 20) if exp == exp and exp < x0 else x0, x1 * 1.03)
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         ax.set_title(f"{title}: {row['name'][:55]}", loc="left", fontsize=10)
         ax.set_title(f"{short(row['sid'])} · {row['instrument_class']} · {row['n_peaks']} peaks: "
-                     f"{row['removed_09']} removed, {row['review_09']} flagged", loc="right", fontsize=8,
+                     f"{row['removed_09']} removed, {row['review_09']} flagged"
+                     + (f" · precursor {row['precursor_mz'] - exp:+.3f} Da off" if exp == exp else ""), loc="right", fontsize=8,
                      fontweight="normal", color=TEXT2)
-    axes[-1].set_xlabel("m/z (dashed: precursor)")
+    with_exp = any(r.get("expected_mz", float("nan")) == r.get("expected_mz", float("nan"))
+                   and abs(r["expected_mz"] - r["precursor_mz"]) > 0.05 for _, r in examples)
+    axes[-1].set_xlabel("m/z (dashed: stated precursor" + ("; dash-dot: precursor expected from compound and adduct)"
+                                                          if with_exp else ")"))
     handles = [Line2D([0], [0], color=BLUE, linewidth=2, label="kept"),
                Line2D([0], [0], color=TEXT2, linewidth=2, label="removed by clean (--max-noise 0.9)"),
                Line2D([0], [0], color=ORANGE, linewidth=2.6, label="strong but implausible: flagged for review"),

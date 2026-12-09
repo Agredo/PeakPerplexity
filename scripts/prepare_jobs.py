@@ -76,6 +76,28 @@ def to_job(s: pp.Spectrum, cond: str, dataset: str, base: str, group: str = "", 
     }
 
 
+META_COLS = ["sid", "source", "name", "adduct", "precursor_mz", "instrument_class", "instrument_type", "exactmass",
+             "formula", "smiles", "inchi", "inchikey"]
+
+
+def write_meta(path: Path, spectra: list[pp.Spectrum]) -> None:
+    """Metadata needed for checks that do not use the model (since run 8): stated compound and adduct."""
+    import re
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(META_COLS)
+        for s in spectra:
+            m = s.meta
+            smiles = m.get("smiles", "")
+            if not smiles:
+                hit = re.search(r'SMILES=([^"\s]+)', m.get("comments", ""))
+                smiles = hit.group(1) if hit else ""
+            w.writerow([s.sid, s.source, s.name, pp.adduct(m), s.precursor_mz, pp.instrument_class(m),
+                        pp.instrument_text(m), m.get("exactmass", m.get("exact_mass", "")), m.get("formula", ""),
+                        smiles, m.get("inchi", ""), m.get("inchikey", m.get("inchiaux", ""))])
+
+
 def used_before(paths: list[Path]) -> set[str]:
     """Spectrum ids used as replicates in earlier runs (scores.csv of those runs)."""
     out = set()
@@ -146,6 +168,7 @@ def main():
     ex = load(a.examples, "example_5_spectra", a.peak_cap) if a.examples else []
 
     jobs = [to_job(s, "example", "examples", s.sid) for s in ex]
+    write_meta(a.out.parent / "library_meta.csv.gz", mb + gn)
     if a.library:
         lib, name = (gn, "GNPS library") if a.library == "gnps" else (mb, "MassBank library")
         jobs += [to_job(s, "library", name, s.sid) for s in lib]
