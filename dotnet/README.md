@@ -1,0 +1,55 @@
+# PeakPerplexity.Net
+
+Quality control for MS/MS spectral libraries (MGF, MSP), in .NET 8. Part of [PeakPerplexity](https://github.com/Agredo/PeakPerplexity).
+
+## Command-line tool
+
+```bash
+dotnet tool install --global PeakPerplexity.Tool        # or: dotnet tool install --global --add-source <folder with the .nupkg> PeakPerplexity.Tool
+
+# checks without a model: precursor m/z against compound and adduct, exact-mass field, strong peaks above the precursor
+peakperplexity check library.msp --out findings.csv --report report.md
+
+# also flag implausible strong peaks with the DreaMS model, and list the spectra to review first
+peakperplexity check library.msp --report report.md --model peakperplexity-dreams-int8.onnx
+
+# per-peak surprisal; remove probable noise peaks
+peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out scores.csv --peaks peaks.csv
+peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --max-noise 0.9
+```
+
+The ONNX models (INT8 117 MB, INT4 73 MB) are not part of the package; download them from the release
+[`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2). They are derived from the
+DreaMS weights (Bushuiev et al., CC BY 4.0) and distributed under the same license.
+
+## What the results mean
+
+- **`check` (no model)** found most of the errors that held up when checked by hand: precursor values that do not fit
+  the compound, wrong adducts, formulas without their isotope label, average molecular weights in the exact-mass
+  field, ions far above the precursor.
+- **Strong peaks the model flags** point to real problems where a second signal agrees.
+- **`clean`** removes probable noise peaks, but in the project's tests this did not improve library search, and
+  removing the weakest peaks did as well. Use it to look at spectra, not to improve identification.
+
+Details, numbers and limits: [README of the project](https://github.com/Agredo/PeakPerplexity#readme).
+
+## Library
+
+```csharp
+using PeakPerplexity;
+using PeakPerplexity.Checks;
+
+using var model = new SurprisalModel("peakperplexity-dreams-int8.onnx");
+foreach (var spectrum in SpectrumReader.Read("library.msp"))
+{
+    var r = LibraryCheck.Check(spectrum);                      // no model needed
+    if (r.PrecursorFinding is not null)
+        Console.WriteLine($"{r.Id}: {r.PrecursorFinding} (stated {r.PrecursorMz}, expected {r.ExpectedMz:F4})");
+
+    if (Domain.Check(spectrum) is null)                        // positive mode, charge 1, m/z <= 1000, >= 5 peaks
+    {
+        var score = model.Score(Domain.Clean(spectrum), 3);    // bits per peak, three passes per window
+        var flagged = score.Peaks.Count(p => NoiseRule.V1.Reason(p) == "review");
+    }
+}
+```

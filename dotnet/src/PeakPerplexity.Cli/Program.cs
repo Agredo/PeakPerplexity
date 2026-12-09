@@ -11,7 +11,8 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
         PeakPerplexity: per-peak surprisal of MS/MS spectra with the DreaMS model (ONNX)
 
         Usage:
-          peakperplexity check <library.mgf|msp> [--out findings.csv] [--all]
+          peakperplexity check <library.mgf|msp> [--out findings.csv] [--report report.md] [--all]
+                               [--model <model.onnx> [--max-noise 0.9] [--passes 3]]
           peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv] [--passes 3]
           peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--passes 3]
                                [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
@@ -33,7 +34,9 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
         check  checks a library without the model (no --model needed): does the precursor m/z fit the stated
                compound (formula, else InChI/SMILES) and adduct? Does the exact-mass field fit the formula? Are there
                strong peaks (>= 5 %) more than 10 Da above the precursor? Writes one row per spectrum with a finding
-               (--all: every spectrum). Positive-mode MS2 spectra only; any precursor m/z.
+               (--all: every spectrum). Positive-mode MS2 spectra only; any precursor m/z. --report writes a summary
+               for curators (Markdown). With --model also counts the strong peaks clean would flag (--max-noise,
+               default 0.9) and marks the review list: spectra with two agreeing signals or ten or more flagged peaks.
         Spectra outside the DreaMS domain (negative mode, charge > 1, m/z > 1000, < 5 peaks) are skipped by score and clean.
         """);
     return 1;
@@ -42,7 +45,32 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
 var command = args[0];
 var input = args[1];
 string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
-if (command == "check") return CheckCommand.Run(input, Opt("--out") ?? Path.ChangeExtension(input, ".check.csv"), args.Contains("--all"));
+if (command == "check")
+{
+    CultureInfo.CurrentCulture = inv;
+    SurprisalModel? checkModel = null;
+    Func<Spectrum, int?>? flag = null;
+    var flagDescription = "";
+    if (Opt("--model") is { } checkModelPath)
+    {
+        var m = checkModel = new SurprisalModel(checkModelPath);
+        var p = int.Parse(Opt("--passes") ?? "3", inv);
+        if (p > 1 && !m.SupportsGroups) p = 1;
+        var maxNoise = double.Parse(Opt("--max-noise") ?? "0.9", inv);
+        var flagRule = NoiseRule.V1 with { Threshold = maxNoise };
+        flag = s => Domain.Check(s) is null ? m.Score(Domain.Clean(s), p).Peaks.Count(pk => flagRule.Reason(pk) == "review") : null;
+        flagDescription = string.Create(inv, $"clean v1.1 with --max-noise {maxNoise}");
+    }
+    try
+    {
+        return CheckCommand.Run(input, new CheckOptions(Opt("--out") ?? Path.ChangeExtension(input, ".check.csv"),
+            args.Contains("--all"), Opt("--report"), flag, flagDescription));
+    }
+    finally
+    {
+        checkModel?.Dispose();
+    }
+}
 var modelPath = Opt("--model") ?? Environment.GetEnvironmentVariable("PEAKPERPLEXITY_MODEL")
     ?? throw new ArgumentException("--model is required");
 double Limit(string name, string fallback, double off)

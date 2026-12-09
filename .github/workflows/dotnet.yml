@@ -66,7 +66,26 @@ jobs:
             --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf \
             --review onnx/results/cli_example_review.csv | tee -a cli.log
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- check data/example_5_spectra.mgf \
-            --all --out onnx/results/cli_example_check.csv | tee -a cli.log
+            --all --out onnx/results/cli_example_check.csv --report onnx/results/cli_example_check.md \
+            --model models/peakperplexity-dreams-int8.onnx | tee -a cli.log
+
+      - name: Pack the library and the command-line tool (NuGet), install the tool from the package
+        if: always()
+        run: |
+          set -o pipefail
+          dotnet pack dotnet/src/PeakPerplexity -c Release -o nupkg
+          dotnet pack dotnet/src/PeakPerplexity.Cli -c Release -o nupkg
+          ls -la nupkg
+          dotnet tool install PeakPerplexity.Tool --tool-path tools --add-source nupkg --version 0.2.0
+          tools/peakperplexity check data/example_5_spectra.mgf --out tool_check.csv | tee -a cli.log
+
+      - name: Keep the packages as a workflow artifact (not published)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nupkg
+          path: nupkg/*.nupkg
+          retention-days: 30
 
       - name: Write .NET report
         if: always()

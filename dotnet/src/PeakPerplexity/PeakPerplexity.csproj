@@ -8,9 +8,13 @@
     <RootNamespace>PeakPerplexity</RootNamespace>
     <AssemblyName>PeakPerplexity.Net</AssemblyName>
     <PackageId>PeakPerplexity.Net</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mass-spectrometry;ms/ms;spectral-library;quality-control;dreams;onnx</PackageTags>
+    <RepositoryUrl>https://github.com/Agredo/PeakPerplexity</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Agredo/PeakPerplexity</PackageProjectUrl>
     <Authors>Agredo</Authors>
-    <Description>Per-peak surprisal of MS/MS spectra with the DreaMS masked-peak model (ONNX), for spectral library quality control.</Description>
+    <Description>Quality control for MS/MS spectral libraries: checks without a model (precursor m/z against compound and adduct, exact-mass field, peaks above the precursor) and per-peak surprisal under the DreaMS masked-peak model (ONNX).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -18,6 +22,10 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.18.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

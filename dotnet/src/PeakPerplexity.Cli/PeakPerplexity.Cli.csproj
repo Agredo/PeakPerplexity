@@ -7,10 +7,25 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>peakperplexity</AssemblyName>
     <RootNamespace>PeakPerplexity.Cli</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>peakperplexity</ToolCommandName>
+    <PackageId>PeakPerplexity.Tool</PackageId>
+    <Version>0.2.0</Version>
+    <Authors>Agredo</Authors>
+    <Description>Command-line tool for MS/MS spectral library quality control: check (no model), score and clean (DreaMS model as ONNX).</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mass-spectrometry;ms/ms;spectral-library;quality-control;dotnet-tool</PackageTags>
+    <RepositoryUrl>https://github.com/Agredo/PeakPerplexity</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Agredo/PeakPerplexity</PackageProjectUrl>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\PeakPerplexity\PeakPerplexity.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
