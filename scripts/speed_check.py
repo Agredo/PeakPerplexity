@@ -144,8 +144,8 @@ def figure(modes, d, res, tim, best, out: Path):
     ax1.set_yticks(np.arange(len(others)),
                    [f"{m}  ({sec['1'] / sec[m]:.1f}× faster)" if sec.get(m) else m for m in others])
     ax1.invert_yaxis()
-    lim = max(0.03, max(abs(res[m]["auc"][k] - res["1"]["auc"][k]) for m in others for k in keys) * 1.15)
-    ax1.set_xlim(-lim, lim / 3)
+    lim = max(0.015, max(abs(res[m]["auc"][k] - res["1"]["auc"][k]) for m in others for k in keys) * 1.15)
+    ax1.set_xlim(-lim, lim)
     ax1.set_xlabel("change in ROC-AUC against one hidden peak per pass (shaded: ± 0.01)")
     ax1.set_title("Faster, but still as good?", loc="left")
     ax1.legend(frameon=False, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2)
@@ -174,6 +174,7 @@ def main():
     ap.add_argument("--shards", type=Path, default=None)
     ap.add_argument("--rule", type=Path, default=Path("results/cleaning_rule/rule.json"))
     ap.add_argument("--max-loss", type=float, default=0.01)
+    ap.add_argument("--show", default=None, help="mode for the peak-by-peak plot (default: fastest equivalent mode)")
     a = ap.parse_args()
     out = a.run / "speed_check"
     modes, d = load(a.run)
@@ -225,7 +226,7 @@ def main():
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
     (out / "metrics.json").write_text(json.dumps({"modes": modes, "speedup": speed, "timing": tim, "results": res,
                                                   "equivalent": equivalent, "best": best}, indent=2), encoding="utf-8")
-    figure(modes, d, res, tim, best, out / "figures" / "speed_check.png")
+    figure(modes, d, res, tim, a.show or best, out / "figures" / "speed_check.png")
     print("\n".join(md))
 
 
