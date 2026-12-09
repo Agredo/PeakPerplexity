@@ -1,0 +1,102 @@
+{
+  "library": [
+    "GNPS library"
+  ],
+  "spectra": 12194,
+  "peaks": 1306703,
+  "peaks_decided": 1293136,
+  "share_removed_05": 0.5406894557107682,
+  "share_removed_09": 0.25578593434874597,
+  "intensity_removed_05": 0.04529582983820534,
+  "intensity_removed_09": 0.02380093329888599,
+  "review_peaks": 15445,
+  "spectra_with_review": 3991,
+  "median_share_removed_09": 0.10714285714285714,
+  "spectra_above_precursor": 7093,
+  "bands": [
+    {
+      "band": "< 0.1 %",
+      "n": 293903,
+      "removed_05": 0.9999523652361494,
+      "removed_09": 0.6856003511362593,
+      "review": 0.0
+    },
+    {
+      "band": "0.1\u20131 %",
+      "n": 490112,
+      "removed_05": 0.7534889984330112,
+      "removed_09": 0.1995013384695743,
+      "review": 0.0
+    },
+    {
+      "band": "1\u20135 %",
+      "n": 312296,
+      "removed_05": 0.11528165586494864,
+      "removed_09": 0.1008274201398673,
+      "review": 0.0
+    },
+    {
+      "band": "\u2265 5 %",
+      "n": 196825,
+      "removed_05": 0.0,
+      "removed_09": 0.0,
+      "review": 0.0784707227232313
+    }
+  ],
+  "by_instrument": {
+    "Ion trap": {
+      "spectra": 373,
+      "median_peaks": 51.0,
+      "median_share_removed_09": 0.2742857142857143,
+      "share_removed_09": 0.3684040456263935,
+      "share_removed_05": 0.6145991533912819,
+      "spectra_with_review": 197
+    },
+    "Orbitrap/FT": {
+      "spectra": 5999,
+      "median_peaks": 77.0,
+      "median_share_removed_09": 0.1095890410958904,
+      "share_removed_09": 0.29677678141657604,
+      "share_removed_05": 0.6012746688535111,
+      "spectra_with_review": 1597
+    },
+    "QTOF/TOF": {
+      "spectra": 5705,
+      "median_peaks": 139.0,
+      "median_share_removed_09": 0.09547738693467336,
+      "share_removed_09": 0.21731275040633669,
+      "share_removed_05": 0.4887456613030703,
+      "spectra_with_review": 2126
+    },
+    "Triple quad": {
+      "spectra": 76,
+      "median_peaks": 27.5,
+      "median_share_removed_09": 0.12390350877192982,
+      "share_removed_09": 0.22451951077460688,
+      "share_removed_05": 0.4400116482236459,
+      "spectra_with_review": 47
+    },
+    "other": {
+      "spectra": 41,
+      "median_peaks": 49.0,
+      "median_share_removed_09": 0.35678391959798994,
+      "share_removed_09": 0.3661048689138577,
+      "share_removed_05": 0.5892634207240949,
+      "spectra_with_review": 24
+    }
+  },
+  "examples": [
+    {
+      "title": "Typical",
+      "sid": "GNPS:CCMSLIB00010008035"
+    },
+    {
+      "title": "Most noise",
+      "sid": "GNPS:CCMSLIB00005720289"
+    },
+    {
+      "title": "Most peaks flagged",
+      "sid": "GNPS:CCMSLIB00010012058"
+    }
+  ]
+}
