@@ -110,12 +110,12 @@ def figure(d, m_ds, rule, inst, ds, out: Path):
            (dec["v1.1 (0.9)"][0], "clean, --max-noise 0.9", "D")]
     xs = [cr.removal(f, y)["neg_removed"] for f, _, _ in pts]
     xmax = max(0.4, math.ceil((max(xs) + 0.05) * 10) / 10)
-    for (flag, label, marker), k in zip(pts, range(3)):
-        r = cr.removal(flag, y)
+    placed = sorted(((cr.removal(f, y), lab, mk) for f, lab, mk in pts), key=lambda t: -t[0]["pos_removed"])
+    for k, (r, label, marker) in enumerate(placed):
         ax1.plot(r["neg_removed"], r["pos_removed"], marker=marker, markersize=8, color=TEXT, markeredgecolor="white",
                  markeredgewidth=2, linestyle="none", zorder=5)
-        ax1.annotate(label, (r["neg_removed"], r["pos_removed"]), xytext=(xmax * 0.33, 0.42 - 0.12 * k),
-                     textcoords="data", fontsize=8, color=TEXT, va="top",
+        ax1.annotate(label, (r["neg_removed"], r["pos_removed"]), xytext=(xmax * 0.42, 0.40 - 0.09 * k),
+                     textcoords="data", fontsize=8, color=TEXT, va="center",
                      arrowprops={"arrowstyle": "-", "color": TEXT2, "linewidth": 0.8, "shrinkB": 5})
     ax1.set_xlim(0, xmax)
     ax1.set_ylim(0, 1.01)
