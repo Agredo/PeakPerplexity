@@ -1,0 +1,524 @@
+{
+  "experiments": {
+    "MassBank across labs": {
+      "cosine|raw|raw": {
+        "queries": 6000,
+        "top1": 0.884,
+        "mrr": 0.9311848443223444,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.859850502738754,
+        "wrong_score": 0.20878512923895148,
+        "candidates": 4.0
+      },
+      "cosine|clean|clean": {
+        "queries": 6000,
+        "top1": 0.883,
+        "mrr": 0.9307573310948309,
+        "gained": 15,
+        "lost": 21,
+        "diff_ci": [
+          -0.0028333333333333335,
+          0.0011666666666666668
+        ],
+        "right_score": 0.8613541007944799,
+        "wrong_score": 0.207505496752986,
+        "candidates": 4.0
+      },
+      "cosine|intensity|intensity": {
+        "queries": 6000,
+        "top1": 0.883,
+        "mrr": 0.9307193681318682,
+        "gained": 14,
+        "lost": 20,
+        "diff_ci": [
+          -0.0029208333333333334,
+          0.0008333333333333334
+        ],
+        "right_score": 0.8606199031666922,
+        "wrong_score": 0.20656375221243545,
+        "candidates": 4.0
+      },
+      "cosine|random|random": {
+        "queries": 6000,
+        "top1": 0.8791666666666667,
+        "mrr": 0.927924074074074,
+        "gained": 29,
+        "lost": 58,
+        "diff_ci": [
+          -0.007833333333333333,
+          -0.002
+        ],
+        "right_score": 0.8552030338470402,
+        "wrong_score": 0.204649145092,
+        "candidates": 4.0
+      },
+      "cosine|clean|raw": {
+        "queries": 6000,
+        "top1": 0.8823333333333333,
+        "mrr": 0.9302667887667887,
+        "gained": 1,
+        "lost": 11,
+        "diff_ci": [
+          -0.0028333333333333335,
+          -0.0005
+        ],
+        "right_score": 0.8598510169648341,
+        "wrong_score": 0.20754206387494095,
+        "candidates": 4.0
+      },
+      "cosine|raw|clean": {
+        "queries": 6000,
+        "top1": 0.884,
+        "mrr": 0.9312851088726088,
+        "gained": 13,
+        "lost": 13,
+        "diff_ci": [
+          -0.0015875,
+          0.0015
+        ],
+        "right_score": 0.8608917280826311,
+        "wrong_score": 0.20860666568031594,
+        "candidates": 4.0
+      },
+      "entropy|raw|raw": {
+        "queries": 6000,
+        "top1": 0.8935,
+        "mrr": 0.9366966228216229,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.7992161723716108,
+        "wrong_score": 0.20488296434926856,
+        "candidates": 4.0
+      },
+      "entropy|clean|clean": {
+        "queries": 6000,
+        "top1": 0.8915,
+        "mrr": 0.9352160011285011,
+        "gained": 34,
+        "lost": 46,
+        "diff_ci": [
+          -0.004666666666666667,
+          0.0006666666666666666
+        ],
+        "right_score": 0.8042466747248469,
+        "wrong_score": 0.2047991109156988,
+        "candidates": 4.0
+      },
+      "entropy|intensity|intensity": {
+        "queries": 6000,
+        "top1": 0.8908333333333334,
+        "mrr": 0.9346283688533689,
+        "gained": 23,
+        "lost": 39,
+        "diff_ci": [
+          -0.005333333333333333,
+          8.74999999999962e-05
+        ],
+        "right_score": 0.8041513737475431,
+        "wrong_score": 0.20273131119986204,
+        "candidates": 4.0
+      },
+      "entropy|random|random": {
+        "queries": 6000,
+        "top1": 0.8886666666666667,
+        "mrr": 0.9330385540385542,
+        "gained": 45,
+        "lost": 74,
+        "diff_ci": [
+          -0.008333333333333333,
+          -0.0011666666666666668
+        ],
+        "right_score": 0.7824312466994965,
+        "wrong_score": 0.20398274939907152,
+        "candidates": 4.0
+      },
+      "entropy|clean|raw": {
+        "queries": 6000,
+        "top1": 0.8908333333333334,
+        "mrr": 0.9351630910755911,
+        "gained": 5,
+        "lost": 21,
+        "diff_ci": [
+          -0.004166666666666667,
+          -0.0011666666666666668
+        ],
+        "right_score": 0.7984032008688138,
+        "wrong_score": 0.20477793306746933,
+        "candidates": 4.0
+      },
+      "entropy|raw|clean": {
+        "queries": 6000,
+        "top1": 0.8943333333333333,
+        "mrr": 0.9369583393458394,
+        "gained": 33,
+        "lost": 28,
+        "diff_ci": [
+          -0.0018333333333333333,
+          0.0031666666666666666
+        ],
+        "right_score": 0.8020719905333515,
+        "wrong_score": 0.20561782411604818,
+        "candidates": 4.0
+      }
+    },
+    "GNPS against MassBank": {
+      "cosine|raw|raw": {
+        "queries": 3210,
+        "top1": 0.840809968847352,
+        "mrr": 0.9044786202029192,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.8498564381569473,
+        "wrong_score": 0.36642729552449327,
+        "candidates": 5.0
+      },
+      "cosine|clean|clean": {
+        "queries": 3210,
+        "top1": 0.8398753894080997,
+        "mrr": 0.904465010586506,
+        "gained": 13,
+        "lost": 16,
+        "diff_ci": [
+          -0.003738317757009346,
+          0.0021806853582554517
+        ],
+        "right_score": 0.8576230546115028,
+        "wrong_score": 0.3656003486593975,
+        "candidates": 5.0
+      },
+      "cosine|intensity|intensity": {
+        "queries": 3210,
+        "top1": 0.8389408099688473,
+        "mrr": 0.9039168723280873,
+        "gained": 7,
+        "lost": 13,
+        "diff_ci": [
+          -0.004672897196261682,
+          0.0006230529595015577
+        ],
+        "right_score": 0.854521140908928,
+        "wrong_score": 0.3649833686408946,
+        "candidates": 5.0
+      },
+      "cosine|random|random": {
+        "queries": 3210,
+        "top1": 0.8320872274143302,
+        "mrr": 0.8980809541790852,
+        "gained": 38,
+        "lost": 66,
+        "diff_ci": [
+          -0.015116822429906543,
+          -0.0026401869158878574
+        ],
+        "right_score": 0.8492908361458928,
+        "wrong_score": 0.36051934741721664,
+        "candidates": 5.0
+      },
+      "cosine|clean|raw": {
+        "queries": 3210,
+        "top1": 0.8404984423676013,
+        "mrr": 0.9043747780430023,
+        "gained": 0,
+        "lost": 1,
+        "diff_ci": [
+          -0.0009345794392523365,
+          0.0
+        ],
+        "right_score": 0.8565254293843467,
+        "wrong_score": 0.3676648185331164,
+        "candidates": 5.0
+      },
+      "cosine|raw|clean": {
+        "queries": 3210,
+        "top1": 0.8398753894080997,
+        "mrr": 0.9042907041037882,
+        "gained": 13,
+        "lost": 16,
+        "diff_ci": [
+          -0.004049844236760125,
+          0.0021806853582554517
+        ],
+        "right_score": 0.8507711984468058,
+        "wrong_score": 0.3645471538726597,
+        "candidates": 5.0
+      },
+      "entropy|raw|raw": {
+        "queries": 3210,
+        "top1": 0.8638629283489097,
+        "mrr": 0.9211069304527247,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.6809090154630362,
+        "wrong_score": 0.30447490118940934,
+        "candidates": 5.0
+      },
+      "entropy|clean|clean": {
+        "queries": 3210,
+        "top1": 0.8682242990654205,
+        "mrr": 0.9228126727893082,
+        "gained": 46,
+        "lost": 32,
+        "diff_ci": [
+          -0.00031152647975077883,
+          0.010755451713395632
+        ],
+        "right_score": 0.7234272084598055,
+        "wrong_score": 0.3219893421010261,
+        "candidates": 5.0
+      },
+      "entropy|intensity|intensity": {
+        "queries": 3210,
+        "top1": 0.8688473520249221,
+        "mrr": 0.9227039981479233,
+        "gained": 43,
+        "lost": 27,
+        "diff_ci": [
+          0.0,
+          0.010755451713395632
+        ],
+        "right_score": 0.7145943250992933,
+        "wrong_score": 0.31709535152149443,
+        "candidates": 5.0
+      },
+      "entropy|random|random": {
+        "queries": 3210,
+        "top1": 0.8492211838006231,
+        "mrr": 0.9102454113902714,
+        "gained": 56,
+        "lost": 103,
+        "diff_ci": [
+          -0.02118380062305296,
+          -0.007476635514018692
+        ],
+        "right_score": 0.6789499582691125,
+        "wrong_score": 0.3108099293486331,
+        "candidates": 5.0
+      },
+      "entropy|clean|raw": {
+        "queries": 3210,
+        "top1": 0.8651090342679127,
+        "mrr": 0.9220830467559438,
+        "gained": 17,
+        "lost": 13,
+        "diff_ci": [
+          -0.0021806853582554517,
+          0.004672897196261682
+        ],
+        "right_score": 0.7141747106708787,
+        "wrong_score": 0.31651677471903994,
+        "candidates": 5.0
+      },
+      "entropy|raw|clean": {
+        "queries": 3210,
+        "top1": 0.8679127725856698,
+        "mrr": 0.9221165594530081,
+        "gained": 44,
+        "lost": 31,
+        "diff_ci": [
+          -0.0009345794392523365,
+          0.009968847352024923
+        ],
+        "right_score": 0.6898972243401343,
+        "wrong_score": 0.31122494374882026,
+        "candidates": 5.0
+      }
+    },
+    "MassBank against GNPS": {
+      "cosine|raw|raw": {
+        "queries": 6000,
+        "top1": 0.867,
+        "mrr": 0.9240882936507936,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.640267905013683,
+        "wrong_score": 0.08447629791478313,
+        "candidates": 3.0
+      },
+      "cosine|clean|clean": {
+        "queries": 6000,
+        "top1": 0.8651666666666666,
+        "mrr": 0.9229494047619048,
+        "gained": 14,
+        "lost": 25,
+        "diff_ci": [
+          -0.0039208333333333335,
+          0.00016666666666666666
+        ],
+        "right_score": 0.643799009419924,
+        "wrong_score": 0.08398479269063362,
+        "candidates": 3.0
+      },
+      "cosine|intensity|intensity": {
+        "queries": 6000,
+        "top1": 0.8646666666666667,
+        "mrr": 0.922746626984127,
+        "gained": 9,
+        "lost": 23,
+        "diff_ci": [
+          -0.004166666666666667,
+          -0.0004125000000000038
+        ],
+        "right_score": 0.6411518643262901,
+        "wrong_score": 0.0832095667543036,
+        "candidates": 3.0
+      },
+      "cosine|random|random": {
+        "queries": 6000,
+        "top1": 0.8593333333333333,
+        "mrr": 0.9194734126984127,
+        "gained": 38,
+        "lost": 84,
+        "diff_ci": [
+          -0.0115,
+          -0.004
+        ],
+        "right_score": 0.6326283350529742,
+        "wrong_score": 0.07867229352088206,
+        "candidates": 3.0
+      },
+      "cosine|clean|raw": {
+        "queries": 6000,
+        "top1": 0.8658333333333333,
+        "mrr": 0.9233521825396825,
+        "gained": 4,
+        "lost": 11,
+        "diff_ci": [
+          -0.0025,
+          0.00016666666666666666
+        ],
+        "right_score": 0.6399440935196463,
+        "wrong_score": 0.08412790751167765,
+        "candidates": 3.0
+      },
+      "cosine|raw|clean": {
+        "queries": 6000,
+        "top1": 0.8666666666666667,
+        "mrr": 0.9237410714285714,
+        "gained": 14,
+        "lost": 16,
+        "diff_ci": [
+          -0.0022541666666666665,
+          0.0013333333333333333
+        ],
+        "right_score": 0.6439621677858156,
+        "wrong_score": 0.08442933451559201,
+        "candidates": 3.0
+      },
+      "entropy|raw|raw": {
+        "queries": 6000,
+        "top1": 0.8851666666666667,
+        "mrr": 0.9335914682539683,
+        "gained": 0,
+        "lost": 0,
+        "diff_ci": [
+          0.0,
+          0.0
+        ],
+        "right_score": 0.5744595887339126,
+        "wrong_score": 0.08192307466933313,
+        "candidates": 3.0
+      },
+      "entropy|clean|clean": {
+        "queries": 6000,
+        "top1": 0.8826666666666667,
+        "mrr": 0.9321875,
+        "gained": 35,
+        "lost": 50,
+        "diff_ci": [
+          -0.0055,
+          0.0003333333333333333
+        ],
+        "right_score": 0.5876338988527761,
+        "wrong_score": 0.08142118741015686,
+        "candidates": 3.0
+      },
+      "entropy|intensity|intensity": {
+        "queries": 6000,
+        "top1": 0.882,
+        "mrr": 0.9318152777777777,
+        "gained": 29,
+        "lost": 48,
+        "diff_ci": [
+          -0.006166666666666667,
+          -0.0003333333333333333
+        ],
+        "right_score": 0.5820513143880777,
+        "wrong_score": 0.08024981472118531,
+        "candidates": 3.0
+      },
+      "entropy|random|random": {
+        "queries": 6000,
+        "top1": 0.8771666666666667,
+        "mrr": 0.9292611111111111,
+        "gained": 49,
+        "lost": 97,
+        "diff_ci": [
+          -0.011333333333333334,
+          -0.004666666666666667
+        ],
+        "right_score": 0.5591747798616112,
+        "wrong_score": 0.07531466176804574,
+        "candidates": 3.0
+      },
+      "entropy|clean|raw": {
+        "queries": 6000,
+        "top1": 0.8821666666666667,
+        "mrr": 0.9320759920634921,
+        "gained": 5,
+        "lost": 23,
+        "diff_ci": [
+          -0.004666666666666667,
+          -0.0013333333333333333
+        ],
+        "right_score": 0.5758118231277902,
+        "wrong_score": 0.0803118180088106,
+        "candidates": 3.0
+      },
+      "entropy|raw|clean": {
+        "queries": 6000,
+        "top1": 0.8863333333333333,
+        "mrr": 0.934041865079365,
+        "gained": 36,
+        "lost": 29,
+        "diff_ci": [
+          -0.0015,
+          0.0036666666666666666
+        ],
+        "right_score": 0.5867146591930675,
+        "wrong_score": 0.08344439024092187,
+        "candidates": 3.0
+      }
+    }
+  },
+  "removed": {
+    "MassBank": [
+      258203,
+      1830217
+    ],
+    "GNPS": [
+      246022,
+      959835
+    ]
+  }
+}
