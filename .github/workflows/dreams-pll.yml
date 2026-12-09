@@ -10,8 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       run_name:
-        description: "Folder under results/ (e.g. run5)"
-        default: "run5"
+        description: "Folder under results/ (e.g. run6)"
+        default: "run6"
       n_massbank:
         description: "Clean MassBank spectra for the synthetic benchmark (0 = off)"
         default: "0"
@@ -42,7 +42,7 @@ concurrency:
 
 env:
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
-  RUN_NAME: ${{ inputs.run_name || 'run5' }}
+  RUN_NAME: ${{ inputs.run_name || 'run6' }}
   N_MASSBANK: ${{ inputs.n_massbank || '0' }}
   N_GNPS: ${{ inputs.n_gnps || '0' }}
   N_GNPS_CURATED: ${{ inputs.n_gnps_curated || '0' }}
