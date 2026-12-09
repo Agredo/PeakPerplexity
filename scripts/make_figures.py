@@ -406,7 +406,7 @@ def fig_replicate_example(spectra, prec, out: Path):
         vals = [spec_auc(spectra[sid]) for sid in sids]
         if not all(np.isfinite(vals)):
             continue
-        if any(spectra[sid]["mz"].size > 80 or spectra[sid]["mz"].size < 8 for sid in sids):
+        if any(spectra[sid]["mz"].size > 120 or spectra[sid]["mz"].size < 8 for sid in sids):
             continue
         cands.append((abs(float(np.median(vals)) - median), g, sorted(sids)[:3]))
     if not cands:
@@ -586,27 +586,32 @@ def main():
         add_base_peaks(spectra, a.library)
 
     made = []
-    datasets = sorted({s.get("dataset", "") for s in scores} - {"examples", "MassBank replicates"})
+    datasets = sorted({s.get("dataset", "") for s in scores if s["cond"] not in ("replicate", "example")})
     for ds in datasets:
         sub = [s for s in scores if s.get("dataset", "") == ds]
         sids = {s["sid"] for s in sub}
         suffix = "_" + re.sub(r"[^a-z0-9]+", "_", ds.lower()).strip("_") if ds and len(datasets) > 1 else ""
         made += figures_for({k: v for k, v in spectra.items() if k in sids}, sub, prec, by_sid, out, a.score_col, suffix)
-    if any(s.get("instrument_type") for s in scores):
+    if datasets and any(s.get("instrument_type") for s in scores):
         fig_instrument([s for s in scores if s.get("dataset", "") in datasets], a.score_col, out / "by_instrument.png")
         made.append("by_instrument.png")
-    if any(s["cond"] == "replicate" for s in scores):
+    rep_sets = sorted({s.get("dataset", "") for s in scores if s["cond"] == "replicate"},
+                      key=lambda d: (d != "MassBank replicates", d))
+    for ds in rep_sets:
         # peak-level decisions use exact bits since run 4
+        sids = {s["sid"] for s in scores if s["cond"] == "replicate" and s.get("dataset", "") == ds}
         reps = {k: dict(v, bits=v["bits_exact"]) for k, v in spectra.items()
-                if v["condition"] == "replicate" and "bits_exact" in v}
+                if k in sids and v["condition"] == "replicate" and "bits_exact" in v}
         if reps:
             ref_bits = REF["bits"]
         else:
-            reps = {k: v for k, v in spectra.items() if v["condition"] == "replicate"}
-        if fig_replicate_example(reps, prec, out / "replicate_example.png") is not None:
-            made.append("replicate_example.png")
-        fig_replicate_peaks(reps, out / "replicate_peaks.png")
-        made.append("replicate_peaks.png")
+            reps = {k: v for k, v in spectra.items() if k in sids and v["condition"] == "replicate"}
+        suffix = "" if len(rep_sets) == 1 or ds == "MassBank replicates" else \
+            "_" + re.sub(r"[^a-z0-9]+", "_", ds.lower().replace(" replicates", "")).strip("_")
+        if fig_replicate_example(reps, prec, out / f"replicate_example{suffix}.png") is not None:
+            made.append(f"replicate_example{suffix}.png")
+        fig_replicate_peaks(reps, out / f"replicate_peaks{suffix}.png")
+        made.append(f"replicate_peaks{suffix}.png")
     print("figures:", ", ".join(made))
 
 

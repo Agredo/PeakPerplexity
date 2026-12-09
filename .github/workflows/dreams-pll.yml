@@ -13,20 +13,26 @@ on:
         description: "Folder under results/ (e.g. run5)"
         default: "run5"
       n_massbank:
-        description: "Clean MassBank spectra for the synthetic benchmark"
-        default: "500"
+        description: "Clean MassBank spectra for the synthetic benchmark (0 = off)"
+        default: "0"
       n_gnps:
-        description: "Clean GNPS spectra for the synthetic benchmark"
-        default: "250"
+        description: "Clean GNPS spectra for the synthetic benchmark (0 = off)"
+        default: "0"
       n_gnps_curated:
-        description: "Clean spectra from the curated GNPS subset"
-        default: "200"
+        description: "Clean spectra from the curated GNPS subset (0 = off)"
+        default: "0"
       replicate_windows:
-        description: "Compute budget (model windows) for MassBank replicate groups"
-        default: "1500"
+        description: "Compute budget (model windows) for MassBank replicate groups not used in earlier runs"
+        default: "2000"
+      gnps_replicate_windows:
+        description: "Compute budget (model windows) for GNPS replicate groups"
+        default: "2000"
 
 # Cost note: standard GitHub-hosted runners are free for public repositories. Intermediate artifacts are
 # kept for one day only; the results themselves are committed to results/.
+# Run 5 (defaults below): replicates only, to check the cleaning rule on data it was not fitted on: MassBank groups
+# not used in run 4 (instrument classes take turns in the budget) and GNPS replicate groups. Runs 1-4 used the
+# synthetic benchmark as well (n_massbank 500, n_gnps 250, n_gnps_curated 200, replicate_windows 1500).
 permissions:
   contents: write
 
@@ -37,10 +43,12 @@ concurrency:
 env:
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
   RUN_NAME: ${{ inputs.run_name || 'run5' }}
-  N_MASSBANK: ${{ inputs.n_massbank || '500' }}
-  N_GNPS: ${{ inputs.n_gnps || '250' }}
-  N_GNPS_CURATED: ${{ inputs.n_gnps_curated || '200' }}
-  REPLICATE_WINDOWS: ${{ inputs.replicate_windows || '1500' }}
+  N_MASSBANK: ${{ inputs.n_massbank || '0' }}
+  N_GNPS: ${{ inputs.n_gnps || '0' }}
+  N_GNPS_CURATED: ${{ inputs.n_gnps_curated || '0' }}
+  REPLICATE_WINDOWS: ${{ inputs.replicate_windows || '2000' }}
+  GNPS_REPLICATE_WINDOWS: ${{ inputs.gnps_replicate_windows || '2000' }}
+  EXCLUDE_RUNS: "results/run4/scores.csv"
   NUM_SHARDS: "10"
 
 jobs:
@@ -51,7 +59,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install numpy
+      - run: pip install numpy rdkit==2025.3.6
 
       - name: Download spectra (DreaMS examples, MassBank, GNPS)
         env:
@@ -73,7 +81,8 @@ jobs:
           python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp $GNPS_ARG \
             --examples data/examples/example_5_spectra.mgf \
             --n-massbank "$N_MASSBANK" --n-gnps "$N_GNPS" --n-gnps-curated "$N_GNPS_CURATED" \
-            --replicate-windows "$REPLICATE_WINDOWS" --peak-cap 200 --min-cos 0.7 \
+            --replicate-windows "$REPLICATE_WINDOWS" --gnps-replicate-windows "$GNPS_REPLICATE_WINDOWS" \
+            --exclude $EXCLUDE_RUNS --balance --peak-cap 200 --min-cos 0.7 \
             --out jobs.jsonl.gz | tee prepare.log
 
       - uses: actions/upload-artifact@v4
@@ -169,6 +178,8 @@ jobs:
           python scripts/summarize.py --shards shards --out "results/$RUN_NAME" --title "PeakPerplexity $RUN_NAME"
           cp jobinfo/prepare.log "results/$RUN_NAME/prepare.log"
           python scripts/make_figures.py --results "results/$RUN_NAME"
+          python scripts/rule_check.py --run "results/$RUN_NAME" --rule results/cleaning_rule/rule.json \
+            || echo "rule check failed"
           gzip -f "results/$RUN_NAME/peaks.csv"
           cat "results/$RUN_NAME/summary.md" >> "$GITHUB_STEP_SUMMARY"
 

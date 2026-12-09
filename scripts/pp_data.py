@@ -398,21 +398,58 @@ def spectral_cosine(a: Spectrum, b: Spectrum) -> float:
     return float(num / (np.linalg.norm(wa) * np.linalg.norm(wb) + 1e-12))
 
 
-def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool = True,
-                     min_cos: float = 0.0) -> list[list[Spectrum]]:
-    """Technical replicates: same compound (full InChIKey), adduct, instrument type and collision energy,
-    and (by default) the same MassBank contributor. Exact duplicate spectra are removed. With min_cos > 0,
-    members whose median similarity to the others is below min_cos are dropped (since run 4)."""
-    groups: dict[tuple, list[Spectrum]] = {}
-    for s in pool:
-        m = s.meta
-        ik = m.get("inchikey", "")  # full key: stereoisomers are different compounds
-        ce = m.get("collision_energy", "")
-        if not ik or not ce:
-            continue
-        lab = s.sid.split(":", 1)[-1].rsplit("-", 1)[0] if single_lab else ""
-        key = (ik, m.get("precursor_type", ""), m.get("instrument_type", ""), ce, lab)
-        groups.setdefault(key, []).append(s)
+_INCHIKEY = re.compile(r"^[A-Z]{14}-[A-Z]{10}-[A-Z]$")
+_ADDUCT = re.compile(r"^\[?(M(?:[+\-][A-Za-z0-9+\-]*)?)\]?\d*[+\-]?$")
+_MISSING = {"", "n/a", "na", "none", "null", "nan", "-", " "}
+_KEY_CACHE: dict[str, str] = {}
+
+
+def compound_key(meta: dict) -> str:
+    """Full InChIKey of the compound: taken from the metadata if present, otherwise computed from the InChI or SMILES
+    with RDKit (if installed). Without RDKit, the InChI or SMILES string itself is the key (stricter: two spellings of
+    the same molecule then count as different compounds)."""
+    for k in ("inchikey", "inchiaux"):
+        v = meta.get(k, "").strip()
+        if _INCHIKEY.match(v):
+            return v
+    inchi = meta.get("inchi", "").strip()
+    smiles = meta.get("smiles", "").strip()
+    inchi = inchi if inchi.lower() not in _MISSING and inchi.startswith("InChI=") else ""
+    smiles = smiles if smiles.lower() not in _MISSING else ""
+    src = inchi or smiles
+    if not src:
+        return ""
+    if src in _KEY_CACHE:
+        return _KEY_CACHE[src]
+    key = src
+    try:
+        from rdkit import Chem, RDLogger  # optional
+        RDLogger.DisableLog("rdApp.*")
+        mol = Chem.MolFromInchi(src) if src.startswith("InChI=") else Chem.MolFromSmiles(src)
+        if mol is not None:
+            key = Chem.MolToInchiKey(mol) or src
+    except ImportError:
+        pass
+    _KEY_CACHE[src] = key
+    return key
+
+
+def adduct(meta: dict) -> str:
+    """Precursor ion type, e.g. 'M+H': from precursor_type/adduct, otherwise the last word of the name (GNPS)."""
+    for k in ("precursor_type", "adduct", "precursortype", "ion_type"):
+        v = meta.get(k, "").strip()
+        if v and v.lower() not in _MISSING:
+            break
+    else:
+        words = meta.get("name", "").split()
+        v = words[-1] if words else ""
+    m = _ADDUCT.match(v.strip())
+    return m.group(1) if m else ""
+
+
+def _finalize_groups(groups: dict, min_size: int, min_cos: float) -> list[list[Spectrum]]:
+    """Remove exact duplicates; with min_cos > 0, drop members whose median similarity to the others is below
+    min_cos, one at a time; keep groups with at least min_size members."""
     out = []
     for key in sorted(groups):
         seen, uniq = set(), []
@@ -431,6 +468,40 @@ def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool =
         if len(uniq) >= min_size:
             out.append(uniq)
     return out
+
+
+def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool = True,
+                     min_cos: float = 0.0) -> list[list[Spectrum]]:
+    """MassBank technical replicates: same compound (full InChIKey), adduct, instrument type and collision energy,
+    and (by default) the same MassBank contributor. Exact duplicate spectra are removed. With min_cos > 0,
+    members whose median similarity to the others is below min_cos are dropped (since run 4)."""
+    groups: dict[tuple, list[Spectrum]] = {}
+    for s in pool:
+        m = s.meta
+        ik = m.get("inchikey", "")  # full key: stereoisomers are different compounds
+        ce = m.get("collision_energy", "")
+        if not ik or not ce:
+            continue
+        lab = s.sid.split(":", 1)[-1].rsplit("-", 1)[0] if single_lab else ""
+        key = (ik, m.get("precursor_type", ""), m.get("instrument_type", ""), ce, lab)
+        groups.setdefault(key, []).append(s)
+    return _finalize_groups(groups, min_size, min_cos)
+
+
+def gnps_replicate_groups(pool: list[Spectrum], min_size: int = 3, min_cos: float = 0.7) -> list[list[Spectrum]]:
+    """GNPS replicates (since run 5): same compound (InChIKey, computed from InChI/SMILES if needed), adduct,
+    instrument, principal investigator and precursor m/z (0.1 Da). GNPS records no collision energy, so the
+    similarity filter (cosine >= min_cos) is what keeps different energies apart."""
+    groups: dict[tuple, list[Spectrum]] = {}
+    for s in pool:
+        m = s.meta
+        ck, ad = compound_key(m), adduct(m)
+        pi = m.get("pi", "").strip() or m.get("datacollector", "").strip()
+        if not ck or not ad or not pi:
+            continue
+        key = (ck, ad, instrument_text(m), pi, round(s.precursor_mz, 1))
+        groups.setdefault(key, []).append(s)
+    return _finalize_groups(groups, min_size, min_cos)
 
 
 def label_replicate_peaks(group: list[Spectrum], real_frac: float = 0.5) -> list[np.ndarray]:

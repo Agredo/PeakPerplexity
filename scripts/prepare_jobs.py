@@ -1,14 +1,17 @@
 """Build the job list for a run (numpy only, no model) and write it as gzipped JSON lines.
 
-Three parts:
+Parts (each can be switched off by a zero budget):
   1. synthetic benchmark on MassBank: clean spectra + five corrupted copies each (same selection as run 2),
   2. the same benchmark on GNPS (second data set), if a GNPS file is given,
   3. real ground truth: MassBank replicate groups; every peak is labelled 'real' (found in most replicates),
-     'singleton' (found in no other replicate) or 'ambiguous'.
+     'singleton' (found in no other replicate) or 'ambiguous',
+  4. since run 5: GNPS replicate groups (same labels), and MassBank groups that were not used before
+     (--exclude), with the compute budget shared evenly between instrument classes (--balance).
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import gzip
 import json
 import math
@@ -73,6 +76,49 @@ def to_job(s: pp.Spectrum, cond: str, dataset: str, base: str, group: str = "", 
     }
 
 
+def used_before(paths: list[Path]) -> set[str]:
+    """Spectrum ids used as replicates in earlier runs (scores.csv of those runs)."""
+    out = set()
+    for p in paths:
+        with open(p, encoding="utf-8") as fh:
+            out |= {r["sid"].removesuffix("#rep") for r in csv.DictReader(fh) if r["condition"] == "replicate"}
+    return out
+
+
+def add_replicates(groups: list[list[pp.Spectrum]], dataset: str, budget: int, max_members: int,
+                   rng: np.random.Generator, balance: bool, prefix: str) -> list[dict]:
+    """Pick groups at random until the window budget is used up. With balance=True the instrument classes take
+    turns, so that a class with few groups (e.g. Orbitrap in MassBank) is not crowded out."""
+    order = list(rng.permutation(len(groups)))
+    if balance:
+        by_cls: dict[str, list[int]] = {}
+        for gi in order:
+            by_cls.setdefault(pp.instrument_class(groups[gi][0].meta), []).append(gi)
+        order = [gi for rnd in range(max(map(len, by_cls.values()), default=0))
+                 for cls in sorted(by_cls) if rnd < len(by_cls[cls]) for gi in [by_cls[cls][rnd]]]
+    jobs, used, n_groups, lab_count, cls_count = [], 0, 0, Counter(), Counter()
+    for gi in order:
+        g = groups[gi]
+        members = list(range(min(len(g), max_members)))
+        cost = sum(n_windows(g[m].n_peaks) for m in members)
+        if used + cost > budget:
+            continue
+        labels = pp.label_replicate_peaks(g)
+        used += cost
+        n_groups += 1
+        cls_count[pp.instrument_class(g[0].meta)] += 1
+        gid = f"{prefix}{gi}"
+        for m in members:
+            job = to_job(g[m], "replicate", dataset, g[m].sid, group=gid, labels=labels[m])
+            job["sid"] = g[m].sid + "#rep"  # the same spectrum may also be in the synthetic benchmark
+            jobs.append(job)
+            lab_count.update(labels[m].tolist())
+    avail = Counter(pp.instrument_class(g[0].meta) for g in groups)
+    print(f"[replicates] {dataset}: {len(groups)} groups available {dict(avail.most_common())}, {n_groups} used "
+          f"{dict(cls_count.most_common())}, {used} windows, peak labels {dict(lab_count)}")
+    return jobs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--massbank", type=Path, required=True)
@@ -85,6 +131,10 @@ def main():
     ap.add_argument("--min-cos", type=float, default=0.7, help="replicates must be this similar to each other")
     ap.add_argument("--replicate-windows", type=int, default=1500, help="compute budget for replicate spectra")
     ap.add_argument("--max-members", type=int, default=5)
+    ap.add_argument("--gnps-replicate-windows", type=int, default=0, help="compute budget for GNPS replicate groups")
+    ap.add_argument("--exclude", type=Path, nargs="*", default=[],
+                    help="scores.csv of earlier runs: MassBank groups with a spectrum used there are skipped")
+    ap.add_argument("--balance", action="store_true", help="instrument classes take turns in the replicate budget")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=Path("jobs.jsonl.gz"))
     a = ap.parse_args()
@@ -112,25 +162,22 @@ def main():
             jobs += synthetic(curated, a.n_gnps_curated, a.seed + 7, name)
 
     # replicate groups (real ground truth)
-    groups = pp.replicate_groups(mb, min_cos=a.min_cos)
-    rng = np.random.default_rng(a.seed + 1)
-    budget, used, n_groups, lab_count = a.replicate_windows, 0, 0, Counter()
-    for gi in rng.permutation(len(groups)):
-        g = groups[gi]
-        labels = pp.label_replicate_peaks(g)
-        members = list(range(min(len(g), a.max_members)))
-        cost = sum(n_windows(g[m].n_peaks) for m in members)
-        if used + cost > budget:
-            continue
-        used += cost
-        n_groups += 1
-        gid = f"G{gi}"
-        for m in members:
-            job = to_job(g[m], "replicate", "MassBank replicates", g[m].sid, group=gid, labels=labels[m])
-            job["sid"] = g[m].sid + "#rep"  # the same spectrum may also be in the synthetic benchmark
-            jobs.append(job)
-            lab_count.update(labels[m].tolist())
-    print(f"[replicates] {len(groups)} groups available, {n_groups} used, {used} windows, peak labels {dict(lab_count)}")
+    if a.replicate_windows > 0:
+        groups = pp.replicate_groups(mb, min_cos=a.min_cos)
+        if a.exclude:
+            before = used_before(a.exclude)
+            n0 = len(groups)
+            groups = [g for g in groups if not any(s.sid in before for s in g)]
+            print(f"[replicates] MassBank: {n0 - len(groups)} groups skipped (used in {', '.join(map(str, a.exclude))})")
+        jobs += add_replicates(groups, "MassBank replicates", a.replicate_windows, a.max_members,
+                               np.random.default_rng(a.seed + 1), a.balance, "G")
+    if gn and a.gnps_replicate_windows > 0:
+        keyed = sum(bool(pp.compound_key(s.meta)) for s in gn)
+        with_adduct = sum(bool(pp.adduct(s.meta)) for s in gn)
+        print(f"[replicates] GNPS: {keyed} of {len(gn)} spectra with a compound key, {with_adduct} with an adduct")
+        groups = pp.gnps_replicate_groups(gn, min_cos=a.min_cos)
+        jobs += add_replicates(groups, "GNPS replicates", a.gnps_replicate_windows, a.max_members,
+                               np.random.default_rng(a.seed + 2), a.balance, "N")
 
     est = sum(n_windows(len(j["mz"])) for j in jobs)
     print(f"[jobs] {len(jobs)} jobs, about {est} model windows; by condition: "

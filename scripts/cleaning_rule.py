@@ -62,8 +62,9 @@ def read_peaks(path: Path):
         d["condition"].append(r["condition"])
         d["y"].append(1 if (r["label"] == "singleton" if kind == "rep" else r["injected"] == "1") else 0)
     out = []
+    keys = ("mz", "rel_raw", "bits", "bits_tol", "sid", "group", "dataset", "condition", "y")
     for d in (rep, syn):
-        d = {k: np.asarray(v) for k, v in d.items()}
+        d = {k: np.asarray(d.get(k, [])) for k in keys}
         d["rel"] = np.maximum(d["rel_raw"], REL_FLOOR)
         out.append(d)
     return out

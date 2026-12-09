@@ -36,7 +36,7 @@ AUC_COLS = [
     ("max_bits", "Max"), ("max_bits_cal", "Max, calibrated"),
     ("spectral_entropy", "Spectral entropy"), ("n_peaks_model", "Number of peaks"),
 ]
-INT_BINS = [(0, 0.01), (0.01, 0.05), (0.05, 0.2), (0.2, 1.0)]
+INT_BINS = [(0, 0.001), (0.001, 0.01), (0.01, 0.05), (0.05, 0.2), (0.2, 1.01)]
 
 
 def fnum(v):
@@ -154,6 +154,73 @@ def peak_level_by_dataset(path: Path) -> dict:
     return out
 
 
+REPLICATE_TEXT = {
+    "MassBank replicates": "same compound, adduct, instrument type, collision energy and contributor; since run 4 the "
+                           "replicates must also resemble each other, cosine ≥ 0.7",
+    "GNPS replicates": "same compound (InChIKey from InChI/SMILES), adduct, instrument, principal investigator and "
+                       "precursor m/z; GNPS records no collision energy, so the replicates must resemble each other "
+                       "(cosine ≥ 0.7)",
+}
+
+
+def replicate_report(ds: str, rep: dict, inst: dict) -> tuple[list[str], dict]:
+    bt, b, rel, y = (np.asarray(rep[k], dtype=float) for k in ("bits", "bits_exact", "rel", "y"))
+    y = y.astype(int)
+    groups = np.asarray(rep["group"])
+    sids = np.asarray(rep["sid"])
+    n_groups = len(set(groups))
+    auc_bits = pp.roc_auc(b[y == 0], b[y == 1])
+    auc_int = pp.roc_auc(-np.log10(np.maximum(rel[y == 0], 1e-6)), -np.log10(np.maximum(rel[y == 1], 1e-6)))
+    X_int = np.log10(np.maximum(rel, 1e-6))[:, None]
+    X_both = np.column_stack([X_int[:, 0], b])
+    cv_int = grouped_cv_auc(X_int, y, groups)
+    cv_both = grouped_cv_auc(X_both, y, groups)
+    within = []
+    for sid in np.unique(sids):
+        m = sids == sid
+        if (y[m] == 1).sum() >= 3 and (y[m] == 0).sum() >= 3:
+            within.append(pp.roc_auc(b[m & (y == 0)], b[m & (y == 1)]))
+    md = [f"## Real ground truth: {ds}", "",
+          f"- {n_groups} groups of technical replicates ({REPLICATE_TEXT.get(ds, 'see prepare.log')}), "
+          f"{len(set(sids))} spectra; peaks with m/z ≥ 50.",
+          f"- **Singleton** = peak found in no other replicate ({(y == 1).sum()} peaks); **real** = found in at "
+          f"least half of the other replicates ({(y == 0).sum()} peaks). Peaks in between are left out.",
+          "- Tolerance: 0.01 Da + 10 ppm (high resolution), 0.3 Da (low resolution).", "",
+          "| Score | ROC-AUC singleton vs. real |", "|---|---|",
+          f"| PeakPerplexity bits (exact, primary) | {fmt(auc_bits)} |",
+          f"| PeakPerplexity bits (tolerant) | {fmt(pp.roc_auc(bt[y == 0], bt[y == 1]))} |",
+          f"| Intensity alone (weaker = more suspicious) | {fmt(auc_int)} |",
+          f"| Logistic model: intensity only (5-fold CV by group) | {fmt(cv_int)} |",
+          f"| Logistic model: intensity + bits (5-fold CV by group) | {fmt(cv_both)} |",
+          f"| Bits within a single spectrum (median over {len(within)} spectra) | "
+          f"{fmt(float(np.median(within)) if within else float('nan'))} |",
+          "", "**At the same intensity** (is the score more than an intensity detector?) – exact bits", "",
+          "| Rel. intensity | Real peaks | Singletons | Bits real | Bits singleton | ROC-AUC (bits) |",
+          "|---|---|---|---|---|---|"]
+    strata = {}
+    for lo, hi in INT_BINS:
+        m = (rel >= lo) & (rel < hi)
+        a0, a1 = b[m & (y == 0)], b[m & (y == 1)]
+        strata[f"{lo}-{hi}"] = {"n_real": int(a0.size), "n_single": int(a1.size),
+                                "auc": pp.roc_auc(a0, a1) if a0.size and a1.size else None}
+        md.append(f"| {lo:g}–{hi:g} | {a0.size} | {a1.size} | {fmt(a0.mean() if a0.size else float('nan'))} | "
+                  f"{fmt(a1.mean() if a1.size else float('nan'))} | {fmt(strata[f'{lo}-{hi}']['auc'] or float('nan'))} |")
+    by_inst = {}
+    md += ["", "| Instrument class | Real peaks | Singletons | ROC-AUC (bits) |", "|---|---|---|---|"]
+    ic = np.array([inst.get(s, "other") for s in sids])
+    for c in sorted(set(ic)):
+        m = ic == c
+        if (y[m] == 1).sum() >= 20 and (y[m] == 0).sum() >= 20:
+            by_inst[c] = pp.roc_auc(b[m & (y == 0)], b[m & (y == 1)])
+            md.append(f"| {c} | {(y[m] == 0).sum()} | {(y[m] == 1).sum()} | {fmt(by_inst[c])} |")
+    md.append("")
+    met = {"groups": n_groups, "n_real": int((y == 0).sum()), "n_singleton": int((y == 1).sum()),
+           "auc_bits": auc_bits, "auc_intensity": auc_int, "cv_intensity": cv_int,
+           "cv_intensity_plus_bits": cv_both, "within_median": float(np.median(within)) if within else None,
+           "strata": strata, "by_instrument": by_inst}
+    return md, met
+
+
 # --------------------------------------------------------------------------- main
 
 def main():
@@ -179,7 +246,7 @@ def main():
           "data set and instrument class.", ""]
 
     order = ["MassBank", "GNPS", "GNPS gold", "GNPS curated"]
-    present = {s["dataset"] for s in scores} - {"examples", "MassBank replicates"}
+    present = {s["dataset"] for s in scores if s["condition"] not in ("replicate", "example")}
     datasets = [d for d in order if d in present] + sorted(present - set(order))
     for ds in datasets:
         rows = [s for s in scores if s["dataset"] == ds]
@@ -245,77 +312,29 @@ def main():
         md.append("")
         metrics["datasets"][ds] = {"n_clean": n_clean, "auc": auc, "by_class": by_cls, "peak_level": pk}
 
-    # ---------------------------------------------------------------- replicates
-    rep = defaultdict(list)
+    # ---------------------------------------------------------------- replicates (one section per data set)
+    rep_by_ds = defaultdict(lambda: defaultdict(list))
     with open(a.out / "peaks.csv", encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             if r["condition"] != "replicate" or r["scored"] != "1" or r["label"] not in ("real", "singleton"):
                 continue
             if float(r["mz"]) < 50:
                 continue
+            rep = rep_by_ds[r["dataset"]]
             rep["bits"].append(float(r["bits_tol"]))
             rep["bits_exact"].append(float(r["bits"]))
             rep["rel"].append(float(r["rel_intensity"]))
             rep["y"].append(1 if r["label"] == "singleton" else 0)
             rep["group"].append(r["group"])
             rep["sid"].append(r["sid"])
-    if rep:
-        bt, b, rel, y = (np.asarray(rep[k], dtype=float) for k in ("bits", "bits_exact", "rel", "y"))
-        be = b  # since run 4 the exact bits are the primary peak-level score; bt = tolerant
-        y = y.astype(int)
-        groups = np.asarray(rep["group"])
-        sids = np.asarray(rep["sid"])
-        inst = {s["sid"]: s["instrument_class"] for s in scores if s["condition"] == "replicate"}
-        n_groups = len(set(groups))
-        auc_bits = pp.roc_auc(b[y == 0], b[y == 1])
-        auc_int = pp.roc_auc(-np.log10(rel[y == 0]), -np.log10(rel[y == 1]))
-        X_int = np.log10(rel)[:, None]
-        X_both = np.column_stack([np.log10(rel), b])
-        cv_int = grouped_cv_auc(X_int, y, groups)
-        cv_both = grouped_cv_auc(X_both, y, groups)
-        within = []
-        for sid in np.unique(sids):
-            m = sids == sid
-            if (y[m] == 1).sum() >= 3 and (y[m] == 0).sum() >= 3:
-                within.append(pp.roc_auc(b[m & (y == 0)], b[m & (y == 1)]))
-        md += ["## Real ground truth: MassBank replicate groups", "",
-               f"- {n_groups} groups of technical replicates (same compound, adduct, instrument type, collision energy "
-               f"and contributor; since run 4 the replicates must also resemble each other, cosine ≥ 0.7), "
-               f"{len(set(sids))} spectra; peaks with m/z ≥ 50.",
-               f"- **Singleton** = peak found in no other replicate ({(y == 1).sum()} peaks); **real** = found in at "
-               f"least half of the other replicates ({(y == 0).sum()} peaks). Peaks in between are left out.",
-               "- Tolerance: 0.01 Da + 10 ppm (high resolution), 0.3 Da (low resolution).", "",
-               "| Score | ROC-AUC singleton vs. real |", "|---|---|",
-               f"| PeakPerplexity bits (exact, primary) | {fmt(auc_bits)} |",
-               f"| PeakPerplexity bits (tolerant) | {fmt(pp.roc_auc(bt[y == 0], bt[y == 1]))} |",
-               f"| Intensity alone (weaker = more suspicious) | {fmt(auc_int)} |",
-               f"| Logistic model: intensity only (5-fold CV by group) | {fmt(cv_int)} |",
-               f"| Logistic model: intensity + bits (5-fold CV by group) | {fmt(cv_both)} |",
-               f"| Bits within a single spectrum (median over {len(within)} spectra) | {fmt(float(np.median(within)) if within else float('nan'))} |",
-               "", "**At the same intensity** (is the score more than an intensity detector?) – exact bits", "",
-               "| Rel. intensity | Real peaks | Singletons | Bits real | Bits singleton | ROC-AUC (bits) |",
-               "|---|---|---|---|---|---|"]
-        strata = {}
-        for lo, hi in INT_BINS:
-            m = (rel >= lo) & (rel < hi)
-            a0, a1 = b[m & (y == 0)], b[m & (y == 1)]
-            strata[f"{lo}-{hi}"] = {"n_real": int(a0.size), "n_single": int(a1.size),
-                                    "auc": pp.roc_auc(a0, a1) if a0.size and a1.size else None}
-            md.append(f"| {lo:g}–{hi:g} | {a0.size} | {a1.size} | {fmt(a0.mean() if a0.size else float('nan'))} | "
-                      f"{fmt(a1.mean() if a1.size else float('nan'))} | {fmt(strata[f'{lo}-{hi}']['auc'] or float('nan'))} |")
-        by_inst = {}
-        md += ["", "| Instrument class | Real peaks | Singletons | ROC-AUC (bits) |", "|---|---|---|---|"]
-        ic = np.array([inst.get(s, "other") for s in sids])
-        for c in sorted(set(ic)):
-            m = ic == c
-            if (y[m] == 1).sum() >= 20 and (y[m] == 0).sum() >= 20:
-                by_inst[c] = pp.roc_auc(b[m & (y == 0)], b[m & (y == 1)])
-                md.append(f"| {c} | {(y[m] == 0).sum()} | {(y[m] == 1).sum()} | {fmt(by_inst[c])} |")
-        md.append("")
-        metrics["replicates"] = {"groups": n_groups, "n_real": int((y == 0).sum()), "n_singleton": int((y == 1).sum()),
-                                 "auc_bits": auc_bits, "auc_intensity": auc_int, "cv_intensity": cv_int,
-                                 "cv_intensity_plus_bits": cv_both, "within_median": float(np.median(within)) if within else None,
-                                 "strata": strata, "by_instrument": by_inst}
+    inst = {s["sid"]: s["instrument_class"] for s in scores if s["condition"] == "replicate"}
+    rep_order = sorted(rep_by_ds, key=lambda d: (d != "MassBank replicates", d))
+    for ds in rep_order:
+        lines, met = replicate_report(ds, rep_by_ds[ds], inst)
+        md += lines
+        metrics.setdefault("replicates_by_dataset", {})[ds] = met
+    if rep_order:
+        metrics["replicates"] = metrics["replicates_by_dataset"][rep_order[0]]
 
     (a.out / "summary.md").write_text("\n".join(md), encoding="utf-8")
     (a.out / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
