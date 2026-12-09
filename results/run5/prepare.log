@@ -9,5 +9,5 @@
 [replicates] MassBank: 268 groups skipped (used in results/run4/scores.csv)
 [replicates] MassBank replicates: 243 groups available {'QTOF/TOF': 173, 'Orbitrap/FT': 61, 'Triple quad': 9}, 243 used {'QTOF/TOF': 173, 'Orbitrap/FT': 61, 'Triple quad': 9}, 1424 windows, peak labels {'real': 25305, 'ambiguous': 5239, 'singleton': 6851}
 [replicates] GNPS: 9479 of 12194 spectra with a compound key, 11821 with an adduct
-[replicates] GNPS replicates: 289 groups available {'Orbitrap/FT': 260, 'QTOF/TOF': 29}, 95 used {'Orbitrap/FT': 66, 'QTOF/TOF': 29}, 2000 windows, peak labels {'ambiguous': 11533, 'singleton': 33641, 'real': 21761}
-[jobs] 1433 jobs, about 3430 model windows; by condition: [(('MassBank replicates', 'replicate'), 1001), (('GNPS replicates', 'replicate'), 427), (('examples', 'example'), 5)]
+[replicates] GNPS replicates: 31 groups available {'QTOF/TOF': 27, 'Orbitrap/FT': 4}, 31 used {'QTOF/TOF': 27, 'Orbitrap/FT': 4}, 545 windows, peak labels {'singleton': 3765, 'real': 9553, 'ambiguous': 4765}
+[jobs] 1127 jobs, about 1975 model windows; by condition: [(('MassBank replicates', 'replicate'), 1001), (('GNPS replicates', 'replicate'), 121), (('examples', 'example'), 5)]
