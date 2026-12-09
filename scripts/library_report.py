@@ -119,6 +119,7 @@ def figure_examples(examples, peaks, rule, out: Path):
 
     fig, axes = plt.subplots(len(examples), 1, figsize=(11, 3.1 * len(examples)), layout="constrained")
     axes = np.atleast_1d(axes)
+    titles = []
     for ax, (title, row) in zip(axes, examples):
         d = peaks[row["sid"]]
         rm, rv, _ = decide(rule, d, 0.9)
@@ -144,11 +145,13 @@ def figure_examples(examples, peaks, rule, out: Path):
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
-        ax.set_title(f"{title}: {row['name'][:55]}", loc="left", fontsize=10)
-        ax.set_title(f"{short(row['sid'])} · {row['instrument_class']} · {row['n_peaks']} peaks: "
-                     f"{row['removed_09']} removed, {row['review_09']} flagged"
-                     + (f" · precursor {row['precursor_mz'] - exp:+.3f} Da off" if exp == exp else ""), loc="right", fontsize=8,
-                     fontweight="normal", color=TEXT2)
+        off = exp == exp and abs(exp - row["precursor_mz"]) > 0.05
+        left = ax.set_title(f"{title}: {row['name'][:55]}", loc="left", fontsize=10)
+        right = ax.set_title(f"{short(row['sid'])} · {row['instrument_class']} · {row['n_peaks']} peaks: "
+                             f"{row['removed_09']} removed, {row['review_09']} flagged"
+                             + (f" · precursor {row['precursor_mz'] - exp:+.3f} Da off" if off else ""), loc="right",
+                             fontsize=8, fontweight="normal", color=TEXT2)
+        titles.append((left, right))
     with_exp = any(r.get("expected_mz", float("nan")) == r.get("expected_mz", float("nan"))
                    and abs(r["expected_mz"] - r["precursor_mz"]) > 0.05 for _, r in examples)
     axes[-1].set_xlabel("m/z (dashed: stated precursor" + ("; dash-dot: precursor expected from compound and adduct)"
@@ -158,6 +161,14 @@ def figure_examples(examples, peaks, rule, out: Path):
                Line2D([0], [0], color=ORANGE, linewidth=2.6, label="strong but implausible: flagged for review"),
                Line2D([0], [0], color=UNSCORED, linewidth=2, label="base peak (not scored)")]
     fig.legend(handles=handles, loc="outside lower center", frameon=False, fontsize=8.5, ncol=4)
+    fig.canvas.draw()  # shorten long names until the two titles of a panel do not overlap
+    renderer = fig.canvas.get_renderer()
+    for left, right in titles:
+        text = left.get_text()
+        while (left.get_window_extent(renderer).x1 > right.get_window_extent(renderer).x0 - 12
+               and len(text) > 20):
+            text = text[:-2]
+            left.set_text(text.rstrip() + "…")
     fig.supylabel("relative intensity (log scale)", fontsize=9)
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=160)
