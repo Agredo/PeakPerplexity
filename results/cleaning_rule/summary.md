@@ -27,6 +27,7 @@
 | p(noise) > 0.7 | 28.5 % | 1.5 % | 86.5 % |
 | p(noise) > 0.5 or bits > 14.3 (new clean default) | 48.9 % | 6.5 % | 71.4 % |
 | p(noise) > 0.7 or bits > 14.3 | 31.7 % | 2.8 % | 79.0 % |
+| v1.1: p(noise) > 0.5 or bits > 14.3, peaks ≥ 5 % only flagged | 48.8 % | 5.9 % | 73.0 % |
 
 | p(noise) > | Singletons removed | Reproducible peaks removed | Removed peaks that are singletons |
 |---|---|---|---|

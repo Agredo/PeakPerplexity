@@ -55,7 +55,7 @@
   "rule": {
     "version": 1,
     "source": "results/run4",
-    "description": "p(noise) = 1 / (1 + exp(-(intercept + c_log10_rel * log10(max(rel, rel_floor)) + c_bits * exact_bits))). clean removes a scored peak with m/z >= min_mz if p(noise) > default_threshold or exact_bits > max_bits; the base peak is never removed.",
+    "description": "p(noise) = 1 / (1 + exp(-(intercept + c_log10_rel * log10(max(rel, rel_floor)) + c_bits * exact_bits))). clean removes a scored peak with m/z >= min_mz if p(noise) > default_threshold or exact_bits > max_bits; the base peak is never removed. Since v1.1, peaks with rel >= strong_rel are only flagged for review, never removed.",
     "intercept": -9.026999830996685,
     "c_log10_rel": -2.7158408722199145,
     "c_bits": 0.2814540989239071,
@@ -63,6 +63,7 @@
     "min_mz": 50.0,
     "default_threshold": 0.5,
     "max_bits": 14.3,
+    "strong_rel": 0.05,
     "test_cases": [
       {
         "rel": 0.0002,
@@ -258,6 +259,12 @@
       "pos_removed": 0.316763290983101,
       "neg_removed": 0.027749480461268898,
       "precision": 0.7903970452446907
+    },
+    {
+      "criterion": "v1.1: p(noise) > 0.5 or bits > 14.3, peaks \u2265 5 % only flagged",
+      "pos_removed": 0.48785000616750956,
+      "neg_removed": 0.05949227822827106,
+      "precision": 0.7303785780240074
     }
   ],
   "thresholds": [

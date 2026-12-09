@@ -31,6 +31,7 @@ from summarize import logistic_fit
 REL_FLOOR = 1e-3          # lowest relative intensity in the MassBank training data (MassBank stores 1..999)
 LOW_MASS = 50.0
 MAX_BITS = round(pp.UNIFORM_BITS, 1)   # 14.3 bits = blind guessing (exact); same default as the .NET clean command
+STRONG_REL = 0.05         # since v1.1 (run 5): peaks at or above 5 % relative intensity are only flagged, never removed
 FPR_POINTS = (0.01, 0.02, 0.05, 0.10)
 THRESHOLDS = (0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
 
@@ -342,6 +343,8 @@ def main():
         ("p(noise) > 0.7", oof > 0.7),
         (f"p(noise) > {t:g} or bits > {MAX_BITS:g} (new clean default)", (oof > t) | (bits > MAX_BITS)),
         (f"p(noise) > 0.7 or bits > {MAX_BITS:g}", (oof > 0.7) | (bits > MAX_BITS)),
+        (f"v1.1: p(noise) > {t:g} or bits > {MAX_BITS:g}, peaks ≥ {100 * STRONG_REL:g} % only flagged",
+         ((oof > t) | (bits > MAX_BITS)) & (rep["rel_raw"] < STRONG_REL)),
     ]
     crit_rows = [{"criterion": c, **removal(f, y)} for c, f in criteria]
     thr_rows = [{"threshold": th, **removal(oof > th, y)} for th in THRESHOLDS]
@@ -408,7 +411,8 @@ def main():
         "source": str(a.run),
         "description": "p(noise) = 1 / (1 + exp(-(intercept + c_log10_rel * log10(max(rel, rel_floor)) "
                        "+ c_bits * exact_bits))). clean removes a scored peak with m/z >= min_mz if "
-                       "p(noise) > default_threshold or exact_bits > max_bits; the base peak is never removed.",
+                       "p(noise) > default_threshold or exact_bits > max_bits; the base peak is never removed. "
+                       "Since v1.1, peaks with rel >= strong_rel are only flagged for review, never removed.",
         "intercept": float(w[0]),
         "c_log10_rel": float(w[1]),
         "c_bits": float(w[2]),
@@ -416,6 +420,7 @@ def main():
         "min_mz": LOW_MASS,
         "default_threshold": t,
         "max_bits": MAX_BITS,
+        "strong_rel": STRONG_REL,
         "test_cases": [{"rel": r, "bits": b,
                         "p": float(predict(w, np.array([[math.log10(max(r, REL_FLOOR)), b]]))[0])}
                        for r in [0.0002, 0.002, 0.01, 0.05, 0.2, 0.8] for b in [4.0, 8.0, 12.0, 16.0, 20.0]],

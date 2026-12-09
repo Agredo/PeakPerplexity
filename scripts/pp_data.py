@@ -434,6 +434,28 @@ def compound_key(meta: dict) -> str:
     return key
 
 
+_CE_PATTERNS = [
+    re.compile(r"\(([^()]*\d\s*(?:e?V|NCE|HCD|%)[^()]*)\)", re.I),        # "(10-30V+20V)", "(NCE 35)"
+    re.compile(r"(\d+(?:\.\d+)?\s*e?V)\b", re.I),                            # "20.0 eV", "35 V"
+    re.compile(r"\b((?:N?CE|HCD|CID)\s*[=:]?\s*\d+(?:\.\d+)?\s*%?)", re.I),  # "CE 20", "NCE=35", "HCD 30"
+]
+
+
+def collision_energy(meta: dict) -> str:
+    """Collision energy as text: from the metadata if present, otherwise from the name (GNPS often writes it there,
+    e.g. 'TYRAMINE - 20.0 eV M+H'). Empty if unknown."""
+    for k in ("collision_energy", "collisionenergy", "ce"):
+        v = meta.get(k, "").strip()
+        if v and v.lower() not in _MISSING:
+            return re.sub(r"\s+", "", v.lower())
+    name = meta.get("name", "")
+    for pat in _CE_PATTERNS:
+        m = pat.search(name)
+        if m:
+            return re.sub(r"\s+", "", m.group(1).lower())
+    return ""
+
+
 def adduct(meta: dict) -> str:
     """Precursor ion type, e.g. 'M+H': from precursor_type/adduct, otherwise the last word of the name (GNPS)."""
     for k in ("precursor_type", "adduct", "precursortype", "ion_type"):
@@ -490,8 +512,9 @@ def replicate_groups(pool: list[Spectrum], min_size: int = 3, single_lab: bool =
 
 def gnps_replicate_groups(pool: list[Spectrum], min_size: int = 3, min_cos: float = 0.7) -> list[list[Spectrum]]:
     """GNPS replicates (since run 5): same compound (InChIKey, computed from InChI/SMILES if needed), adduct,
-    instrument, principal investigator and precursor m/z (0.1 Da). GNPS records no collision energy, so the
-    similarity filter (cosine >= min_cos) is what keeps different energies apart."""
+    instrument, principal investigator, precursor m/z (0.1 Da) and collision energy where it is known (GNPS has no
+    field for it, but many names contain it, e.g. 'TYRAMINE - 20.0 eV M+H'). Spectra without a stated energy are
+    only kept together if they resemble each other (cosine >= min_cos)."""
     groups: dict[tuple, list[Spectrum]] = {}
     for s in pool:
         m = s.meta
@@ -499,7 +522,7 @@ def gnps_replicate_groups(pool: list[Spectrum], min_size: int = 3, min_cos: floa
         pi = m.get("pi", "").strip() or m.get("datacollector", "").strip()
         if not ck or not ad or not pi:
             continue
-        key = (ck, ad, instrument_text(m), pi, round(s.precursor_mz, 1))
+        key = (ck, ad, instrument_text(m), pi, round(s.precursor_mz, 1), collision_energy(m))
         groups.setdefault(key, []).append(s)
     return _finalize_groups(groups, min_size, min_cos)
 

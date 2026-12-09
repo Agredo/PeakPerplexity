@@ -26,7 +26,7 @@ on:
         default: "2000"
       gnps_replicate_windows:
         description: "Compute budget (model windows) for GNPS replicate groups"
-        default: "2000"
+        default: "3000"
 
 # Cost note: standard GitHub-hosted runners are free for public repositories. Intermediate artifacts are
 # kept for one day only; the results themselves are committed to results/.
@@ -47,7 +47,7 @@ env:
   N_GNPS: ${{ inputs.n_gnps || '0' }}
   N_GNPS_CURATED: ${{ inputs.n_gnps_curated || '0' }}
   REPLICATE_WINDOWS: ${{ inputs.replicate_windows || '2000' }}
-  GNPS_REPLICATE_WINDOWS: ${{ inputs.gnps_replicate_windows || '2000' }}
+  GNPS_REPLICATE_WINDOWS: ${{ inputs.gnps_replicate_windows || '3000' }}
   EXCLUDE_RUNS: "results/run4/scores.csv"
   NUM_SHARDS: "10"
 
