@@ -6,14 +6,15 @@
 
 PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a model that has seen millions of real spectra. The goal is to check spectral libraries automatically for noisy, broken or mis-assigned entries.
 
-> **Status:** proof of concept, 8 runs so far. Stage 1 runs as a GitHub Action on public MassBank and GNPS data; results are added to this README after every run ([section 7](#7-results)). Latest:
+> **Status:** proof of concept, 9 runs so far. Stage 1 runs as a GitHub Action on public MassBank and GNPS data; results are added to this README after every run ([section 7](#7-results)). Latest:
 > - Added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59), single noise peaks with 0.95.
 > - On **real** noise (peaks that appear in only one of several replicate measurements) intensity alone reaches 0.81; intensity + bits reach 0.85.
-> - From this, a cleaning rule ([section 7.5](#75-cleaning-rule-v1-intensity--bits-8-december-2026)): it removes about half of the non-reproducible peaks (old rule: 18 %) at 6.5 % of the reproducible ones. Fitted mostly on QTOF data.
-> - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.4](#74-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
-> - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.2](#72-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
-> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.1](#71-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026-latest)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
-> - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.3](#73-run-6-eight-times-faster-9-december-2026)).
+> - From this, a cleaning rule ([section 7.6](#76-cleaning-rule-v1-intensity--bits-8-december-2026)): it removes about half of the non-reproducible peaks (old rule: 18 %) at 6.5 % of the reproducible ones. Fitted mostly on QTOF data.
+> - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.5](#75-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
+> - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.3](#73-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
+> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.2](#72-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
+> - **Run 9: cleaning does not help library search** ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)). With and without `clean`, the right compound comes first equally often (within half a percentage point), in MassBank, in GNPS and across both, with cosine and with entropy similarity. Removing the same number of the weakest peaks gives the same result: for search, the model adds nothing over intensity. Its value lies in the flags on strong peaks and, above all, in the checks without the model.
+> - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.4](#74-run-6-eight-times-faster-9-december-2026)).
 > - Chimeric spectra and wrong precursors are not found by the model; for wrong precursors a simple mass check against the stated compound helps (run 8).
 > - **New:** the two checks without the model are also in .NET. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra ([section 9.2](#92-onnx-models-and-net)).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
@@ -298,7 +299,54 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 
 **How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above the "no knowledge" mark on the color bar (14.3 bits exact in run 1, 12.0 bits tolerant from run 2 on) the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50. Example spectra for added errors are always the *typical* case: the spectrum whose separation is closest to the median over all spectra.
 
-### 7.1 Run 8: the whole MassBank library and a review list (9 December 2026, latest)
+### 7.1 Run 9: does cleaning help library search? (10 December 2026, latest)
+
+The decisive practical question for `clean`: is the right compound found more often when spectra are cleaned? Run 9 needs no new model run. It reuses the bits from runs 7 and 8 and took about 15 minutes on a free runner. Details: [`results/search/summary.md`](results/search/summary.md); script: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
+
+- **Search:**
+  - A query spectrum is compared with all library spectra within 0.02 Da of its precursor m/z.
+  - The candidates are ranked by two common measures: cosine similarity (square-root intensities) and entropy similarity (Li et al. 2021).
+  - A query counts as identified if the right compound (first block of the InChIKey) ranks first.
+  - Only high-resolution spectra, and only queries whose compound is among the candidates.
+- **Three experiments:**
+  - MassBank across labs: each spectrum against the spectra of the *other* contributors.
+  - GNPS spectra as queries against MassBank.
+  - MassBank spectra against GNPS as the (raw) library.
+- **Variants:**
+  - raw;
+  - `clean` with the model (`--max-noise` 0.5 for MassBank, 0.9 for GNPS);
+  - the same number of peaks removed per spectrum, but the *weakest* ones (intensity only);
+  - the same number removed at random;
+  - `clean` on one side only.
+
+| Experiment | Queries | Identified, raw (cosine / entropy) | `clean` (model) | Same number of weakest peaks removed | Same number of random peaks removed |
+|---|---|---|---|---|---|
+| MassBank across labs | 6,000 | 88.4 % / 89.4 % | −0.1 / −0.2 | −0.1 / −0.3 | −0.5 / −0.5 |
+| GNPS against MassBank | 3,210 | 84.1 % / 86.4 % | −0.1 / +0.4 | −0.2 / +0.5 | −0.9 / −1.5 |
+| MassBank against GNPS | 6,000 | 86.7 % / 88.5 % | −0.2 / −0.3 | −0.2 / −0.3 | −0.8 / −0.8 |
+
+*Changes in percentage points against raw (cosine / entropy). 95 % bootstrap intervals in the figure and the details.*
+
+![Change in queries identified against raw spectra, per variant and experiment, with 95 % intervals; cosine blue, entropy orange](results/search/figures/search.png)
+
+- **No.** Cleaning does not change how often the right compound comes first. All changes are within half a percentage point, most within the 95 % interval around zero. This holds for curated MassBank, for raw GNPS spectra as queries and as library, and for both measures.
+- **The model is no better than intensity.** Removing the same number of the *weakest* peaks gives the same result. For search, the bits add nothing over a simple intensity threshold.
+- **The removed peaks carry little.** Removing as many peaks at random costs 0.5 to 1.5 points, so both methods remove peaks that matter less than average ones. But removing them gains nothing either: cosine and entropy already give weak peaks little weight.
+- **Scores rise, rankings do not.** The scores of right matches rise slightly (entropy, GNPS queries: median 0.68 → 0.72), but so do those of wrong matches. At fixed error rates the picture is inconsistent and within noise.
+
+**What this means.** For library search with a precursor filter, `clean` is not worth it, and the model is not needed for it. Not tested, and still possible:
+- search without a precursor filter (analog search);
+- molecular networking, which counts matched peaks;
+- methods that weigh all peaks equally;
+- very noisy query spectra.
+
+What the project is useful for so far:
+- the flags on strong, implausible peaks;
+- the checks without the model (run 8, `peakperplexity check`).
+
+**Limits.** 6,000 randomly chosen queries per experiment (all 3,210 identifiable GNPS queries). Queries of the same compound at several collision energies are not independent. Thresholds as recommended in run 5; precursor window 0.02 Da.
+
+### 7.2 Run 8: the whole MassBank library and a review list (9 December 2026)
 
 Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 of 118,839 records; positive mode, charge 1, precursor m/z ≤ 1,000), 1,992,415 peaks, three passes per window, 20 parallel jobs, 28 minutes in total (0.35 s per spectrum). Then a new script puts both libraries side by side with two checks that **do not use the model at all**, to see whether the flags point to real errors. Details: [`results/run8/library/summary.md`](results/run8/library/summary.md) and [`results/review/summary.md`](results/review/summary.md); scripts: [`scripts/library_report.py`](scripts/library_report.py), [`scripts/review_list.py`](scripts/review_list.py).
 
@@ -389,7 +437,7 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 
 **In .NET:** both checks without the model are available as `peakperplexity check` ([section 9.2](#92-onnx-models-and-net)).
 
-### 7.2 Run 7: the whole GNPS core library (9 December 2026)
+### 7.3 Run 7: the whole GNPS core library (9 December 2026)
 
 The first run on a whole library: every usable spectrum of the GNPS core library (12,194 of 16,032; positive mode, charge 1, precursor m/z ≤ 1,000), 1,306,703 peaks, scored with three passes per window. 20 parallel jobs on GitHub, 0.77 s per spectrum, no time-out. Details: [`results/run7/library/summary.md`](results/run7/library/summary.md); one row per spectrum, with what `clean` would remove and flag: [`results/run7/library/spectra.csv`](results/run7/library/spectra.csv). Script: [`scripts/library_report.py`](scripts/library_report.py).
 
@@ -409,9 +457,9 @@ The first run on a whole library: every usable spectrum of the GNPS core library
 
 **Limits.** Whether every flagged spectrum is really faulty has not been checked one by one; *flagged* means *look here*, not *wrong*. The thresholds come from MassBank and the small GNPS ground truth of run 5.
 
-**Next:** the same for MassBank (63,117 usable spectra), and a closer look at the spectra with the most flagged peaks. Both done in run 8 ([section 7.1](#71-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026-latest)).
+**Next:** the same for MassBank (63,117 usable spectra), and a closer look at the spectra with the most flagged peaks. Both done in run 8 ([section 7.2](#72-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)).
 
-### 7.3 Run 6: eight times faster (9 December 2026)
+### 7.4 Run 6: eight times faster (9 December 2026)
 
 So far every peak needed its own pass through the model: hide the peak, let the model guess, next peak. A spectrum with 30 peaks took 30 passes (4.2 s per spectrum on a GitHub runner). DreaMS was trained differently: it hid about 30 % of the peaks at once. Run 6 tests whether scoring can do the same, hiding several peaks per pass and taking all their bits from that one pass. Details: [`results/run6/speed_check/summary.md`](results/run6/speed_check/summary.md), script: [`scripts/speed_check.py`](scripts/speed_check.py).
 
@@ -445,7 +493,7 @@ So far every peak needed its own pass through the model: hide the peak, let the 
 
 **Next:** score a whole library (first the GNPS core library, then MassBank) and look at what PeakPerplexity finds there.
 
-### 7.4 Run 5: does the cleaning rule hold on new data? (9 December 2026)
+### 7.5 Run 5: does the cleaning rule hold on new data? (9 December 2026)
 
 Rule v1 was fitted on the replicate groups of run 4. Run 5 tests it, unchanged, on replicate groups it has never seen: the 243 remaining MassBank groups (the instrument classes took turns in the budget: 173 QTOF, 61 Orbitrap, 9 triple quadrupole) and, for the first time, replicate groups from GNPS. The synthetic benchmark was left out. Details: [`results/run5/rule_check/summary.md`](results/run5/rule_check/summary.md), [`results/run5/summary.md`](results/run5/summary.md), script: [`scripts/rule_check.py`](scripts/rule_check.py).
 
@@ -489,9 +537,9 @@ Rule v1 was fitted on the replicate groups of run 4. Run 5 tests it, unchanged, 
 
 **Next:** a larger ground truth for raw spectra (other libraries with technical replicates, especially Orbitrap); faster scoring.
 
-### 7.5 Cleaning rule v1: intensity + bits (8 December 2026)
+### 7.6 Cleaning rule v1: intensity + bits (8 December 2026)
 
-*Update after run 5 ([section 7.4](#74-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): the rule holds on new data; since `clean` v1.1, peaks with at least 5 % intensity are only flagged, never removed.*
+*Update after run 5 ([section 7.5](#75-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): the rule holds on new data; since `clean` v1.1, peaks with at least 5 % intensity are only flagged, never removed.*
 
 Run 4 showed that intensity and bits together separate real noise best. This step turns that into a rule for `clean`, using only the numbers from run 4 (no new scoring run). Details: [`results/cleaning_rule/summary.md`](results/cleaning_rule/summary.md), script: [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py).
 
@@ -542,7 +590,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - A ground truth beyond MassBank QTOF: replicate groups from GNPS and from Orbitrap data, to check the rule and to refit it per instrument if needed.
 - Faster scoring (several masked peaks per pass).
 
-### 7.6 Run 4 (8 December 2026)
+### 7.7 Run 4 (8 December 2026)
 
 **What was new**
 - **Stricter replicate groups:** the replicates of a group must resemble each other (cosine ≥ 0.7; members below that are removed one by one). 268 groups, 1,092 spectra, 24,541 reproducible and 8,107 singleton peaks (m/z ≥ 50).
@@ -598,7 +646,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - A cleaning rule from intensity + bits, fitted on the replicate data, in Python and .NET.
 - Faster scoring: mask several peaks per pass, as in training, and check the result against the current one-peak-per-pass reference.
 
-### 7.7 Run 3 (8 December 2026)
+### 7.8 Run 3 (8 December 2026)
 
 **What was new**
 - **Real ground truth.** MassBank replicate groups: spectra of the same compound (full InChIKey) with the same adduct, instrument type, collision energy and contributor, exact duplicates removed. A peak counts as **reproducible** if it appears in at least half of the other replicates, as a **singleton** if it appears in none (tolerance 0.01 Da + 10 ppm, 0.3 Da for low-resolution instruments). 183 groups, 710 spectra, 14,272 reproducible and 7,054 singleton peaks (m/z ≥ 50).
@@ -654,7 +702,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - Cap the number of peaks per spectrum and balance the runners, so that no runner hits the time limit.
 - Then the ONNX export for .NET.
 
-### 7.8 Run 2 (7 December 2026)
+### 7.9 Run 2 (7 December 2026)
 
 **What changed against run 1**
 - **More data:** 500 clean MassBank spectra (NIST format only) instead of 120, each with five corrupted copies, plus the 5 DreaMS examples: 3,005 spectra and 117,601 scored peaks, computed on 6 GitHub runners in parallel (2.6 s per spectrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -726,7 +774,7 @@ Clean spectra from triple quadrupoles (LC-ESI-QQ, nominal mass) cost 8.8 bits pe
 - **Combined score:** e.g. the mean of the three most surprising peaks, between "mean" and "max".
 - **GNPS** as a second data set.
 
-### 7.9 Run 1 (7 December 2026): first stage-1 test
+### 7.10 Run 1 (7 December 2026): first stage-1 test
 
 **Setup.** 120 clean MassBank spectra (60 for calibration, 60 for evaluation) plus 60 corrupted copies per error type, and the 5 DreaMS example spectra. Scored on a GitHub CPU runner, 3.1 s per spectrum. Details: [`results/run1/summary.md`](results/run1/summary.md). The sample is small; the AUC values are rough (about ± 0.1).
 
@@ -831,7 +879,8 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 - **Real ground truth** (since run 3, stricter since run 4, GNPS since run 5): MassBank holds several spectra of the same compound under the same conditions. Peaks that appear in most replicates are real; peaks that appear only once are likely noise. This tests the score on real noise instead of noise we made ourselves. Raw data on MassIVE with repeated scans of the same precursor would be an even cleaner source.
 - **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
 - **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
-- **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries.
+- **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries (done in run 8).
+- **Practical benefit** (since run 9): is the right compound found more often in library search after cleaning? So far no ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)).
 
 ---
 
@@ -884,7 +933,7 @@ DreaMS with its masked-peak head is exported to ONNX (input: up to 61 peaks incl
 - **Only the weights are quantized**, the computation stays in float32. Quantizing the activations too (dynamic INT8) would be twice as fast, but the scores fall apart (AUC 0.61).
 - **Recommendation:** INT8 as the default (closest to PyTorch), INT4 when size matters: the noise detection is unchanged, single peaks deviate by half a bit on average. FP8 is as large as INT8 but less precise.
 - **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 38 tests run in every workflow run.
-- **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.3](#73-run-6-eight-times-faster-9-december-2026)).
+- **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.4](#74-run-6-eight-times-faster-9-december-2026)).
 
 ```bash
 # bits per spectrum (and optionally per peak) as CSV; three passes per window (default, models v2)
@@ -905,7 +954,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --strong off
 ```
 
-Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.4](#74-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
+Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.5](#75-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
 
 **Checks without the model (`check`).** The two checks from run 8 need neither the model nor a cheminformatics library:
 
@@ -939,7 +988,7 @@ peakperplexity check library.msp --out findings.csv
 10. ✅ Run 6: several hidden peaks per pass, about 8 times faster at the same quality; ONNX models v2 and `--passes` in .NET.
 11. ✅ Score whole libraries: GNPS core library (run 7), MassBank (run 8); review list for curators, checked with two tests that do not use the model. Checked by hand: the metadata findings and the spectra with two agreeing signals hold up. Next: report them to the maintainers of both libraries (drafts exist, not sent).
 12. ✅ The checks without the model in .NET: `peakperplexity check`, same results as Python.
-13. Does a cleaned library find more compounds correctly? Library search with and without `clean`; this decides whether cleaning matters in practice.
+13. ✅ Run 9: does a cleaned library find more compounds correctly? No: library search with a precursor filter gains nothing, and the model does no better than removing the weakest peaks. Not yet tested: analog search, molecular networking.
 14. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
 15. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 16. Novelty vs. error: rare compound classes.

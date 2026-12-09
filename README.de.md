@@ -6,14 +6,15 @@
 
 PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein Modell ist, das Millionen echter Spektren gesehen hat. Ziel ist es, Spektralbibliotheken automatisch auf verrauschte, kaputte oder falsch zugeordnete Einträge zu prüfen.
 
-> **Status:** Proof of Concept, bisher 8 Läufe. Stufe 1 läuft als GitHub Action auf öffentlichen MassBank- und GNPS-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
+> **Status:** Proof of Concept, bisher 9 Läufe. Stufe 1 läuft als GitHub Action auf öffentlichen MassBank- und GNPS-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
 > - Eingefügte Rauschpeaks in kuratierten Spektren werden mit AUC 0,91 gefunden (spektrale Entropie: 0,59), einzelne Rauschpeaks mit 0,95.
 > - Bei **echtem** Rauschen (Peaks, die nur in einer von mehreren Wiederholungsmessungen vorkommen) erreicht die Intensität allein 0,81, Intensität + Bits 0,85.
-> - Daraus eine Bereinigungsregel ([Abschnitt 7.5](#75-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
-> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.4](#74-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
-> - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.2](#72-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
-> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.1](#71-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026-neuester-stand)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
-> - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.3](#73-lauf-6-achtmal-schneller-9-dezember-2026)).
+> - Daraus eine Bereinigungsregel ([Abschnitt 7.6](#76-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
+> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.5](#75-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
+> - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.3](#73-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
+> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.2](#72-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
+> - **Lauf 9: Die Bereinigung hilft der Bibliothekssuche nicht** ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)). Mit und ohne `clean` steht die richtige Verbindung gleich oft auf Platz 1 (innerhalb eines halben Prozentpunkts), in MassBank, in GNPS und über beide hinweg, mit Kosinus- und mit Entropie-Ähnlichkeit. Gleich viele der schwächsten Peaks zu entfernen bringt dasselbe: Für die Suche fügt das Modell der Intensität nichts hinzu. Sein Wert liegt in den Markierungen starker Peaks und vor allem in den Prüfungen ohne Modell.
+> - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.4](#74-lauf-6-achtmal-schneller-9-dezember-2026)).
 > - Chimäre Spektren und falsche Präkursoren erkennt das Modell nicht; bei falschen Präkursoren hilft eine einfache Massenprüfung gegen die angegebene Verbindung (Lauf 8).
 > - **Neu:** Die zwei Prüfungen ohne Modell gibt es auch in .NET. `peakperplexity check` liest jede MGF- oder MSP-Bibliothek und braucht kein Modell; ganz MassBank (rund 80.000 Spektren) dauert 3 bis 4 Sekunden. Die Ergebnisse stimmen bei 100 % der MassBank- und 99,9 % der GNPS-Spektren mit der Python-Referenz überein ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
 > - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
@@ -298,7 +299,54 @@ Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liege
 
 **So liest man die Beispielspektren:** Jede senkrechte Linie ist ein Peak, ihre Höhe ist die relative Intensität. Die Farbe zeigt, wie überrascht das Modell von diesem Peak ist: hellblau = erwartet, dunkelblau = überraschend, grau = Basispeak (nicht bewertet, wie im DreaMS-Training). Zahlen über Peaks sind ihre Bits; über der Markierung „no knowledge“ an der Farbskala (14,3 Bits exakt in Lauf 1, 12,0 Bits tolerant ab Lauf 2) liegt das Modell schlechter als blindes Raten. ▼ markiert Peaks, die wir absichtlich eingefügt haben. Der graue Bereich ist m/z unter 50. Beispielspektren für eingebaute Fehler zeigen immer den *typischen* Fall: das Spektrum, dessen Trennung dem Median über alle Spektren am nächsten liegt.
 
-### 7.1 Lauf 8: die ganze MassBank-Bibliothek und eine Prüfliste (9. Dezember 2026, neuester Stand)
+### 7.1 Lauf 9: Hilft die Bereinigung bei der Bibliothekssuche? (10. Dezember 2026, neuester Stand)
+
+Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung öfter gefunden, wenn die Spektren bereinigt sind? Lauf 9 braucht keinen neuen Modelllauf. Er nutzt die Bits aus den Läufen 7 und 8 und dauerte etwa 15 Minuten auf einem kostenlosen Rechner. Details: [`results/search/summary.md`](results/search/summary.md); Skript: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
+
+- **Suche:**
+  - Ein Anfragespektrum wird mit allen Bibliotheksspektren verglichen, deren Präkursor höchstens 0,02 Da entfernt liegt.
+  - Die Kandidaten werden nach zwei üblichen Maßen geordnet: Kosinus-Ähnlichkeit (Wurzel der Intensitäten) und Entropie-Ähnlichkeit (Li et al. 2021).
+  - Eine Anfrage gilt als erkannt, wenn die richtige Verbindung (erster Block des InChIKey) auf Platz 1 steht.
+  - Nur hochauflösende Spektren, und nur Anfragen, deren Verbindung unter den Kandidaten ist.
+- **Drei Versuche:**
+  - MassBank über Labore hinweg: jedes Spektrum gegen die Spektren der *anderen* Beiträger.
+  - GNPS-Spektren als Anfragen gegen MassBank.
+  - MassBank-Spektren gegen GNPS als (rohe) Bibliothek.
+- **Varianten:**
+  - roh;
+  - `clean` mit dem Modell (`--max-noise` 0,5 für MassBank, 0,9 für GNPS);
+  - pro Spektrum gleich viele Peaks entfernt, aber die *schwächsten* (nur Intensität);
+  - gleich viele zufällig entfernt;
+  - `clean` nur auf einer Seite.
+
+| Versuch | Anfragen | Erkannt, roh (Kosinus / Entropie) | `clean` (Modell) | Gleich viele schwächste Peaks entfernt | Gleich viele zufällige Peaks entfernt |
+|---|---|---|---|---|---|
+| MassBank über Labore hinweg | 6.000 | 88,4 % / 89,4 % | −0,1 / −0,2 | −0,1 / −0,3 | −0,5 / −0,5 |
+| GNPS gegen MassBank | 3.210 | 84,1 % / 86,4 % | −0,1 / +0,4 | −0,2 / +0,5 | −0,9 / −1,5 |
+| MassBank gegen GNPS | 6.000 | 86,7 % / 88,5 % | −0,2 / −0,3 | −0,2 / −0,3 | −0,8 / −0,8 |
+
+*Änderungen in Prozentpunkten gegenüber roh (Kosinus / Entropie). 95-%-Bootstrap-Intervalle in der Abbildung und den Details.*
+
+![Änderung der erkannten Anfragen gegenüber rohen Spektren, je Variante und Versuch, mit 95-%-Intervallen; Kosinus blau, Entropie orange](results/search/figures/search.png)
+
+- **Nein.** Die Bereinigung ändert nicht, wie oft die richtige Verbindung auf Platz 1 steht. Alle Änderungen liegen innerhalb eines halben Prozentpunkts, die meisten im 95-%-Intervall um null. Das gilt für das kuratierte MassBank, für rohe GNPS-Spektren als Anfrage und als Bibliothek und für beide Maße.
+- **Das Modell ist nicht besser als die Intensität.** Gleich viele der *schwächsten* Peaks zu entfernen bringt dasselbe Ergebnis. Für die Suche fügen die Bits einer einfachen Intensitätsschwelle nichts hinzu.
+- **Die entfernten Peaks tragen wenig.** Gleich viele Peaks zufällig zu entfernen kostet 0,5 bis 1,5 Punkte; beide Verfahren entfernen also Peaks, die weniger zählen als durchschnittliche. Sie zu entfernen bringt aber auch nichts, denn Kosinus und Entropie gewichten schwache Peaks ohnehin kaum.
+- **Die Werte steigen, die Rangfolge nicht.** Die Werte richtiger Treffer steigen leicht (Entropie, GNPS-Anfragen: Median 0,68 → 0,72), die falscher Treffer aber auch. Bei festen Fehlerraten ist das Bild uneinheitlich und liegt im Rauschen.
+
+**Was das bedeutet.** Für die Bibliothekssuche mit Präkursor-Filter lohnt sich `clean` nicht, und das Modell wird dafür nicht gebraucht. Nicht geprüft und weiter möglich:
+- Suche ohne Präkursor-Filter (Analogsuche);
+- molekulare Netzwerke, die übereinstimmende Peaks zählen;
+- Verfahren, die alle Peaks gleich gewichten;
+- sehr verrauschte Anfragespektren.
+
+Wofür das Projekt bisher nützlich ist:
+- die Markierungen starker, unplausibler Peaks;
+- die Prüfungen ohne Modell (Lauf 8, `peakperplexity check`).
+
+**Grenzen.** 6.000 zufällig gewählte Anfragen je Versuch (bei GNPS alle 3.210 erkennbaren). Anfragen derselben Verbindung bei mehreren Kollisionsenergien sind nicht unabhängig. Schwellen wie in Lauf 5 empfohlen; Präkursor-Fenster 0,02 Da.
+
+### 7.2 Lauf 8: die ganze MassBank-Bibliothek und eine Prüfliste (9. Dezember 2026)
 
 Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare Spektrum (63.117 von 118.839 Einträgen; positiver Modus, Ladung 1, Präkursor-m/z ≤ 1.000), 1.992.415 Peaks, drei Durchläufe pro Fenster, 20 parallele Jobs, insgesamt 28 Minuten (0,35 s pro Spektrum). Danach stellt ein neues Skript beide Bibliotheken nebeneinander, mit zwei Prüfungen, die **das Modell gar nicht benutzen**. So lässt sich sehen, ob die Markierungen auf echte Fehler zeigen. Details: [`results/run8/library/summary.md`](results/run8/library/summary.md) und [`results/review/summary.md`](results/review/summary.md); Skripte: [`scripts/library_report.py`](scripts/library_report.py), [`scripts/review_list.py`](scripts/review_list.py).
 
@@ -389,7 +437,7 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 
 **In .NET:** Beide Prüfungen ohne Modell gibt es als `peakperplexity check` ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
 
-### 7.2 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
+### 7.3 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
 
 Der erste Lauf über eine ganze Bibliothek: jedes verwendbare Spektrum der GNPS-Kernbibliothek (12.194 von 16.032; positiver Modus, Ladung 1, Präkursor-m/z ≤ 1.000), 1.306.703 Peaks, bewertet mit drei Durchläufen pro Fenster. 20 parallele Jobs auf GitHub, 0,77 s pro Spektrum, kein Zeitlimit überschritten. Details: [`results/run7/library/summary.md`](results/run7/library/summary.md); eine Zeile pro Spektrum, mit dem, was `clean` entfernen und markieren würde: [`results/run7/library/spectra.csv`](results/run7/library/spectra.csv). Skript: [`scripts/library_report.py`](scripts/library_report.py).
 
@@ -409,9 +457,9 @@ Der erste Lauf über eine ganze Bibliothek: jedes verwendbare Spektrum der GNPS-
 
 **Grenzen.** Ob jedes markierte Spektrum wirklich fehlerhaft ist, wurde nicht einzeln geprüft; *markiert* heißt *hier hinsehen*, nicht *falsch*. Die Schwellen stammen aus MassBank und der kleinen echten Wahrheit für GNPS aus Lauf 5.
 
-**Als Nächstes:** dasselbe für MassBank (63.117 verwendbare Spektren) und ein genauerer Blick auf die Spektren mit den meisten markierten Peaks. Beides erledigt in Lauf 8 ([Abschnitt 7.1](#71-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026-neuester-stand)).
+**Als Nächstes:** dasselbe für MassBank (63.117 verwendbare Spektren) und ein genauerer Blick auf die Spektren mit den meisten markierten Peaks. Beides erledigt in Lauf 8 ([Abschnitt 7.2](#72-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)).
 
-### 7.3 Lauf 6: achtmal schneller (9. Dezember 2026)
+### 7.4 Lauf 6: achtmal schneller (9. Dezember 2026)
 
 Bisher brauchte jeder Peak einen eigenen Durchlauf durch das Modell: Peak verdecken, Modell raten lassen, nächster Peak. Ein Spektrum mit 30 Peaks kostete 30 Durchläufe (4,2 s pro Spektrum auf einem GitHub-Rechner). DreaMS wurde anders trainiert: Es hat etwa 30 % der Peaks gleichzeitig verdeckt. Lauf 6 prüft, ob die Bewertung das auch kann, also mehrere Peaks pro Durchlauf verdecken und ihre Bits alle aus diesem einen Durchlauf nehmen. Details: [`results/run6/speed_check/summary.md`](results/run6/speed_check/summary.md), Skript: [`scripts/speed_check.py`](scripts/speed_check.py).
 
@@ -445,7 +493,7 @@ Bisher brauchte jeder Peak einen eigenen Durchlauf durch das Modell: Peak verdec
 
 **Als Nächstes:** eine ganze Bibliothek bewerten (zuerst die GNPS-Kernbibliothek, dann MassBank) und ansehen, was PeakPerplexity dort findet.
 
-### 7.4 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026)
+### 7.5 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026)
 
 Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie unverändert an Replikatgruppen, die sie nie gesehen hat: an den 243 übrigen MassBank-Gruppen (die Geräteklassen kamen im Budget abwechselnd dran: 173 QTOF, 61 Orbitrap, 9 Triple-Quadrupol) und zum ersten Mal an Replikatgruppen aus GNPS. Der synthetische Test wurde weggelassen. Details: [`results/run5/rule_check/summary.md`](results/run5/rule_check/summary.md), [`results/run5/summary.md`](results/run5/summary.md), Skript: [`scripts/rule_check.py`](scripts/rule_check.py).
 
@@ -489,9 +537,9 @@ Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie un
 
 **Als Nächstes:** eine größere echte Wahrheit für rohe Spektren (andere Bibliotheken mit technischen Wiederholungen, vor allem Orbitrap); schneller bewerten.
 
-### 7.5 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
+### 7.6 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
 
-*Nachtrag nach Lauf 5 ([Abschnitt 7.4](#74-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
+*Nachtrag nach Lauf 5 ([Abschnitt 7.5](#75-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
 
 Lauf 4 hat gezeigt, dass Intensität und Bits zusammen echtes Rauschen am besten trennen. Dieser Schritt macht daraus eine Regel für `clean`, allein aus den Zahlen von Lauf 4 (kein neuer Bewertungslauf). Details: [`results/cleaning_rule/summary.md`](results/cleaning_rule/summary.md), Skript: [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py).
 
@@ -542,7 +590,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Echte Wahrheit über MassBank-QTOF hinaus: Replikatgruppen aus GNPS und aus Orbitrap-Daten, um die Regel zu prüfen und bei Bedarf je Gerät neu anzupassen.
 - Schneller bewerten (mehrere maskierte Peaks pro Durchlauf).
 
-### 7.6 Lauf 4 (8. Dezember 2026)
+### 7.7 Lauf 4 (8. Dezember 2026)
 
 **Was neu war**
 - **Strengere Replikatgruppen:** Die Wiederholungen einer Gruppe müssen einander ähneln (Cosinus ≥ 0,7; Mitglieder darunter werden nacheinander entfernt). 268 Gruppen, 1.092 Spektren, 24.541 reproduzierbare und 8.107 Einzelgänger-Peaks (m/z ≥ 50).
@@ -598,7 +646,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Eine Bereinigungsregel aus Intensität + Bits, angepasst an den Replikatdaten, in Python und .NET.
 - Schneller bewerten: mehrere Peaks pro Durchlauf maskieren, wie im Training, und das Ergebnis gegen die bisherige Referenz mit einem Peak pro Durchlauf prüfen.
 
-### 7.7 Lauf 3 (8. Dezember 2026)
+### 7.8 Lauf 3 (8. Dezember 2026)
 
 **Was neu war**
 - **Echte Wahrheit.** MassBank-Replikatgruppen: Spektren derselben Substanz (volle InChIKey) mit gleichem Addukt, Gerätetyp, gleicher Kollisionsenergie und gleichem Beitragenden, exakte Dubletten entfernt. Ein Peak gilt als **reproduzierbar**, wenn er in mindestens der Hälfte der anderen Wiederholungen vorkommt, als **Einzelgänger**, wenn er in keiner vorkommt (Toleranz 0,01 Da + 10 ppm, 0,3 Da bei niedrig auflösenden Geräten). 183 Gruppen, 710 Spektren, 14.272 reproduzierbare und 7.054 Einzelgänger-Peaks (m/z ≥ 50).
@@ -654,7 +702,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Die Peakzahl pro Spektrum begrenzen und die Rechner gleichmäßig auslasten, damit keiner ins Zeitlimit läuft.
 - Danach der ONNX-Export für .NET.
 
-### 7.8 Lauf 2 (7. Dezember 2026)
+### 7.9 Lauf 2 (7. Dezember 2026)
 
 **Was sich gegenüber Lauf 1 geändert hat**
 - **Mehr Daten:** 500 saubere MassBank-Spektren (nur NIST-Format) statt 120, jedes mit fünf gestörten Kopien, dazu die 5 DreaMS-Beispiele: 3.005 Spektren und 117.601 bewertete Peaks, gerechnet auf 6 GitHub-Rechnern parallel (2,6 s pro Spektrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -726,7 +774,7 @@ Saubere Spektren von Triple-Quadrupolen (LC-ESI-QQ, Nominalmasse) kosten im Mitt
 - **Kombinierter Score:** z. B. der Mittelwert der drei überraschendsten Peaks, zwischen „Mittelwert“ und „Maximum“.
 - **GNPS** als zweiter Datensatz.
 
-### 7.9 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
+### 7.10 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
 
 **Aufbau.** 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Kopien pro Fehlerart, dazu die 5 DreaMS-Beispielspektren. Gerechnet auf einem GitHub-CPU-Rechner, 3,1 s pro Spektrum. Details: [`results/run1/summary.md`](results/run1/summary.md). Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
 
@@ -831,7 +879,8 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 - **Echte Wahrheit** (seit Lauf 3, strenger seit Lauf 4, GNPS seit Lauf 5): MassBank enthält für viele Stoffe mehrere Spektren unter gleichen Bedingungen. Peaks, die in den meisten Wiederholungen auftauchen, sind echt; Einzelgänger sind wahrscheinlich Rauschen. So wird der Score an echtem Rauschen geprüft statt an selbstgemachtem. Rohdaten auf MassIVE mit wiederholten Messungen desselben Präkursors wären eine noch sauberere Quelle.
 - **Neuheit gegen Fehler** (geplant): korrekte Spektren seltener Substanzklassen und Geräte mit den gestörten vergleichen.
 - **Vergleichsmaße:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer.
-- **Metriken:** ROC-AUC und PR-AUC; die auffälligsten Einträge aus GNPS und MassBank von Hand sichten.
+- **Metriken:** ROC-AUC und PR-AUC; die auffälligsten Einträge aus GNPS und MassBank von Hand sichten (erledigt in Lauf 8).
+- **Praktischer Nutzen** (seit Lauf 9): Wird die richtige Verbindung nach der Bereinigung öfter gefunden? Bisher nicht ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)).
 
 ---
 
@@ -884,7 +933,7 @@ DreaMS mit seinem Kopf für maskierte Peaks wird nach ONNX exportiert (Eingabe: 
 - **Nur die Gewichte werden quantisiert**, gerechnet wird weiter in float32. Auch die Aktivierungen zu quantisieren (INT8 dynamisch) wäre doppelt so schnell, aber die Werte zerfallen (AUC 0,61).
 - **Empfehlung:** INT8 als Standard (am nächsten an PyTorch), INT4, wenn es auf die Größe ankommt: Die Rauscherkennung bleibt gleich, einzelne Peaks weichen im Mittel um ein halbes Bit ab. FP8 ist so groß wie INT8, aber ungenauer.
 - **Die .NET-Portierung rechnet dieselben Zahlen wie Python:** Fenster, Masken und Präkursor-Token sind identisch, die Bits stimmen mit Python-ONNX-Runtime auf 0,0001 Bits überein (auf demselben Rechner exakt), und die Bereinigungsregel auf 10⁻⁹. 38 Tests laufen bei jedem Workflow-Lauf mit.
-- **Tempo:** mit einem verdeckten Peak pro Durchlauf etwa 3,5 s pro Spektrum auf einem GitHub-Rechner; mit Modellen v2 und `--passes 3` (Standard) etwa 5- bis 8-mal schneller ([Abschnitt 7.3](#73-lauf-6-achtmal-schneller-9-dezember-2026)).
+- **Tempo:** mit einem verdeckten Peak pro Durchlauf etwa 3,5 s pro Spektrum auf einem GitHub-Rechner; mit Modellen v2 und `--passes 3` (Standard) etwa 5- bis 8-mal schneller ([Abschnitt 7.4](#74-lauf-6-achtmal-schneller-9-dezember-2026)).
 
 ```bash
 # Bits pro Spektrum (und optional pro Peak) als CSV; drei Durchläufe pro Fenster (Standard, Modelle v2)
@@ -905,7 +954,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --strong off
 ```
 
-Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.4](#74-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
+Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.5](#75-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
 
 **Prüfungen ohne Modell (`check`).** Die zwei Prüfungen aus Lauf 8 brauchen weder das Modell noch eine Chemie-Bibliothek:
 
@@ -939,7 +988,7 @@ peakperplexity check library.msp --out findings.csv
 10. ✅ Lauf 6: mehrere verdeckte Peaks pro Durchlauf, etwa achtmal schneller bei gleicher Qualität; ONNX-Modelle v2 und `--passes` in .NET.
 11. ✅ Ganze Bibliotheken bewerten: GNPS-Kernbibliothek (Lauf 7), MassBank (Lauf 8); Prüfliste für Kuratoren, kontrolliert mit zwei Tests ohne Modell. Von Hand geprüft: Die Befunde in den Metadaten und die Spektren mit zwei übereinstimmenden Signalen halten. Als Nächstes: den Betreibern beider Bibliotheken melden (Entwürfe gibt es, nicht verschickt).
 12. ✅ Die Prüfungen ohne Modell in .NET: `peakperplexity check`, dieselben Ergebnisse wie Python.
-13. Findet eine bereinigte Bibliothek mehr Verbindungen richtig? Bibliothekssuche mit und ohne `clean`; das entscheidet, ob die Bereinigung in der Praxis zählt.
+13. ✅ Lauf 9: Findet eine bereinigte Bibliothek mehr Verbindungen richtig? Nein: Die Bibliothekssuche mit Präkursor-Filter gewinnt nichts, und das Modell ist nicht besser als das Entfernen der schwächsten Peaks. Noch nicht geprüft: Analogsuche, molekulare Netzwerke.
 14. Größere echte Wahrheit für rohe Spektren, vor allem Orbitrap (andere Bibliotheken mit technischen Wiederholungen).
 15. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 16. Neuheit gegen Fehler: seltene Substanzklassen.
