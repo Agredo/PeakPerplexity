@@ -65,6 +65,8 @@ jobs:
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- clean data/example_5_spectra.mgf \
             --model models/peakperplexity-dreams-int8.onnx --out onnx/results/cli_example_cleaned.mgf \
             --review onnx/results/cli_example_review.csv | tee -a cli.log
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- check data/example_5_spectra.mgf \
+            --all --out onnx/results/cli_example_check.csv | tee -a cli.log
 
       - name: Write .NET report
         if: always()
@@ -76,7 +78,7 @@ jobs:
             echo "- Tests: ${{ steps.tests.outcome }}"
             echo
             echo '```'
-            grep -E "windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed " dotnet-test.log | sed 's/^ *//' | sort -u
+            grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed " dotnet-test.log | sed 's/^ *//' | sort -u
             echo '```'
             echo
             echo "Command-line tool on the DreaMS examples (INT8 model):"

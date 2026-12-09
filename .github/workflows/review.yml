@@ -1,12 +1,15 @@
 name: Review list
 
 # Rebuilds results/review from all committed library runs (so far 7: GNPS, 8: MassBank) without the model: downloads the
-# libraries again only for their metadata (stated compound, adduct, precursor m/z). A few minutes on a free runner.
+# libraries again only for their metadata (stated compound, adduct, precursor m/z). Also runs `peakperplexity check`
+# (.NET) on both libraries and compares it with the Python reference. A few minutes on a free runner.
 on:
   push:
     branches: [main]
     paths:
       - "scripts/review_list.py"
+      - "scripts/compare_dotnet_check.py"
+      - "dotnet/src/**"
       - ".github/workflows/review.yml"
   workflow_dispatch:
 
@@ -27,6 +30,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install numpy matplotlib rdkit==2025.3.6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
 
       - name: Download MassBank and GNPS
         env:
@@ -45,6 +51,17 @@ jobs:
           RUNS=$(for d in results/run*/library; do [ -f "$d/spectra.csv" ] && dirname "$d"; done)
           python scripts/review_list.py --runs $RUNS --meta jobinfo/library_meta.csv.gz --out results/review
           cat results/review/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: .NET check on both libraries, compared with Python
+        run: |
+          set -o pipefail
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release -- check data/massbank/MassBank_NISTformat.msp \
+            --all --out check_massbank.csv | tee dotnet_check.log
+          dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- check data/gnps/gnps.mgf \
+            --all --out check_gnps.csv | tee -a dotnet_check.log
+          python scripts/compare_dotnet_check.py --meta jobinfo/library_meta.csv.gz \
+            --dotnet check_massbank.csv check_gnps.csv --log dotnet_check.log --out results/review/dotnet_check.md
+          cat results/review/dotnet_check.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit results
         run: |

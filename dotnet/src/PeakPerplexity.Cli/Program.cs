@@ -11,6 +11,7 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
         PeakPerplexity: per-peak surprisal of MS/MS spectra with the DreaMS model (ONNX)
 
         Usage:
+          peakperplexity check <library.mgf|msp> [--out findings.csv] [--all]
           peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv] [--passes 3]
           peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--passes 3]
                                [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
@@ -29,7 +30,11 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
                --strong off: strong peaks are removed too (rule v1).
                Calibrated on curated MassBank spectra. For raw libraries with many very weak peaks (e.g. GNPS),
                --max-noise 0.9 keeps more weak real peaks; for Orbitrap spectra 0.7 is a good compromise.
-        Spectra outside the DreaMS domain (negative mode, charge > 1, m/z > 1000, < 5 peaks) are skipped.
+        check  checks a library without the model (no --model needed): does the precursor m/z fit the stated
+               compound (formula, else InChI/SMILES) and adduct? Does the exact-mass field fit the formula? Are there
+               strong peaks (>= 5 %) more than 10 Da above the precursor? Writes one row per spectrum with a finding
+               (--all: every spectrum). Positive-mode MS2 spectra only; any precursor m/z.
+        Spectra outside the DreaMS domain (negative mode, charge > 1, m/z > 1000, < 5 peaks) are skipped by score and clean.
         """);
     return 1;
 }
@@ -37,6 +42,7 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
 var command = args[0];
 var input = args[1];
 string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+if (command == "check") return CheckCommand.Run(input, Opt("--out") ?? Path.ChangeExtension(input, ".check.csv"), args.Contains("--all"));
 var modelPath = Opt("--model") ?? Environment.GetEnvironmentVariable("PEAKPERPLEXITY_MODEL")
     ?? throw new ArgumentException("--model is required");
 double Limit(string name, string fallback, double off)
@@ -132,7 +138,7 @@ else if (command == "clean")
 }
 else
 {
-    Console.Error.WriteLine($"Unknown command '{command}'. Use score or clean.");
+    Console.Error.WriteLine($"Unknown command '{command}'. Use check, score or clean.");
     return 1;
 }
 return 0;

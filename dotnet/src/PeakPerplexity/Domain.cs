@@ -37,6 +37,9 @@ public static class Domain
         return new Spectrum(s.Id, s.Name, s.PrecursorMz, merged.Keys.ToArray(), merged.Values.ToArray(), s.Meta);
     }
 
+    /// <summary>False only if the record says negative mode or a level other than MS2 (used by the check command).</summary>
+    public static bool IsPositiveMs2(Spectrum s) => IsPositive(s.Meta) != false && IsMs2(s.Meta) != false;
+
     private static bool? IsPositive(IReadOnlyDictionary<string, string> m)
     {
         foreach (var k in new[] { "ionmode", "ion_mode", "ion mode", "polarity" })

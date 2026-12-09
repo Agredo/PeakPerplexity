@@ -173,6 +173,8 @@ def mass_check(meta: dict) -> dict:
     if exp is None:
         return base
     prec = float(meta["precursor_mz"])
+    if meta["adduct"] == "M" and charge > 1:  # a multiply charged cation, e.g. pancuronium [M]2+
+        exp = (mass - charge * ELECTRON) / charge
     exp1 = adduct_shift(meta["adduct"], mass, single=True)
     if abs(prec - exp1) < abs(prec - exp):  # the record may mean a singly charged ion
         exp = exp1
