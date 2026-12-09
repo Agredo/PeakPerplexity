@@ -15,6 +15,7 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.1](#71-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026-latest)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
 > - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.3](#73-run-6-eight-times-faster-9-december-2026)).
 > - Chimeric spectra and wrong precursors are not found by the model; for wrong precursors a simple mass check against the stated compound helps (run 8).
+> - **New:** the two checks without the model are also in .NET. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra ([section 9.2](#92-onnx-models-and-net)).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
@@ -385,6 +386,8 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 - *Confirmed* means the inconsistency is plain from the record or the peaks, not that the correct value is known.
 - The mass check is only as good as the metadata it can read. It cannot check 26 % of the GNPS spectra (no usable structure or adduct), and it skips cluster ions such as [2M+…].
 - Nothing has been reported to the library maintainers yet. Drafts for MassBank (GitHub issues) and GNPS exist, but they are not in this repository and have not been sent.
+
+**In .NET:** both checks without the model are available as `peakperplexity check` ([section 9.2](#92-onnx-models-and-net)).
 
 ### 7.2 Run 7: the whole GNPS core library (9 December 2026)
 
@@ -851,14 +854,16 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`scripts/library_report.py`](scripts/library_report.py) | Report on a whole library: what `clean` removes and flags, lists of conspicuous spectra, figures (run 7) |
 | [`scripts/review_list.py`](scripts/review_list.py) | Review list for curators: combines the model's flags with two checks without the model (precursor m/z vs. compound and adduct, strong peaks far above the precursor); also lists metadata findings (run 8) |
 | [`scripts/hand_check.py`](scripts/hand_check.py) | Hand check of the review list and the metadata findings: the notes from looking at each MassBank record, and the rules used for GNPS (run 8) |
-| [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: rebuilds the review list from the committed library runs without the model (a few minutes) |
+| [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: rebuilds the review list from the committed library runs without the model and compares `peakperplexity check` (.NET) with Python (a few minutes) |
+| [`scripts/check_vectors.py`](scripts/check_vectors.py) | Test vectors for the .NET library checks from the Python reference (RDKit) |
+| [`scripts/compare_dotnet_check.py`](scripts/compare_dotnet_check.py) | Compares `peakperplexity check` with the Python reference on whole libraries |
 | [`results/`](results/) | One folder per run with summary, CSV files and figures; [`results/cleaning_rule/`](results/cleaning_rule/) for the cleaning rule |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX export and verification, then .NET tests and a test run of the command-line tool |
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET tests and the command-line tool against the released models (a few minutes, no export) |
 | [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exports DreaMS with the masked-peak head to ONNX, quantizes it, compares it with PyTorch and writes test vectors for .NET |
 | [`onnx/results/`](onnx/results/) | Verification report ([`verification.md`](onnx/results/verification.md)) and .NET report ([`dotnet.md`](onnx/results/dotnet.md)) |
-| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 8 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring, cleaning rule) |
-| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`score`, `clean`) |
+| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 8 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring, cleaning rule, library checks without the model in `Checks/`) |
+| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`check`, `score`, `clean`) |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit tests against test vectors from Python |
 | [`.github/workflows/release-onnx.yml`](.github/workflows/release-onnx.yml) | Publishes the models of an export run as a GitHub release (settings in [`.github/release-notes/release.env`](.github/release-notes/release.env)) |
 
@@ -878,7 +883,7 @@ DreaMS with its masked-peak head is exported to ONNX (input: up to 61 peaks incl
 
 - **Only the weights are quantized**, the computation stays in float32. Quantizing the activations too (dynamic INT8) would be twice as fast, but the scores fall apart (AUC 0.61).
 - **Recommendation:** INT8 as the default (closest to PyTorch), INT4 when size matters: the noise detection is unchanged, single peaks deviate by half a bit on average. FP8 is as large as INT8 but less precise.
-- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 11 tests run in every workflow run.
+- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 38 tests run in every workflow run.
 - **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.3](#73-run-6-eight-times-faster-9-december-2026)).
 
 ```bash
@@ -902,6 +907,22 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 
 Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.4](#74-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
 
+**Checks without the model (`check`).** The two checks from run 8 need neither the model nor a cheminformatics library:
+
+```bash
+# one row per spectrum with a finding (--all: every spectrum); no --model needed
+peakperplexity check library.msp --out findings.csv
+```
+
+- **What it checks:**
+  - whether the precursor m/z fits the stated compound and adduct (mass from the formula, otherwise from InChI or SMILES; the charge follows from the adduct; Cl/Br isotope peaks count as fitting);
+  - whether the exact-mass field fits the formula;
+  - whether strong peaks (≥ 5 %) lie more than 10 Da above the precursor.
+- **Per finding,** the CSV says what would fit instead (another adduct, the M+1 isotope, [M]+ for a permanent cation) and what the peaks show: an ion at the stated precursor, at the expected m/z, at both or at neither.
+- **Same results as Python.** .NET reads formulas, InChI (charge, proton and isotope layers) and SMILES with its own small reader. On the spectra of runs 7 and 8 it agrees with the Python reference (RDKit) for 100 % of MassBank (63,117 spectra) and 99.9 % of GNPS (12,194; [details](results/review/dotnet_check.md)). The 12 GNPS differences are structures that RDKit cannot read or reads differently, e.g. an InChI of a cation without its charge layer.
+- **Fast:** all 79,649 positive-mode MS2 spectra of MassBank in 3 to 4 seconds on a GitHub runner.
+- **Tested** with vectors from Python ([`scripts/check_vectors.py`](scripts/check_vectors.py)) in every .NET workflow run, and on both whole libraries in [`review.yml`](.github/workflows/review.yml).
+
 **Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2), with SHA-256 checksums and a description of inputs and outputs (several hidden peaks per pass, run 6). The older release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) hides one peak per pass and still works with `--passes 1`. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
 
 ### 9.3 Roadmap
@@ -917,11 +938,13 @@ Peaks at or above 5 % relative intensity are never removed, only flagged (`--str
 9. ✅ Run 5: cleaning rule checked on 243 new MassBank groups and 31 GNPS groups; the ranking holds, no rule per instrument needed; `clean` v1.1 only flags strong peaks; recommended thresholds per kind of data.
 10. ✅ Run 6: several hidden peaks per pass, about 8 times faster at the same quality; ONNX models v2 and `--passes` in .NET.
 11. ✅ Score whole libraries: GNPS core library (run 7), MassBank (run 8); review list for curators, checked with two tests that do not use the model. Checked by hand: the metadata findings and the spectra with two agreeing signals hold up. Next: report them to the maintainers of both libraries (drafts exist, not sent).
-12. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
-13. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
-14. Novelty vs. error: rare compound classes.
-15. FLARE score as stage 2 (chimeric spectra, wrong precursors).
-16. Only if all this holds up: autoregressive head or hybrid training (stage 3).
+12. ✅ The checks without the model in .NET: `peakperplexity check`, same results as Python.
+13. Does a cleaned library find more compounds correctly? Library search with and without `clean`; this decides whether cleaning matters in practice.
+14. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
+15. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+16. Novelty vs. error: rare compound classes.
+17. FLARE score as stage 2 (chimeric spectra, wrong precursors).
+18. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
 
