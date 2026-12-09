@@ -1,0 +1,80 @@
+{
+  "libraries": {
+    "GNPS library": {
+      "spectra": 12194,
+      "mass_checked": 9027,
+      "groups": [
+        {
+          "group": "none",
+          "spectra": 8203,
+          "mass_checked": 6373,
+          "mismatch_share": 0.0856739369213871,
+          "far_above_share": 0.012800195050591247
+        },
+        {
+          "group": "1\u20139",
+          "spectra": 3693,
+          "mass_checked": 2511,
+          "mismatch_share": 0.1513341298287535,
+          "far_above_share": 0.08367181153533712
+        },
+        {
+          "group": "\u2265 10",
+          "spectra": 298,
+          "mass_checked": 143,
+          "mismatch_share": 0.20279720279720279,
+          "far_above_share": 0.46308724832214765
+        }
+      ],
+      "metadata_issues": {
+        "isotope peak as precursor": 13,
+        "precursor m/z does not fit compound and adduct": 942
+      },
+      "fits_other_adduct": 413
+    },
+    "MassBank library": {
+      "spectra": 63117,
+      "mass_checked": 60305,
+      "groups": [
+        {
+          "group": "none",
+          "spectra": 46561,
+          "mass_checked": 44498,
+          "mismatch_share": 0.0013483752078745112,
+          "far_above_share": 0.0017826077618607848
+        },
+        {
+          "group": "1\u20139",
+          "spectra": 16474,
+          "mass_checked": 15732,
+          "mismatch_share": 0.005021612001017035,
+          "far_above_share": 0.027376472016510865
+        },
+        {
+          "group": "\u2265 10",
+          "spectra": 82,
+          "mass_checked": 75,
+          "mismatch_share": 0.10666666666666667,
+          "far_above_share": 0.10975609756097561
+        }
+      ],
+      "metadata_issues": {
+        "exact mass field does not fit the formula": 6176,
+        "precursor m/z does not fit compound and adduct": 147
+      },
+      "fits_other_adduct": 31
+    }
+  },
+  "review_list": {
+    "GNPS library": {
+      "spectra": 343,
+      "with_2_or_more_signals": 197,
+      "with_3_signals": 15
+    },
+    "MassBank library": {
+      "spectra": 82,
+      "with_2_or_more_signals": 16,
+      "with_3_signals": 1
+    }
+  }
+}

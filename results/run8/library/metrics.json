@@ -1,0 +1,94 @@
+{
+  "library": [
+    "MassBank library"
+  ],
+  "spectra": 63117,
+  "peaks": 1992415,
+  "peaks_decided": 1891859,
+  "share_removed_05": 0.17926494522054762,
+  "share_removed_09": 0.05482332457122862,
+  "intensity_removed_05": 0.008287887147206519,
+  "intensity_removed_09": 0.003980403704790016,
+  "review_peaks": 26870,
+  "spectra_with_review": 16556,
+  "median_share_removed_09": 0.0,
+  "spectra_above_precursor": 5466,
+  "bands": [
+    {
+      "band": "< 0.1 %",
+      "n": 0,
+      "removed_05": 0.0,
+      "removed_09": 0.0,
+      "review": 0.0
+    },
+    {
+      "band": "0.1\u20131 %",
+      "n": 515670,
+      "removed_05": 0.6124924855042954,
+      "removed_09": 0.16287742160684157,
+      "review": 0.0
+    },
+    {
+      "band": "1\u20135 %",
+      "n": 711199,
+      "removed_05": 0.032761575873981826,
+      "removed_09": 0.02773766554789869,
+      "review": 0.0
+    },
+    {
+      "band": "\u2265 5 %",
+      "n": 664990,
+      "removed_05": 0.0,
+      "removed_09": 0.0,
+      "review": 0.04040662265597979
+    }
+  ],
+  "by_instrument": {
+    "Ion trap": {
+      "spectra": 217,
+      "median_peaks": 49.0,
+      "median_share_removed_09": 0.3170731707317073,
+      "share_removed_09": 0.33519681421350894,
+      "share_removed_05": 0.760836268953898,
+      "spectra_with_review": 45
+    },
+    "Orbitrap/FT": {
+      "spectra": 27800,
+      "median_peaks": 17.0,
+      "median_share_removed_09": 0.0,
+      "share_removed_09": 0.024344721359228386,
+      "share_removed_05": 0.18875377869054294,
+      "spectra_with_review": 6346
+    },
+    "QTOF/TOF": {
+      "spectra": 30498,
+      "median_peaks": 19.0,
+      "median_share_removed_09": 0.0,
+      "share_removed_09": 0.039881978685854615,
+      "share_removed_05": 0.11703373909933562,
+      "spectra_with_review": 7974
+    },
+    "Triple quad": {
+      "spectra": 4433,
+      "median_peaks": 16.0,
+      "median_share_removed_09": 0.0,
+      "share_removed_09": 0.31699995416978566,
+      "share_removed_05": 0.5339907422967048,
+      "spectra_with_review": 2180
+    }
+  },
+  "examples": [
+    {
+      "title": "Typical",
+      "sid": "MassBank_NISTformat:MSBNK-AAFC-AC000135"
+    },
+    {
+      "title": "Most noise",
+      "sid": "MassBank_NISTformat:MSBNK-Keio_Univ-KO004162"
+    },
+    {
+      "title": "Most peaks flagged",
+      "sid": "MassBank_NISTformat:MSBNK-MSSJ-MSJ00130"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[data] MassBank_NISTformat.msp: 118839 read, 63117 usable (positive mode, charge 1, MS2, m/z <= 1000); 1155 capped to the 200 most intense peaks
+       instrument classes: [('QTOF/TOF', 30647), ('Orbitrap/FT', 27800), ('Triple quad', 4439), ('Ion trap', 217), ('other', 14)]
+[data] gnps.mgf: 16032 read, 12194 usable (positive mode, charge 1, MS2, m/z <= 1000); 3379 capped to the 200 most intense peaks
+       instrument classes: [('Orbitrap/FT', 5999), ('QTOF/TOF', 5705), ('Ion trap', 373), ('Triple quad', 76), ('other', 41)]
+[data] example_5_spectra.mgf: 5 read, 5 usable (positive mode, charge 1, MS2, m/z <= 1000); 0 capped to the 200 most intense peaks
+       instrument classes: [('Orbitrap/FT', 5)]
+[library] MassBank library: 63117 usable spectra, 1155 capped at 200 peaks, 81276 windows; instrument classes {'QTOF/TOF': 30647, 'Orbitrap/FT': 27800, 'Triple quad': 4439, 'Ion trap': 217, 'other': 14}
+[gnps] library quality values: [('3', 7608), ('1', 4235), ('2', 351)]
+[gnps] curated subset 'GNPS gold': 4235 spectra, median peaks 106.0
+[jobs] 63122 jobs, about 81282 model windows; by condition: [(('MassBank library', 'library'), 63117), (('examples', 'example'), 5)]

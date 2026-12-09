@@ -1,0 +1,426 @@
+library,id,name,instrument_type,adduct,precursor_mz,expected_mz,delta_mz,fits_instead,mass_source,n_peaks,flagged,strong_far_above,strongest_far_above,signals,n_signals,run
+GNPS library,CCMSLIB00000424861,Scytophycin B M+H,LC-ESI-qTof,M+H,770.486,820.5206,-50.0346,,structure,200,45,1,0.075,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007084,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,61,31,29,0.265,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007085,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,62,31,40,0.343,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007083,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,75,28,33,0.231,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00004752909,makaluvamine C M+H,LC-ESI-qTof,M+H,202.1,203.1053,-1.0053,[M]+,structure,114,25,29,0.06,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00004752954,Methoxylated and dihydrogenated discorhabdin C (+2) M+H,LC-ESI-qTof,M+H,496.0,494.9788,1.0212,,structure,91,22,3,0.054,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00005723702,2-Isocyanotrachyopsane [C16H25N] M+H,LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,15,1,0.077,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007071,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,38,13,15,0.409,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00005723606,1-isothiocyanato [C16H25NS] M+H,LC-ESI-qTof,M+H,264.247,264.178,0.069,,structure,200,13,9,0.053,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007072,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,23,12,12,0.4,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000424894,Ambiguine_E_isonitrile M+H,LC-ESI-qTof,M+H,410.189,437.199,-27.01,,structure,89,12,4,0.25,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00005723580,"3-isocyanobisabolane-8,10-diene [C16H25N] M+H",LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,12,1,0.133,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00005723978,10-isocyano-4-amorphene [C16H25N] M+H,LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,12,1,0.133,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00000007073,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,22,11,11,0.467,many flagged peaks; precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,3,run7
+GNPS library,CCMSLIB00005723614,Axisonitrile 3 [C16H25N] M+H,LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,10,1,0.083,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run7
+MassBank library,MSBNK-MPI_for_Chemical_Ecology-CE000233,Cis-Zeatin-riboside-[d5],LC-ESI-ITFT,M+H,357.0,352.1615,4.8385,,formula,111,10,4,0.066,many flagged peaks; precursor m/z does not fit; strong peaks > 10 Da above precursor,3,run8
+GNPS library,CCMSLIB00010012058,linarin M+H,LC-ESI-qTof,M+H,593.187,593.1865,0.0005,,structure,200,101,81,0.697,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010012057,Vanillic acid M+H,LC-ESI-qTof,M+H,169.05,169.0495,0.0005,,structure,200,85,150,0.697,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223918,PSM2_GIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,897.82,nan,nan,,,200,73,17,0.643,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223919,PSM2_GIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,897.82,nan,nan,,,200,73,17,0.643,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000478560,Azithromycin M+Na,LC-ESI-qTof,M+Na,771.529,nan,nan,,,200,71,13,0.163,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00003134485,test1 M+H,LC-ESI-qTof,M+H,636.265,nan,nan,,,200,70,16,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018115840,Subtortin B M+H,LC-ESI-qTof,M+H,651.187,nan,nan,,,200,69,16,0.193,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424869,Cholesterol M+H,LC-ESI-qTof,M+H,387.3,nan,nan,,,200,67,24,0.475,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018115836,Subtortin A M+H-H2O,LC-ESI-qTof,M+H-H2O,557.649,nan,nan,,,200,65,5,0.327,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004679231,Dehydrosoyasaponin M+H,LC-ESI-qTof,M+H,941.503,nan,nan,,,200,63,1,0.132,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018115839,Subtortin B M+H-H2O,LC-ESI-qTof,M+H-H2O,583.696,nan,nan,,,189,62,10,0.4,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010129208,Stigmene L M+H,LC-ESI-qTof,M+H,250.2,250.1802,0.0198,,structure,189,60,64,0.261,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010129234,Stigmene J  M+H,LC-ESI-qTof,M+H,318.2,318.17,0.03,,structure,200,58,45,0.18,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000070281,Aerothionin (2Br79/2Br81) M+Na,LC-ESI-qToF,M+Na,840.851,nan,nan,,,149,55,3,0.061,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005721043,Salinosporamide A M+H,LC-ESI-qTof,M+H,314.115,314.1154,-0.0004,,structure,200,54,44,0.143,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010011915,Vanillic acid M+H,LC-ESI-qTof,M+H,169.069,169.0495,0.0195,,structure,145,53,95,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010012056,lobetyolin M+H,LC-ESI-qTof,M+H,397.186,397.1857,0.0003,,structure,200,53,36,0.211,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004679218,Ile/Leu Conjugated Muricholic acid M+H,LC-ESI-qTof,M+H,522.378,nan,nan,,,200,52,2,0.125,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018116006,Lacrymaric acid M+Na,LC-ESI-qTof,M+Na,413.526,nan,nan,,,200,48,4,0.187,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000579220,veraguamide D M+H,LC-ESI-qTof,M+H,703.469,nan,nan,,,193,47,4,0.094,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000075313,Desferrioxamine B M+H,DI-ESI-Hybrid FT,M+H,561.0,561.3606,-0.3606,,structure,200,45,91,0.235,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223922,PSM2_formyl-MGIIAGIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,769.38,nan,nan,,,200,45,39,0.964,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00014205515,sadivaethyne G M+Na,LC-ESI-qTof,M+Na,800.0,nan,nan,,,200,45,8,0.176,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723308,RA-XI M+H,LC-ESI-qTof,M+H,815.41,nan,nan,,,200,44,2,0.096,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723868,h_36_stanozolol_4bOH M+Na,ESI-qTof,M+Na,367.236,367.2356,0.0004,,structure,200,44,35,0.211,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012727681,SNA-60-367-19_41913_dereplictor_pv_1.37369e-38 M+H,LC-ESI-qTof,M+H,731.416,nan,nan,,,200,41,41,0.644,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424887,Sceptrin M+H,LC-ESI-qTof,M+H,619.0,nan,nan,,,200,38,1,0.095,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424921,Sceptrin M+H,LC-ESI-qTof,M+H,619.0,nan,nan,,,200,38,1,0.095,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430163,chlorogenic acid M+H,LC-ESI-qTof,M+H,355.103,355.1024,0.0006,,structure,200,38,33,0.171,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223959,Salinamide E M+H,LC-ESI-qTof,M+H,855.45,nan,nan,,,200,37,2,0.082,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223870,Rakicidin B M+H,ESI-qTof,M+H,621.422,621.4222,-0.0002,,structure,200,36,2,0.102,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223881,Diazaquinomicin C M+H,ESI-Maxis,M+H,383.197,nan,nan,,,200,35,1,0.076,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000072231,Prodiginine dimer plus phosphate M+H,DI-ESI-LTQ-FT-ICR,M+H,896.51,nan,nan,,,200,33,1,0.098,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223923,PSM2_GIIAGIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,716.77,nan,nan,,,200,33,30,0.794,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00006718047,solA M+H,LC-ESI-qTof,M+H,497.181,nan,nan,,,200,33,5,0.254,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00009919004,berberine M+H,LC-ESI-qTof,M+H,337.131,337.1309,0.0001,,structure,123,33,27,0.803,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00009919005,berberine M+H,LC-ESI-qTof,M+H,337.131,337.1309,0.0001,,structure,123,33,27,0.803,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223911,PSM1_GIIKVIKSLIEQFTGK M+H,LC-ESI-Ion Trap,M+H,887.63,nan,nan,,,200,31,13,0.328,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223932,PSMB1_SIVENGVGLLGKLFGF M+H,LC-ESI-Ion Trap,M+H,826.26,nan,nan,,,200,30,17,0.481,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723774,h_62_furazabol-m M+K,ESI-qTof,M+K,385.189,385.1888,0.0002,,structure,121,30,28,0.196,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010129235,triol P M+H,LC-ESI-qTof,M+H,325.3,325.2737,0.0263,,structure,120,30,27,0.134,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723725,h_68_calusterone M+Na,ESI-qTof,M+Na,339.229,339.2294,-0.0004,,structure,109,28,28,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223944,PSMB1_IVSIVENGVGLLGKLFGF M+H,LC-ESI-Ion Trap,M+H,931.81,nan,nan,,,200,27,8,0.254,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010127364,1-Stearoyl-2-hydroxy-sn-glycero-3-phosphocholine M+H,LC-ESI-qTof,M+H,351.222,nan,nan,,,200,27,2,0.318,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005435969,trimethyl desferrichrome M+H,LC-ESI-qTof,M+H,730.324,nan,nan,,,175,26,1,0.063,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005436317,PS(12:0_13:0) - 2-amino-3-[[3-dodecanoyloxy-2-tridecanoyloxypropoxy]-hydroxyphosphoryl]oxypropanoic acid2-amino-3-[[3-dodecanoyloxy-2-tridecanoyloxypropoxy]-hydroxyphosphoryl]oxypropanoic acid M+Na,LC-ESI-qTof,M+Na,660.385,nan,nan,,,155,26,8,0.171,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723712,h_116_1_androstenedione M+Na,ESI-qTof,M+Na,309.182,309.1825,-0.0005,,structure,200,26,43,0.483,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000070280,Aerothionin (4Br79) M+H,LC-ESI-qToF,M+H,814.871,nan,nan,,,88,25,1,0.132,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000072059,Acyl desferrioxamine C7 M+H,DI-ESI-LTQ-FT-ICR,M+H,645.46,nan,nan,,,200,25,8,0.139,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-mFam-MC21_000750,L-Aspartic acid,LC-ESI-QTOF,,309.032,nan,nan,,,44,25,26,0.156,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+GNPS library,CCMSLIB00000075363,Lactobacillic acid M+H,LC-ESI-qTof,M+H,297.28,nan,nan,,,200,24,1,0.099,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223915,PSM1_AGIIKVIKSLIEQFTGK M+H,LC-ESI-Ion Trap,M+H,923.07,nan,nan,,,200,24,2,0.06,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223931,PSMB1_VSIVENGVGLLGKLFGF M+H,LC-ESI-Ion Trap,M+H,875.25,nan,nan,,,200,23,10,0.786,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00001059266,Glidobactin P1 M+H,LC-ESI-qTof,M+H,689.935,nan,nan,,,200,23,7,0.232,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430287,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,23,12,0.211,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00016271164,SF2768 M+H,LC-ESI-qTof,M+H,337.186,337.187,-0.001,,structure,51,23,23,0.191,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-MPI_for_Chemical_Ecology-CE000542,Trans-Zeatin-riboside,LC-ESI-ITFT,M+H,352.161,352.1615,0.0,,formula,85,23,6,0.087,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+GNPS library,CCMSLIB00000070260,Palmyramide A M+H,LC-ESI-qTof,M+H,672.39,672.3855,0.0045,,structure,81,22,2,0.175,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000070278,Scalarin M+H,LC-ESI-qToF,M+H,445.303,nan,nan,,,200,22,2,0.064,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223916,PSM1_formyl-MGIIAGIIKVIKS M+H,LC-ESI-Ion Trap,M+H,687.27,nan,nan,,,200,22,16,0.702,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430161,chlorogenic acid M+H,LC-ESI-qTof,M+H,355.103,355.1024,0.0006,,structure,200,22,11,0.101,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430292,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,22,10,0.267,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005883415,CORTISOL 21-ACETATE - 50.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,21,2,0.06,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005883421,CORTISOL 21-ACETATE - 50.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,21,2,0.06,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012079421,Cyclo(DeltaPhenylalanine-L-Leucine M+H,LC-ESI-qTof,M+H,259.145,nan,nan,,,200,21,6,0.169,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430295,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,20,4,0.069,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000072045,Acyl desferrioxamine C10 M+Na,DI-ESI-LTQ-FT-ICR,M+Na,709.49,nan,nan,,,200,19,8,0.105,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223926,PSM4_VGTIIKIIKAIIDIFAK. M+H,LC-ESI-Ion Trap,M+H,928.91,nan,nan,,,200,19,2,0.146,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000579926,Lyciumin A M+H,LC-ESI-Orbitrap,M+H,874.33,874.373,-0.043,,structure,200,19,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00004684234,Psoriasis TOP1 biomarker - Unknown FeatureID=4112 M+H,LC-ESI-qTof,M+H,303.232,nan,nan,,,159,19,4,0.083,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723755,h_174_fluoxymesterone_m2 M+Na,ESI-qTof,M+Na,341.189,341.1887,0.0003,,structure,200,19,11,0.226,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000071748,Microcystin LR M+H,LC-ESI-qTof,M+H,995.61,995.556,0.054,,structure,50,18,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00010012967,780.798 M+H,LC-ESI-qTof,M+H,780.798,nan,nan,,,88,18,4,0.287,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430289,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,18,6,0.064,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430296,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,18,13,0.319,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430297,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,18,13,0.571,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012184003,Asterrelenin(MSE.20-45V) M+H,LC-ESI-qTof,M+H,432.402,432.1918,0.2102,,structure,200,18,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00016341637,Polymyxin M1 M+H,LC-ESI-qTof,M+H,579.371,nan,nan,,,183,18,17,0.419,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000072089,Ceramide C33:1 M+H,DI-ESI-LTQ-FT-ICR,M+H,523.476,nan,nan,,,200,17,1,0.064,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223920,PSM2_AGIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,932.74,nan,nan,,,200,17,5,0.537,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000839958,3-Methoxydebromoaplysiatoxin M+Na,LC-ESI-qTof,M+Na,629.3,nan,nan,,,89,17,1,0.067,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430285,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,17,15,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000839209,Salimyxin B M+H,LC-ESI-qTof,M+H,349.24,nan,nan,,,200,16,6,0.089,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723674,10-isothiocyanato-4-amorphene [C16H25NS] M+H,LC-ESI-qTof,M+H,264.147,264.178,-0.031,,structure,200,16,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005883417,CORTISOL 21-ACETATE - 70.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,16,2,0.056,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005883423,CORTISOL 21-ACETATE - 70.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,16,2,0.056,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00013579765,Ameriphalloidin M+H,LC-ESI-qTof,M+H,817.353,817.3549,-0.0019,,structure,200,16,1,0.051,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-Fukuyama_Univ-FU000275,GalNAcFucGlcNAcThrNAc-II,LC-ESI-QQ,M+H,863.0,714.2927,148.7073,,formula,52,16,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+GNPS library,CCMSLIB00000077260,LysoPAF C-16 M+H,LC-ESI-qTof,M+H,482.36,nan,nan,,,200,15,1,0.06,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223940,PSMy_QDIISTIGDLVKWIIDTVNKFTKK M+H,LC-ESI-Ion Trap,M+H,926.14,nan,nan,,,200,15,6,0.127,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723946,h_10_testosterone M-H2O+H,ESI-qTof,M-H2O+H,271.205,271.2056,-0.0006,,structure,187,15,5,0.19,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723979,2-thiocyanatopupukeanane [C16H25NS] M+H,LC-ESI-qTof,M+H,264.147,264.178,-0.031,,structure,200,15,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00011430162,chlorogenic acid M+H,LC-ESI-qTof,M+H,355.103,355.1024,0.0006,,structure,200,15,14,0.127,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011430294,isoquercetin M+H,LC-ESI-qTof,M+H,465.104,465.1028,0.0012,,structure,200,15,7,0.133,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018116007,Lacrymaric acid M+H-2H2O,LC-ESI-qTof,M+H-2H2O,355.515,nan,nan,,,58,15,3,0.211,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000070290,Apratoxin G M+Na,LC-ESI-qTof,M+Na,836.467,836.4603,0.0067,,structure,61,14,1,0.087,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223899,Putative novobiocin M+H,LC-ESI-qTof,M+H,613.232,nan,nan,,,41,14,2,0.188,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223939,PSMy_LVKWIIDTVNKFTKK M+H,LC-ESI-qTof,M+H,916.07,nan,nan,,,200,14,1,0.159,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424937,Sinensetin M+H,LC-ESI-qTof,M+H,373.125,nan,nan,,,200,14,4,0.085,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-MSSJ-MSJ00287,Okaramine A,ESI-ITTOF,M+H,521.255,521.2547,-0.0,,formula,115,14,1,0.075,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+MassBank library,MSBNK-NILU-NL0363,Bisphenol A dimethacrylate,ESI-QTOF,,365.175,nan,nan,,,29,14,11,0.278,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+GNPS library,CCMSLIB00000001613,Cyclomarin D M+H,LC-ESI-qTof,M+H,995.598,1013.607,-18.009,[M+H-H2O]+,structure,200,13,0,0.0,many flagged peaks; precursor m/z does not fit (fits [M+H-H2O]+),2,run7
+GNPS library,CCMSLIB00000223905,PSMy_DIISTIGDLVKWIIDTVNKFTKK M+H,LC-ESI-Ion Trap,M+H,882.77,nan,nan,,,200,13,8,0.167,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223924,PSM2_IIAGIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,697.52,nan,nan,,,200,13,11,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223925,PSM2_IIAGIIKFIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,697.52,nan,nan,,,200,13,11,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223929,PSMB2_IVDIVANGVGLLGKLFGF. M+H,LC-ESI-Ion Trap,M+H,916.82,nan,nan,,,200,13,2,0.229,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000478605,PEG polymer M+H,LC-ESI-qTof,M+H,557.013,nan,nan,,,200,13,4,0.061,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752924,purine 3 M+H,LC-ESI-qTof,M+H,180.1,nan,nan,,,44,13,21,0.088,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723862,h_193_quinbolone_m M+Na,ESI-qTof,M+Na,311.198,311.1981,-0.0001,,structure,37,13,15,0.24,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00009919249,Annularin F [M+Na] M+Na,LC-ESI-qTof,M+Na,233.042,233.042,-0.0,,structure,41,13,12,0.132,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012176130,darutoside M+Na,LC-ESI-qTof,M+Na,507.29,nan,nan,,,82,13,1,0.066,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-Fukuyama_Univ-FU000272,GalNAcFucGlcNAcThrNAc-I,LC-ESI-QQ,M+H,863.0,714.2927,148.7073,,formula,39,13,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+MassBank library,MSBNK-Fukuyama_Univ-FU000293,GalNAc2FucGlcNAcGA,LC-ESI-QQ,M+H,965.0,816.3244,148.6756,,formula,74,13,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+GNPS library,CCMSLIB00000223927,PSM4_TIIKIIKAIIDIFAK M+H,LC-ESI-Ion Trap,M+H,850.86,nan,nan,,,200,12,9,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000840420,Amphotericin X/B2 M+H,LC-ESI-qTof,M+H,938.514,938.5108,0.0032,,structure,200,12,1,0.063,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723601,[C16H25NS] M+H,LC-ESI-qTof,M+H,264.147,264.178,-0.031,,structure,200,12,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005723652,"3-Isocyanobisabolane-8,10-diene [C16H25N] M+H",LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,12,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005723846,h_266_oxandrolone_m3 M+K,ESI-qTof,M+K,343.167,343.167,-0.0,,structure,101,12,15,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00009919248,Annularin [M-H2O+H] M+H-H2O,LC-ESI-qTof,M+H-H2O,193.05,193.0495,0.0005,,structure,38,12,12,0.104,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00014205512,sadivaethyne H M+Na,LC-ESI-qTof,M+Na,800.0,nan,nan,,,200,12,1,0.06,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00018116005,Lacrymaric acid M+H-H2O,LC-ESI-qTof,M+H-H2O,373.523,nan,nan,,,200,12,6,0.076,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+MassBank library,MSBNK-Fukuyama_Univ-FU000289,GalNAcFucGlcNAcGA-II,LC-ESI-QQ,M+H,762.0,613.2451,148.7549,,formula,64,12,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+GNPS library,CCMSLIB00000075314,Desferrioxamine E M+H,DI-ESI-Hybrid FT,M+H,601.0,601.3556,-0.3556,,structure,200,11,22,0.113,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223904,N-AgrD_FDFITGILKNIGNIAA M+H,LC-ESI-Ion Trap,M+H,853.82,nan,nan,,,200,11,3,0.098,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223921,PSM2_FIKGLIEKFTGK M+H,LC-ESI-Ion Trap,M+H,691.59,nan,nan,,,200,11,11,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000223933,PSMB2_VDIVANGVGLLGKLFGF M+H,LC-ESI-Ion Trap,M+H,859.9,nan,nan,,,200,11,5,0.308,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723767,h_57_formebolone-m M-2H2O+H,ESI-qTof,M-2H2O+H,311.201,311.2006,0.0004,,structure,200,11,2,0.072,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723769,h_62_furazabol-m M+H,ESI-qTof,M+H,347.233,347.2329,0.0001,,structure,200,11,2,0.108,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723792,h_37_mesterolone-m2 M+Na,ESI-qTof,M+Na,327.229,327.2294,-0.0004,,structure,200,11,9,0.101,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00011431503,none M+H,LC-ESI-qTof,M+H,369.0,nan,nan,,,200,11,17,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012184005,WIN 64821(MSE.20-45V) M+H,LC-ESI-qTof,M+H,665.555,665.2871,0.2679,,structure,200,11,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+MassBank library,MSBNK-Fukuyama_Univ-FU000273,GalNAcFucGlcNAcThrNAc-I,LC-ESI-QQ,M+H,863.0,714.2927,148.7073,,formula,39,11,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+MassBank library,MSBNK-MPI_for_Chemical_Ecology-CE000606,DP5,LC-ESI-ITFT,M+Na,851.264,851.2639,0.0,,formula,67,11,9,0.834,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+GNPS library,CCMSLIB00000072552,1-hydroxyphenazine M+H,DI-ESI-Hybrid FT,M+H,197.0,197.0709,-0.0709,,structure,200,10,17,0.076,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424879,Manoalide M+H,LC-ESI-qTof,M+H,417.3,nan,nan,,,194,10,2,0.054,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424934,Sceptrin M+H,LC-ESI-qTof,M+H,310.0,nan,nan,,,183,10,6,0.114,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000840591,asterina 330 M+H,LC-ESI-Ion Trap,M+H,289.137,nan,nan,,,200,10,4,0.109,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752889,sudan B M+H,LC-ESI-QQQ,M+H,381.2,nan,nan,,,181,10,1,0.077,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723581,3-isocyanatotheonellin [C16H25N] M+H,LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005723603,Axisonitrile [C16H25N] M+H,LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005723653,"3-Isocyanobisabolane-8,10-diene [C16H25N] M+H",LC-ESI-qTof,M+H,232.15,232.206,-0.056,,structure,200,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00005723899,h_65_epitrenbolone M+K,ESI-qTof,M+K,309.125,309.1251,-0.0001,,structure,130,10,7,0.078,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723914,h_14_19_norandrosterone M+Na,ESI-qTof,M+Na,299.198,299.1981,-0.0001,,structure,40,10,10,0.279,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005725036,"3,11,19-tris(4-hydroxyphenyl)-20-oxahexacyclo[16.6.1.0,?.0?,?.0,?.0,?]pentacosa-1(25),4,6,8,12,14,16,21,23-nonaene-5,7,13,15,23-pentol M+Na",ESI-Orbitrap,M+Na,703.194,703.1939,0.0001,,structure,17,10,1,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005788022,statins M+H,LC-ESI-qTof,M+H,50.0,nan,nan,,,200,10,49,0.409,many flagged peaks; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012183968,Territrem B(10-30V+20V) M+H,LC-ESI-qTof,M+H,527.087,527.2276,-0.1406,,structure,200,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+GNPS library,CCMSLIB00012183993,Territrem B(10-30V+20V) M+H,LC-ESI-qTof,M+H,527.087,527.2276,-0.1406,,structure,200,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run7
+MassBank library,MSBNK-Fukuyama_Univ-FU000271,GalNAcFucGlcNAcThrNAc-I,LC-ESI-QQ,M+H,863.0,714.2927,148.7073,,formula,29,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+MassBank library,MSBNK-Fukuyama_Univ-FU000294,GalNAc2FucGlcNAcGA,LC-ESI-QQ,M+H,965.0,816.3244,148.6756,,formula,60,10,0,0.0,many flagged peaks; precursor m/z does not fit,2,run8
+MassBank library,MSBNK-mFam-MC02_000063,"1,2-dilignoceroyl-sn-glycero-3-phosphocholine",ESI-TOF,M+H,958.821,958.8198,0.0007,,formula,38,10,6,0.885,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+MassBank library,MSBNK-mFam-MC02_000064,"1,2-dilignoceroyl-sn-glycero-3-phosphocholine",ESI-TOF,M+H,958.821,958.8198,0.0007,,formula,27,10,6,0.612,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+MassBank library,MSBNK-mFam-MC02_000175,1-oleoyl-N-heptadecanoyl-D-erythro-sphingosine,ESI-TOF,M+H,816.781,816.7803,0.0007,,formula,39,10,9,1.0,many flagged peaks; strong peaks > 10 Da above precursor,2,run8
+GNPS library,CCMSLIB00000007090,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,53,9,5,0.092,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424916,Hapalindole A M+H,LC-ESI-qTof,M+H,305.203,339.1623,-33.9593,,structure,72,9,6,0.095,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723602,[C16H25NS] M+H,LC-ESI-qTof,M+H,264.147,264.178,-0.031,,structure,200,9,2,0.056,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752916,makaluvamine K M+H,LC-ESI-qTof,M+H,322.2,323.1628,-0.9628,[M]+,structure,88,8,4,0.121,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424893,Ambiguine_E_isonitrile M+H,LC-ESI-qTof,M+H,369.256,437.199,-67.943,,structure,200,7,4,0.124,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000080625,Diazaquinomycin E M+H,LC-ESI-qTof,M+H,397.184,397.2122,-0.0282,,structure,66,6,5,0.118,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000425002,Smenospongine M+H,LC-ESI-qTof,M+H,344.987,344.222,0.765,,structure,18,6,1,0.123,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000425026,Dictazoline E M+H,LC-ESI-qTof,M+H,241.116,495.2251,-254.1091,,structure,31,6,13,0.539,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000425001,ilimaquinone M+Na,LC-ESI-qTof,M+Na,433.006,381.2036,51.8024,,structure,27,5,4,0.235,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005435723,Leucinostatin F M+H putative observed in Leucinostatin A/B standard M+H,LC-ESI-Orbitrap,M+H,545.884,1090.7598,-544.8758,,structure,15,5,1,0.401,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005720298,Stigmasterol glucoside M+H,LC-ESI-Ion Trap,M+H,574.709,575.4306,-0.7216,[M]+,structure,40,5,4,0.486,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000007070,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,23,4,3,0.094,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424986,Scalarin M+H,LC-ESI-qTof,M+H,385.276,445.2949,-60.0189,,structure,29,4,1,0.2,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005435707,"Leucinostatin A, 2-L-leucine, N9-oxide ; Paecilotoxin H  M+H",LC-ESI-Orbitrap,M+H,567.896,1134.786,-566.89,,structure,33,4,2,0.241,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00006112491,OH-pseudocobalamin M+H,LC-ESI-Orbitrap,M+H,659.27,1259.6085,-600.3385,,structure,27,4,2,0.596,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00003142420,"Tobramycin, inactivated by phosphorylated 2'' M+H",LC-ESI-Orbitrap,M+H,189.088,548.2327,-359.1447,,structure,200,3,10,0.467,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752905,iodinated analogue of makaluvamine Q M+H,LC-ESI-qTof,M+H,328.0,329.002,-1.002,[M]+,structure,89,3,1,0.127,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752908,batzelline C M+H,LC-ESI-qTof,M+H,237.04,238.0504,-1.0104,[M]+,structure,138,3,1,0.068,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752945,discorhabdin C (+2) M+H,LC-ESI-qTof,M+H,464.0,462.9526,1.0474,,structure,161,3,1,0.051,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005435708,"Leucinostatin A, N9-Oxide ; Paecilotoxin K observed in Leucinostatin A and B standards M+H",LC-ESI-Orbitrap,M+H,617.922,1234.8385,-616.9165,,structure,114,3,1,0.067,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010129491,"C5-O-demethyl, C27-O-deglycoside K41-A M+NH4",LC-ESI-Orbitrap,M+NH4,693.42,822.4846,-129.0646,,structure,161,3,4,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012183953,6[(E)-2-carboxyvinyl]-hydroxyhexanoic acid-amestolkin M+H,LC-ESI-qTof,M+H,542.261,543.2463,-0.9853,[M]+,structure,200,3,2,0.088,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424845,Tjipanazole B M+H,LC-ESI-qTof,M+H,325.019,457.0716,-132.0526,,structure,7,2,1,0.667,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424846,Tjipanazole B M+H,LC-ESI-qTof,M+H,289.146,457.0716,-167.9256,,structure,21,2,13,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424917,Hapalindole D M+H,LC-ESI-qTof,M+H,201.047,337.1733,-136.1263,,structure,15,2,1,0.087,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424988,Scalarin M+H,LC-ESI-qTof,M+H,367.266,445.2949,-78.0289,,structure,5,2,1,0.185,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000425004,Smenospongine M+H,LC-ESI-qTof,M+H,269.002,344.222,-75.22,,structure,7,2,5,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000425005,Smenospongine M+H,LC-ESI-qTof,M+H,262.986,344.222,-81.236,,structure,5,2,2,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000839969,Monactin M+Na,LC-ESI-qTof,M+Na,751.0,773.4446,-22.4446,[M+H]+,structure,55,2,3,1.0,precursor m/z does not fit (fits [M+H]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004752959,C8-sterol isomerase inhibitor Naegleria fowleri Ameobia 1 M+Na,LC-ESI-Orbitrap,M+Na,435.17,438.1788,-3.0088,,structure,71,2,1,0.05,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005435706,Leucinostatin B M+H reference compound M+H,LC-ESI-Orbitrap,M+H,602.917,1204.8279,-601.9109,,structure,126,2,1,0.055,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010007687,HM-9A M+H,LC-ESI-qTof,M+H,229.05,257.0808,-28.0308,,structure,200,2,5,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010129706,bulbiferamide D M+H,LC-ESI-qTof,M+H,415.22,829.4355,-414.2155,,structure,131,2,6,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00012176138,darutoside M+Na,LC-ESI-qTof,M+Na,507.01,507.2928,-0.2828,,structure,92,2,1,0.054,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000007087,dehydrohaliclocyclin F dial M+H,DI-ESI-qTof,M+H,304.226,305.2349,-1.0089,[M]+,structure,18,1,1,0.09,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424735,Specioside M+H,DI-ESI-qTof,M+H,509.16,539.1759,-30.0159,,structure,12,1,1,0.105,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424790,Emodin M+H,DI-ESI-qTof,M+H,271.006,271.0601,-0.0541,,structure,10,1,1,0.14,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424839,Tjipanazole A1 M+H,LC-ESI-qTof,M+H,301.13,471.0873,-169.9573,,structure,5,1,2,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424898,Ambiguine_B_isonitrile M+H,LC-ESI-qTof,M+H,301.174,423.2198,-122.0458,,structure,10,1,1,0.175,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000424907,Ambiguine I isonitrile M+H,LC-ESI-qTof,M+H,376.227,403.238,-27.011,,structure,200,1,1,0.071,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000839970,Nonactin M+Na,LC-ESI-qTof,M+Na,736.9,759.429,-22.529,[M+H]+,structure,13,1,3,1.0,precursor m/z does not fit (fits [M+H]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00004684233,Anandamide O phosphorylcholine from Mulder Biochemistry 2006 45 38 11267 11277 M+H,LC-ESI-qTof,M+H,513.345,514.353,-1.008,[M]+,structure,15,1,1,0.2,precursor m/z does not fit (fits [M]+); strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00005723361,Undecyltyrazolone M+H,LC-ESI-qTof,M+H,334.222,344.222,-10.0,,structure,74,1,1,0.068,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00006716177,Viridamide B M+Na,LC-ESI-qTof,M+Na,848.38,868.577,-20.197,,structure,35,1,2,1.0,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00010007588,CNP0218789 M+H,LC-ESI-qTof,M+H,275.055,379.154,-104.099,,structure,31,1,17,0.153,precursor m/z does not fit; strong peaks > 10 Da above precursor,2,run7
+GNPS library,CCMSLIB00000072199,Polysaccharide Agarose x6 M+Na,DI-ESI-LTQ-FT-ICR,M+Na,976.343,nan,nan,,,200,53,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00009919283,"MolDiscovery Identification - Glucuronic_acid,_8CI,_9CI_6-Aminohexyl_glycoside M+H",LC-ESI-Orbitrap,M+H,294.154,294.1547,-0.0007,,structure,200,49,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00009918440,un M+H,LC-ESI-Orbitrap,M+H,545.36,nan,nan,,,200,45,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00001055095,Prespatane M+H,LC-ESI-Orbitrap,M+H,205.195,205.1951,-0.0001,,structure,200,39,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012273867,SL 32:0;2O|SL 17:0;O/15:0;O M+H,LC-ESI-qTof,M+H,590.449,nan,nan,,,200,39,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000478652,Psymberin M+H,LC-ESI-qTof,M+H,610.32,610.3222,-0.0022,,structure,187,38,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012558652,monchicamide D M+H,LC-ESI-Orbitrap,M+H,885.451,nan,nan,,,200,35,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723892,h_45_trenbolone_b 2M+Na,ESI-qTof,,563.313,nan,nan,,,200,34,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012558649,monchicamide A M+H,LC-ESI-Orbitrap,M+H,960.48,nan,nan,,,200,32,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012558659,monchicamide K M+H,LC-ESI-Orbitrap,M+H,995.528,nan,nan,,,200,32,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005885169,Caylobolide_B M+H,LC-ESI-QQQ,M+H,761.6,761.5773,0.0227,,structure,110,31,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840373,Rippquest_cyanobactin_hit_ISNGYLIP M+H,LC-ESI-qTof,M+H,858.481,nan,nan,,,114,29,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840443,Amphotericin-related compound mz 960 M+H,LC-ESI-qTof,M+H,960.52,nan,nan,,,200,29,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000223996,123 M+H,LC-ESI-qTof,M+H,981.4,nan,nan,,,200,28,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000223871,Akashin A M+H,ESI-qTof,M+H,476.077,476.0775,-0.0005,,structure,200,27,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000068208,Deoxyprepacifenol M+H,LC-ESIMS-qTOF,M+H,410.973,nan,nan,,,180,26,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000070287,Apratoxin F M+H,LC-ESI-qTof,M+H,828.5,828.494,0.006,,structure,73,26,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072102,Diglycosyl diacylglycerol C29 M+Na,DI-ESI-LTQ-FT-ICR,M+Na,873.598,nan,nan,,,200,26,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00001059076,Desferrirubin M+H,LC-ESI-Hybrid FT,M+H,958.47,958.4728,-0.0028,,structure,103,26,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00017425790,30 M+H,LC-ESI-qTof,M+H,483.344,nan,nan,,,200,26,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00130,Lycopene,LC-ESI-QTOF,M+H,537.446,537.4455,0.0,,formula,188,26,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301892,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,0.0,,formula,100,26,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000223917,PSM1_IAGIIKVIKSLIEQFTGK M+H,LC-ESI-Ion Trap,M+H,980.3,nan,nan,,,200,25,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723315,Ellagic acid-O-dihexoside M+H,LC-ESI-qTof,M+H,627.121,nan,nan,,,200,25,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005885131,unk M+H,LC-ESI-qTof,M+H,500.409,nan,nan,,,133,25,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR301884,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,0.0,,formula,100,25,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310406,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,-0.0,,formula,100,25,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000840422,Putative amphotericin-related compound M+H,LC-ESI-qTof,M+H,942.508,nan,nan,,,200,24,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000223897,Putative novobiocin M+H,LC-ESI-qTof,M+H,613.235,nan,nan,,,68,23,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012273863,Cer 27:3;2O|Cer 12:1;2O/15:2 M+H,LC-ESI-qTof,M+H,458.363,nan,nan,,,200,23,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00142,"gamma,gamma-Carotene",LC-ESI-QTOF,,536.438,nan,nan,,,123,23,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00012060272,abietic acid M+H,LC-ESI-Orbitrap,M+H,303.232,nan,nan,,,200,22,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012060273,abietic acid M+H,LC-ESI-Orbitrap,M+H,303.232,nan,nan,,,200,22,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR300712,Thalsimine,LC-ESI-QTOF,M+H,637.291,637.2908,0.0,,formula,200,22,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000001547,3-Des-Microcystein_LR M+H,LC-ESI-qTof,M+H,981.54,981.5404,-0.0004,,structure,200,21,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840442,Deoxyamphotericin A M+H,LC-ESI-qTof,M+H,910.515,nan,nan,,,200,21,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00002053741,Perondropril M+H,LC-ESI-Orbitrap,M+H,369.238,369.2384,-0.0004,,structure,200,21,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005721067,Sydonol M+H,LC-ESI-qTof,M+H,253.18,253.1798,0.0002,,structure,200,21,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012060270,Sandaracopimaric_acid M+H,LC-ESI-Orbitrap,M+H,303.232,nan,nan,,,99,21,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012060380,Test M+H,LC-ESI-qTof,M+H,981.54,nan,nan,,,200,21,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00129,Diatoxanthin,LC-ESI-QTOF,M+H,567.42,567.4197,0.0,,formula,103,21,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR300692,Thalsimine,LC-ESI-QTOF,M+H,637.291,637.2908,0.0,,formula,200,21,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301087,Thalsimidine,LC-ESI-QTOF,M+H,623.275,623.2752,0.0,,formula,200,21,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310673,Soyasapogenol B base + O-HexA+HexA+dHex,LC-ESI-QTOF,M+H,955.485,955.4897,-0.0045,,formula,51,21,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000424864,Scytophycin D M+H,LC-ESI-qTof,M+H,822.545,822.5362,0.0088,,structure,200,20,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00003739958,Coeli-01 M+H,LC-ESI-qTof,M+H,491.252,nan,nan,,,200,20,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012194715,Dereplicator+ Identification - Nonoxynol-9 M+H,LC-ESI-qTof,M+H,617.425,617.4259,-0.0009,,structure,200,20,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00145,zeta-Carotene,LC-ESI-QTOF,,541.477,nan,nan,,,103,20,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000429792,Amphotericin A M+H,LC-ESI-qTof,M+H,926.0,926.5108,-0.5108,,structure,200,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00002053743,Perondropril-O-glucuronide M+H,LC-ESI-Orbitrap,M+H,545.271,nan,nan,,,200,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679309,Mephedrone M+H,LC-ESI-Orbitrap,M+H,178.123,178.1226,0.0004,,structure,200,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679320,Phencyclidine M+H,LC-ESI-Orbitrap,M+H,244.206,244.206,0.0,,structure,196,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004680094,Biotin 2M+H,LC-ESI-Orbitrap,,489.18,nan,nan,,,200,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723314,Ellagic acid-O-Glucuronic acid -O-Rha M+H,LC-ESI-qTof,M+H,627.121,nan,nan,,,200,19,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012451857,Seritranin B M+H,ESI-Orbitrap,M+H,233.117,233.1172,-0.0002,,structure,200,19,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR301067,Thalsimidine,LC-ESI-QTOF,M+H,623.275,623.2752,0.0,,formula,200,19,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00002053742,Perondroprilat M+H,LC-ESI-Orbitrap,M+H,341.207,341.2071,-0.0001,,structure,200,18,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR301047,Thalsimidine,LC-ESI-QTOF,M+H,623.275,623.2752,0.0,,formula,200,18,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR303822,Ginkgolide B,LC-ESI-QTOF,M+H,425.144,425.1442,0.0,,formula,200,18,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000001568,Halovir B M+Na,LC-ESI-qTof,M+Na,860.584,860.5831,0.0009,,structure,61,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072061,Acyl desferrioxamine C9 M+H,DI-ESI-LTQ-FT-ICR,M+H,673.492,nan,nan,,,200,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072088,Ceramide C32:1 M+H,DI-ESI-qTof,M+H,509.46,nan,nan,,,200,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000223960,desmethylsalinamide E M+H,LC-ESI-qTof,M+H,841.44,nan,nan,,,200,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000531499,Lactosylceramide 24:1 M+H,LC-ESI-qTof,M+H,972.736,nan,nan,,,108,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00001055080,To identify respective metabolite M+H,LC-ESI-qTof,M+H,515.0,nan,nan,,,79,17,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00014205514,sadivaethyne F M+H,LC-ESI-qTof,M+H,800.0,nan,nan,,,200,17,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR303809,Ginkgolide B,LC-ESI-QTOF,M+H,425.144,425.1442,0.0,,formula,200,17,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000072060,Acyl desferrioxamine C8 M+H,DI-ESI-LTQ-FT-ICR,M+H,659.476,nan,nan,,,200,16,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000478123,Amphotericin B M+H,LC-ESI-qTof,M+H,924.493,924.4951,-0.0021,,structure,200,16,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004681480,E-Dehydroxy-Albicidin M+H,LC-ESI-Orbitrap,M+H,827.27,827.2671,0.0029,,structure,200,16,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006126870,Maedamide M+Na,LC-ESI-QQQ,M+Na,985.4,985.5257,-0.1257,,structure,26,16,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006126985,Viequeamide_A M+Na,LC-ESI-QQQ,M+Na,826.2,826.4937,-0.2937,,structure,65,16,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00112,Lutein,LC-ESI-QTOF,M+H,569.435,569.4353,-0.0,,formula,110,16,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301851,(+)-Tubocurarine chloride,LC-ESI-QTOF,M+H,609.296,609.2959,0.0,,formula,156,16,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000070289,Apratoxin G M+H,LC-ESI-qTof,M+H,814.484,814.4783,0.0057,,structure,57,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072042,Acyl desferrioxamine 727a M+H,DI-ESI-LTQ-FT-ICR,M+H,727.57,nan,nan,,,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000579270,Surugamide A M+H,LC-ESI-qTof,M+H,912.599,nan,nan,,,181,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679321,Methoxetamine M+H,LC-ESI-Orbitrap,M+H,248.165,248.1645,0.0005,,structure,71,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005721069,Diorcinol M+H,LC-ESI-qTof,M+H,231.1,231.1016,-0.0016,,structure,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723326,Quercetin--Rha M+H,LC-ESI-qTof,M+H,449.361,nan,nan,,,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579007,Alpha-amanitin M+H,LC-ESI-qTof,M+H,919.359,919.3614,-0.0024,,structure,76,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579768,Ameriviroidin M+H,LC-ESI-qTof,M+H,915.376,915.3764,-0.0004,,structure,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579769,Ameriviroisin M+H,LC-ESI-qTof,M+H,931.37,931.3713,-0.0013,,structure,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579775,Ameriviroisin M+H,LC-ESI-Orbitrap,M+H,931.369,931.3713,-0.0023,,structure,200,15,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013582698,Beta-amanitin M+H,LC-ESI-qTof,M+H,920.347,920.3455,0.0015,,structure,200,15,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR310677,Hederagenin base + O-dHex-Hex-Hex,LC-ESI-QTOF,M+H,943.525,943.5261,-0.0013,,formula,91,15,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00001059681,xenobactin M+H,LC-ESI-qTof,M+H,756.426,nan,nan,,,200,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679311,Amphetamine M+H,LC-ESI-Orbitrap,M+H,136.112,136.1121,-0.0001,,structure,200,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679318,Alpha-pyrrolidinovalerophenone M+H,LC-ESI-Orbitrap,M+H,232.17,232.1696,0.0004,,structure,200,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005883416,CORTISOL 21-ACETATE - 60.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005883422,CORTISOL 21-ACETATE - 60.0 eV M+H,ESI-Orbitrap,M+H,405.227,405.2272,-0.0002,,structure,200,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579012,Gamma_amanitin M+H,LC-ESI-Orbitrap,M+H,903.366,903.3665,-0.0005,,structure,40,14,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579774,Ameriviroidin M+H,LC-ESI-Orbitrap,M+H,915.375,915.3764,-0.0014,,structure,47,14,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-ACES_SU-AS001114,Avermectin,LC-ESI-QFT,M+NH4,890.522,890.526,-0.0038,,formula,43,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-BGC_Munich-RP027103,Allocholic Acid,LC-ESI-QTOF,M+H,409.295,409.2949,0.0,,formula,115,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-PFOS_research_group-FFF00209,Dihydrotestosterone,LC-APPI-QQ,M+H,291.3,291.2319,0.0681,,formula,200,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR300672,Thalsimine,LC-ESI-QTOF,M+H,637.291,637.2908,0.0,,formula,200,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR303835,Ginkgolide B,LC-ESI-QTOF,M+H,425.144,425.1442,0.0,,formula,200,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304429,Ginsenoside Rg5,LC-ESI-QTOF,M+H,767.494,767.494,0.0,,formula,62,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000753,N-ACETYLSEROTONIN,LC-ESI-QTOF,M+H,219.113,219.1128,0.0007,,formula,84,14,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000772,17-Methyltestosterone,LC-ESI-QTOF,M+H,303.235,303.2319,0.0028,,formula,53,14,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000070268,Kabiramide C M+H,LC-ESI-qToF,M+H,942.52,nan,nan,,,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000424877,Tolytoxin M+H,LC-ESI-qTof,M+H,850.537,850.5311,0.0059,,structure,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000478651,Methyl Psymberin M+H,LC-ESI-qTof,M+H,624.33,nan,nan,,,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723332,Luteolin-Rha M+H,LC-ESI-qTof,M+H,433.114,nan,nan,,,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006709932,Legumenin M+H,LC-ESI-Orbitrap,M+H,992.416,992.4149,0.0011,,structure,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00008851196,Amino acids M+H,LC-ESI-Orbitrap,M+H,136.076,nan,nan,,,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012273864,Cer 27:3;2O|Cer 12:2;2O/15:1 M+H,LC-ESI-qTof,M+H,458.366,nan,nan,,,200,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579010,Amaninamide M+H,LC-ESI-Orbitrap,M+H,903.365,903.3665,-0.0015,,structure,52,13,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013582699,Beta-amanitin M+H,LC-ESI-Orbitrap,M+H,920.347,920.3455,0.0015,,structure,126,13,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-RIKEN-PR301796,Oxyacanthine,LC-ESI-QTOF,M+H,609.296,609.2959,0.0,,formula,200,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301895,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,0.0,,formula,112,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR303812,Ginkgolide B,LC-ESI-QTOF,M+H,425.144,425.1442,0.0,,formula,200,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR303853,Asiaticoside,LC-ESI-QTOF,M+H,959.521,959.521,0.0,,formula,174,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304348,Saikosaponin C,LC-ESI-QTOF,M+H,927.531,927.5312,0.0,,formula,47,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310403,Saikosaponin C,LC-ESI-QTOF,M+H,927.531,927.5312,0.0,,formula,47,13,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000657,CORTISOL,LC-ESI-QTOF,M+H,363.215,363.2166,-0.0017,,formula,200,13,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000075065,Arylomycin A1 iso-C11,LC-ESI-LTQ-FTICR,,811.0,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000075067,Arylomycin A2 M+H,LC-ESI-qTof,M+H,825.0,825.4393,-0.4393,,structure,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000223898,Putative novobiocin M+H,LC-ESI-qTof,M+H,613.237,nan,nan,,,58,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000424882,6-hydroxy-7-methyoxyscytophycin E M+H,LC-ESI-qTof,M+H,852.552,852.5468,0.0052,,structure,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840419,Dehydrated amphotericin B M+H,LC-ESI-qTof,M+H,906.488,nan,nan,,,110,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840441,Dehydrated amphotericin B M+H,LC-ESI-qTof,M+H,906.488,nan,nan,,,110,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00001059669,taxlllaid C M+H,LC-ESI-qTof,M+H,858.528,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00001059676,xentrivalpeptide i M+H,LC-ESI-qTof,M+H,874.501,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005434447,Amoxicilin - Dark Web Drugs 2M+Na,ESI-Orbitrap,,753.197,nan,nan,,,20,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005691916,Desacetybufotalin M+H,LC-ESI-qTof,M+H,417.229,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005721070,Diorcinol D M+H,LC-ESI-qTof,M+H,299.16,299.1642,-0.0042,,structure,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723405,Molassamide M+NH4,LC-ESI-Orbitrap,M+NH4,980.509,980.5088,0.0002,,structure,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723788,h_31_mesterolone 2M+H,ESI-qTof,,609.488,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723867,h_36_stanozolol_4bOH 2M+Na,ESI-qTof,,711.482,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006126856,Pectenotoxin-2 M+NH4,LC-ESI-Orbitrap,M+NH4,876.509,876.5104,-0.0014,,structure,93,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006126986,Maedamide M+Na,LC-ESI-QQQ,M+Na,985.5,985.5257,-0.0257,,structure,24,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012176212,asdf M+H,LC-ESI-qTof,M+H,233.185,nan,nan,,,71,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012558657,monchicamide I M+H,LC-ESI-Orbitrap,M+H,851.475,nan,nan,,,200,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579011,Alpha-amanitin M+H,LC-ESI-Orbitrap,M+H,919.359,919.3614,-0.0024,,structure,101,12,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00013579776,Viroin M+H,LC-ESI-Orbitrap,M+H,881.369,881.3709,-0.0019,,structure,46,12,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-MSSJ-MSJ00120,Alloxanthin,LC-ESI-QTOF,M+H,565.404,565.404,-0.0,,formula,132,12,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304030,Schisandrin,LC-ESI-QTOF,M+H,433.222,433.2221,0.0,,formula,200,12,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC21_000100,Sclareol,LC-ESI-QTOF,M-2H2O+H,273.258,273.2577,0.0,,formula,99,12,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000754,4-QUINOLINECARBOXYLATE,LC-ESI-QTOF,M+H,174.055,174.055,0.0004,,formula,59,12,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000001807,Microcystein_LR M+H,LC-ESI-Ger,M+H,995.5,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000075013,Napsamycin A M+H,LC-ESI-LTQ-FTICR,M+H,853.0,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000075014,Napsamycin A M+H,LC-ESI-LTQ-FTICR,M+H,853.0,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000076749,Cholic Acid M+H,LC-ESI-qTof,M+H,409.289,nan,nan,,,75,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000424926,amphibactin G M+H,LC-ESI-Hybrid FT,M+H,902.544,nan,nan,,,35,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840440,Amphotericin-related compound mz 888 M+H,LC-ESI-qTof,M+H,888.476,nan,nan,,,132,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00002053744,Perondropril-hydroxylated M+H,LC-ESI-Orbitrap,M+H,351.228,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00003061047,zearalenone M+H,LC-ESI-Orbitrap,M+H,319.154,319.154,0.0,,structure,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679312,"3,4-Dimethoxyphenethylamine M+H",LC-ESI-Orbitrap,M+H,182.117,182.1176,-0.0006,,structure,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00004679367,"(1-Pentyl-1H-indol-3-yl)(2,2,3,3-tetramethylcyclopropyl)methanone M+H",LC-ESI-Orbitrap,M+H,312.232,312.2322,-0.0002,,structure,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723411,Loggerpeptin A M+H,LC-ESI-Orbitrap,M+H,993.529,993.5292,-0.0002,,structure,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005723951,h_298_bicalutamide 2M+Na,ESI-qTof,,883.111,nan,nan,,,50,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005724318,Resveratrol M+H,LC-ESI-Orbitrap,M+H,229.085,229.0859,-0.0009,,structure,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005725400,"3-methyl-5-[3-methyl-11-(4-methyl-5-oxooxolan-2-yl)-5-oxa-10-azatricyclo[8.3.0.0,?]tridecan-4-yl]-2,5-dihydrofuran-2-one 2M+K",ESI-Orbitrap,,817.404,nan,nan,,,20,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005725456,"3-{4-[(7-hydroxy-6-methoxy-2-methyl-1,2,3,4-tetrahydroisoquinolin-1-yl)methyl]phenoxy}-10',11'-dimethoxy-5'-methyl-5'-azaspiro[cyclohexane-1,2'-tricyclo[6.3.1.0?,]dodecane]-1'(12'),2,5,8',10'-pentaen-4-one M+K",ESI-Orbitrap,M+K,647.252,647.2518,0.0002,,structure,15,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006126868,Kurahyne M+Na,LC-ESI-QQQ,M+Na,861.6,861.5824,0.0176,,structure,28,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00010011934,bme adduct M+H,LC-ESI-qTof,M+H,571.268,nan,nan,,,196,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00010011935,BME ADDUCT M+H,LC-ESI-qTof,M+H,571.0,nan,nan,,,196,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00010128923,1-Hexadecanoyl-sn-glycerol M+H,LC-ESI-qTof,M+H,331.283,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00010129713,Surugamide E M+H,LC-ESI-qTof,M+H,898.605,nan,nan,,,200,11,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00015619729,AmerivirosamanideC M+H,LC-ESI-qTof,M+H,986.574,nan,nan,,,56,11,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-JEOL_Ltd-JEL00016,JSTX-3,MALDI-TOFTOF,,604.322,nan,nan,,,92,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ00141,gamma-Carotene,LC-ESI-QTOF,,536.438,nan,nan,,,130,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ01664,Brotizolam,LC-ESI-QQ,M+H,392.957,392.9571,-0.0,,formula,124,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301879,alpha-Hederin,LC-ESI-QTOF,M+H,751.463,751.4627,0.0,,formula,127,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304330,Soyasaponin Bb,LC-ESI-QTOF,M+H,943.526,943.5261,0.0,,formula,200,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304332,Ginsenoside F3,LC-ESI-QTOF,M+H,771.489,771.4889,0.0,,formula,61,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304338,Ginsenoside F3,LC-ESI-QTOF,M+H,771.489,771.4889,0.0,,formula,62,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304433,Ginsenoside Rg5,LC-ESI-QTOF,M+H,767.494,767.494,0.0,,formula,49,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310398,Ginsenoside F3,LC-ESI-QTOF,M+H,771.489,771.4889,0.0,,formula,61,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310659,Medicagenic acid base + O-Hex-Malonylate,LC-ESI-QTOF,M+H,751.399,751.3899,0.0086,,formula,64,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC02_000514,Misoprostol,ESI-TOF,M+H,383.28,383.2792,0.0007,,formula,90,11,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC02_000516,8-iso Prostaglandin E2 isopropyl ester,ESI-TOF,M+H,395.28,395.2792,0.0007,,formula,87,11,0,0.0,many flagged peaks,1,run8
+GNPS library,CCMSLIB00000001766,Phormidamide MCl+Na,LC-ESI-Ger,,898.9,nan,nan,,,135,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000006862,Triacetylfusarinine C [Fe3+] M+Na,DI-ESI-Ion Trap,M+Na,928.0,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000071749,[D-Asp3]microcystin-LR M+H,LC-ESI-LCQ,M+H,981.47,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072197,Polysaccharide Agarose x5 M+Na,DI-ESI-LTQ-FT-ICR,M+Na,814.287,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072211,Polysaccharide Hexose x4 M+K,DI-ESI-LTQ-FT-ICR,M+K,705.189,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072214,Polysaccharide Hexose x5 M+K+H2O,DI-ESI-LTQ-FT-ICR,M+K+H2O,885.255,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000072215,Polysaccharide Hexose x5 M+K,DI-ESI-LTQ-FT-ICR,M+K,867.244,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000574963,Prenylagaramide_B M+H,LC-ESI-qTof,M+H,929.512,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00000840417,Amphotericin A M+H,LC-ESI-qTof,M+H,926.518,926.5108,0.0072,,structure,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00003061219,zearalenone M+H,LC-ESI-Orbitrap,M+H,319.15,319.154,-0.004,,structure,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00003061498,zearalenone M+H,LC-ESI-Orbitrap,M+H,319.15,319.154,-0.004,,structure,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005716871,965_from_20200217_52724_sample[M+H]_NAICONS M+H,LC-ESI-Ion Trap,M+H,965.454,nan,nan,,,29,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005724590,"6,7-dimethoxy-2H-chromen-2-one M+Na",ESI-Orbitrap,M+Na,229.047,229.0471,-0.0001,,structure,13,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005725028,8-[1-(acetyloxy)-4-oxo-5-[(3E)-2-oxopent-3-en-1-yl]cyclopent-2-en-1-yl]octanoic acid M+H,ESI-Orbitrap,M+H,365.196,365.1959,0.0001,,structure,16,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005725346,"methyl (1R,14S,15E)-15-ethylidene-17-methyl-12-oxo-10,17-diazatetracyclo[12.3.1.0,.0?,?]octadeca-3(11),4,6,8-tetraene-18-carboxylate M+Na",ESI-Orbitrap,M+Na,375.168,375.1679,0.0001,,structure,51,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005885162,Alotamide_analog M+H,LC-ESI-QQQ,M+H,636.3,nan,nan,,,43,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00005885171,Odobromoamide M+H,LC-ESI-QQQ,M+H,767.1,767.3589,-0.2589,,structure,29,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00006716197,652.40 M+H,LC-ESI-qTof,M+H,652.402,nan,nan,,,50,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012060398,1-Palmitoyl-2-oleoyl-3-linoleoyl-rac-glycerol M+Na,LC-ESI-qTof,M+Na,879.734,879.7412,-0.0072,,structure,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012194769,Uvariasolin III_37.5eV M+H,LC-ESI-qTof,M+H,639.463,639.483,-0.02,,structure,200,10,0,0.0,many flagged peaks,1,run7
+GNPS library,CCMSLIB00012273862,Cer 26:0;3O|Cer 13:0;2O/13:0;O M+H,LC-ESI-qTof,M+H,426.394,nan,nan,,,200,10,0,0.0,many flagged peaks,1,run7
+MassBank library,MSBNK-BGC_Munich-RP002502,Docosahexaenoyl Ethanolamide,LC-ESI-QTOF,M+H,372.29,372.2897,-0.0,,formula,60,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ00111,Lutein,LC-ESI-QTOF,M+H,569.435,569.4353,-0.0,,formula,109,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ00128,Diatoxanthin,LC-ESI-QTOF,M+H,567.42,567.4197,0.0,,formula,111,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ00139,beta-Carotene,LC-ESI-QTOF,,536.438,nan,nan,,,141,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-MSSJ-MSJ00504,2-(4-Methylphenyl)ethylamine,LC-ESI-QQ,M+H,136.112,136.1121,-0.0,,formula,63,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301213,(-)-B-Hydrastine,LC-ESI-QTOF,M+H,384.144,384.1442,0.0,,formula,156,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301886,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,0.0,,formula,88,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR301887,Madecassoside,LC-ESI-QTOF,M+H,975.516,975.5159,0.0,,formula,120,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304340,Ginsenoside F3,LC-ESI-QTOF,M+H,771.489,771.4889,0.0,,formula,74,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR304418,Ginsenoside Rg5,LC-ESI-QTOF,M+H,767.494,767.494,0.0,,formula,45,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-RIKEN-PR310397,Ginsenoside Rg5,LC-ESI-QTOF,M+H,767.494,767.494,-0.0,,formula,45,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-Waters-WA000011,Abamectin B1a,LC-ESI-QQ,M+NH4,890.7,890.526,0.174,,formula,104,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC01_000093,"(20R)-22,26-Epimino-5alpha-cholestan-3beta,16alpha,20-triol",APCI-ITFT,M+H,434.363,434.3629,0.0006,,formula,29,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000561,PANTOTHENATE,LC-ESI-QTOF,M+H,220.118,220.1179,-0.0002,,formula,80,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000608,LIPOAMIDE,LC-ESI-QTOF,M+H,206.066,206.0668,-0.0004,,formula,73,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000659,NICOTINE,LC-ESI-QTOF,M+H,163.12,163.123,-0.003,,formula,49,10,0,0.0,many flagged peaks,1,run8
+MassBank library,MSBNK-mFam-MC23_000685,DETHIOBIOTIN,LC-ESI-QTOF,M+H,215.141,215.139,0.0016,,formula,100,10,0,0.0,many flagged peaks,1,run8
