@@ -1,0 +1,65 @@
+name: Library search
+
+# Run 9: does cleaning help library search? Uses the bits already computed in runs 7 (GNPS) and 8 (MassBank), so no
+# model is needed; downloads the libraries again only for their metadata (compound, precursor m/z). Free runner,
+# about 15 minutes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/search_benchmark.py"
+      - ".github/workflows/search.yml"
+  workflow_dispatch:
+    inputs:
+      max_queries:
+        description: "Queries per experiment"
+        default: "6000"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library-search
+  cancel-in-progress: true
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy matplotlib rdkit==2025.3.6
+
+      - name: Download MassBank and GNPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/massbank data/gnps
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+          curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://external.gnps2.org/gnpslibrary/GNPS-LIBRARY.mgf" \
+            || curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1"
+
+      - name: Metadata
+        run: |
+          python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp --gnps data/gnps/gnps.mgf \
+            --n-massbank 0 --n-gnps 0 --n-gnps-curated 0 --replicate-windows 0 --gnps-replicate-windows 0 \
+            --out jobinfo/jobs.jsonl.gz
+
+      - name: Library search with and without cleaning
+        run: |
+          python scripts/search_benchmark.py --massbank results/run8 --gnps results/run7 \
+            --meta jobinfo/library_meta.csv.gz --out results/search --max-queries "${{ inputs.max_queries || '6000' }}"
+          cat results/search/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/search
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: library search (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push

@@ -1,0 +1,293 @@
+"""Does cleaning help library search? (run 9, no model needed: uses the bits of runs 7 and 8)
+
+A query spectrum is searched in a library: candidates within 0.02 Da of its precursor m/z, ranked by cosine
+similarity (square-root intensities, peaks matched within 0.02 Da). The query is identified if the best-scoring
+compound (first block of the InChIKey) is the right one. Counted are only queries whose compound is in the library.
+
+Experiments (high-resolution spectra only: QTOF/TOF and Orbitrap/FT):
+  * MassBank across labs: each MassBank spectrum against the MassBank spectra of the other contributors;
+  * GNPS against MassBank, and MassBank against GNPS (the raw library as query or as library).
+Variants, applied to query and library alike unless stated:
+  * raw:       all peaks of the scored spectra (the 200 strongest, m/z < 1000);
+  * clean:     clean v1.1 (--max-noise 0.5 for MassBank, 0.9 for GNPS; strong peaks are kept);
+  * intensity: per spectrum the same number of peaks removed as clean, the weakest ones;
+  * random:    per spectrum the same number of peaks removed as clean, chosen at random;
+  * and clean on one side only.
+If clean beats raw but not intensity, the model adds nothing to removing weak peaks.
+
+    python scripts/search_benchmark.py --massbank results/run8 --gnps results/run7 --meta library_meta.csv.gz \
+        --out results/search
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import json
+import random
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import numpy as np
+
+import pp_data as pp
+from library_report import LOW_MASS, decide, read_peaks
+
+HIRES = {"QTOF/TOF", "Orbitrap/FT"}
+VARIANTS = ["raw", "clean", "intensity", "random"]
+MEASURES = ["cosine", "entropy"]
+COMBOS = [("raw", "raw"), ("clean", "clean"), ("intensity", "intensity"), ("random", "random"),
+          ("clean", "raw"), ("raw", "clean")]
+LABEL = {"raw": "raw", "clean": "clean (model)", "intensity": "weakest peaks removed",
+         "random": "random peaks removed"}
+
+
+def load(run: Path, meta: dict, threshold: float, rule: dict, library: str) -> dict:
+    """High-resolution spectra with a known compound, with the peak masks of the four variants."""
+    out = {}
+    for sid, d in read_peaks(run / "peaks.csv.gz").items():
+        m = meta.get(sid)
+        if m is None or m["instrument_class"] not in HIRES:
+            continue
+        ik = pp.compound_key(m)[:14]
+        if len(ik) < 14 or not ik.isalpha():
+            continue
+        remove, _, _ = decide(rule, d, threshold)
+        eligible = d["scored"] & (d["mz"] >= LOW_MASS) & (d["rel"] < rule.get("strong_rel", 0.05))
+        n = int(remove.sum())
+        cand = np.flatnonzero(eligible)
+        weakest = cand[np.argsort(d["rel"][cand], kind="stable")[:n]]
+        rnd = np.random.default_rng(abs(hash(sid)) % 2**32)
+        chosen = rnd.choice(cand, size=min(n, len(cand)), replace=False) if n else np.array([], dtype=int)
+        masks = {"raw": np.ones(len(d["mz"]), bool), "clean": ~remove}
+        for name, idx in (("intensity", weakest), ("random", chosen)):
+            mk = np.ones(len(d["mz"]), bool)
+            mk[idx] = False
+            masks[name] = mk
+        contributor = sid.split(":", 1)[-1].split("-")[1] if library == "MassBank" else library
+        out[sid] = {"mz": d["mz"], "x": d["rel"], "masks": masks, "ik": ik, "prec": float(m["precursor_mz"]),
+                    "contributor": contributor, "removed": n, "peaks": len(d["mz"]), "library": library,
+                    "name": m["name"]}
+    return out
+
+
+def _entropy(p: np.ndarray) -> float:
+    p = p[p > 0]
+    return float(-(p * np.log(p)).sum())
+
+
+def _weighted(x: np.ndarray) -> np.ndarray:
+    """Intensities summing to 1, low-entropy spectra flattened as in Li et al. (2021)."""
+    p = x / x.sum()
+    h = _entropy(p)
+    if h < 3:
+        p = p ** (0.25 + 0.25 * h)
+        p = p / p.sum()
+    return p
+
+
+def similarity(mz1, x1, mz2, x2, tol=0.02) -> tuple[float, float]:
+    """Cosine of square-root intensities and entropy similarity, from one greedy assignment: peak pairs within tol,
+    largest intensity products first, each peak used once."""
+    if len(mz1) == 0 or len(mz2) == 0:
+        return 0.0, 0.0
+    lo = np.searchsorted(mz2, mz1 - tol, "left")
+    hi = np.searchsorted(mz2, mz1 + tol, "right")
+    cnt = hi - lo
+    pairs: list[tuple[int, int]] = []
+    if cnt.sum():
+        i = np.repeat(np.arange(len(mz1)), cnt)
+        j = np.concatenate([np.arange(a, b) for a, b in zip(lo, hi) if b > a])
+        used1, used2 = set(), set()
+        for k in np.argsort(-(x1[i] * x2[j]), kind="stable"):
+            a, b = int(i[k]), int(j[k])
+            if a not in used1 and b not in used2:
+                used1.add(a)
+                used2.add(b)
+                pairs.append((a, b))
+    w1, w2 = np.sqrt(x1), np.sqrt(x2)
+    cos = sum(w1[a] * w2[b] for a, b in pairs) / (np.linalg.norm(w1) * np.linalg.norm(w2))
+    p, q = _weighted(x1), _weighted(x2)
+    merged = np.concatenate([p, q]) / 2
+    for a, b in pairs:
+        merged[a] += q[b] / 2
+        merged[len(p) + b] = 0.0
+    ent = 1 - (2 * _entropy(merged) - _entropy(p) - _entropy(q)) / np.log(4)
+    return float(cos), float(ent)
+
+
+def view(s: dict, variant: str):
+    mk = s["masks"][variant]
+    return s["mz"][mk], s["x"][mk]
+
+
+def search(queries: dict, library: dict, same_contributor_excluded: bool, max_queries: int, seed: int,
+           tol: float = 0.02) -> dict:
+    """Per combo: for each identifiable query, whether the right compound comes first, and its rank."""
+    lib_ids = sorted(library, key=lambda k: library[k]["prec"])
+    lib_prec = np.array([library[k]["prec"] for k in lib_ids])
+    qids = sorted(queries)
+    random.Random(seed).shuffle(qids)
+    results = {(measure, c): {} for measure in MEASURES for c in COMBOS}
+    n = 0
+    for q in qids:
+        qs = queries[q]
+        lo, hi = np.searchsorted(lib_prec, qs["prec"] - tol), np.searchsorted(lib_prec, qs["prec"] + tol, "right")
+        cands = [lib_ids[k] for k in range(lo, hi) if lib_ids[k] != q
+                 and not (same_contributor_excluded and library[lib_ids[k]]["contributor"] == qs["contributor"])]
+        if not any(library[c]["ik"] == qs["ik"] for c in cands):
+            continue
+        n += 1
+        for combo in COMBOS:
+            qmz, qx = view(qs, combo[0])
+            best = [defaultdict(float) for _ in MEASURES]
+            for c in cands:
+                lmz, lx = view(library[c], combo[1])
+                for b, val in zip(best, similarity(qmz, qx, lmz, lx)):
+                    b[library[c]["ik"]] = max(b[library[c]["ik"]], val)
+            for measure, b in zip(MEASURES, best):
+                right = b[qs["ik"]]
+                rank = 1 + sum(v > right for k, v in b.items() if k != qs["ik"])
+                wrong = max((v for k, v in b.items() if k != qs["ik"]), default=0.0)
+                results[(measure, combo)][q] = {"rank": rank, "right": right, "wrong": wrong, "compounds": len(b)}
+        if n >= max_queries:
+            break
+    return results
+
+
+def summarize(results: dict) -> dict:
+    out = {}
+    for measure in MEASURES:
+        raw = results[(measure, ("raw", "raw"))]
+        for combo in COMBOS:
+            r = results[(measure, combo)]
+            if not r:
+                continue
+            top1 = np.array([v["rank"] == 1 for v in r.values()])
+            rr = np.array([1 / v["rank"] for v in r.values()])
+            gained = sum(r[q]["rank"] == 1 and raw[q]["rank"] > 1 for q in r)
+            lost = sum(r[q]["rank"] > 1 and raw[q]["rank"] == 1 for q in r)
+            boot = np.random.default_rng(0).integers(0, len(top1), (500, len(top1)))
+            diff = top1.astype(float) - np.array([raw[q]["rank"] == 1 for q in r], float)
+            lo, hi = np.percentile(diff[boot].mean(1), [2.5, 97.5])
+            out[f"{measure}|{combo[0]}|{combo[1]}"] = {
+                "queries": len(r), "top1": float(top1.mean()), "mrr": float(rr.mean()), "gained": int(gained),
+                "lost": int(lost), "diff_ci": [float(lo), float(hi)],
+                "right_score": float(np.median([v["right"] for v in r.values()])),
+                "wrong_score": float(np.median([v["wrong"] for v in r.values()])),
+                "candidates": float(np.median([v["compounds"] for v in r.values()]))}
+    return out
+
+
+def figure(all_metrics: dict, out: Path):
+    """Change in identified queries against raw spectra, with 95 % bootstrap intervals."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from make_figures import BLUE, ORANGE, TEXT, TEXT2, GRID
+
+    exps = list(all_metrics)
+    fig, axes = plt.subplots(1, len(exps), figsize=(4.4 * len(exps), 4.0), layout="constrained", squeeze=False,
+                             sharey=True)
+    shown = [("clean", "clean"), ("intensity", "intensity"), ("random", "random"), ("clean", "raw"), ("raw", "clean")]
+    names = ["clean\n(model)", "weakest\nremoved", "random\nremoved", "clean\nquery only", "clean\nlibrary only"]
+    for ax, exp in zip(axes[0], exps):
+        m = all_metrics[exp]
+        for k, (measure, color, dx) in enumerate([("cosine", BLUE, -0.12), ("entropy", ORANGE, 0.12)]):
+            for x, combo in enumerate(shown):
+                v = m.get(f"{measure}|{combo[0]}|{combo[1]}")
+                if v is None:
+                    continue
+                d = 100 * (v["top1"] - m[f"{measure}|raw|raw"]["top1"])
+                lo, hi = 100 * v["diff_ci"][0], 100 * v["diff_ci"][1]
+                ax.errorbar(x + dx, d, yerr=[[d - lo], [hi - d]], fmt="o", color=color, markersize=6, capsize=3,
+                            linewidth=1.4, label=measure if x == 0 else None)
+        ax.axhline(0, color=TEXT, linewidth=0.9)
+        ax.set_xticks(range(len(shown)), names, fontsize=8)
+        q = m["cosine|raw|raw"]["queries"]
+        ax.set_title(f"{exp}, {q:,} queries\nidentified with raw spectra: {100 * m['cosine|raw|raw']['top1']:.1f} % "
+                     f"(cosine),\n{100 * m['entropy|raw|raw']['top1']:.1f} % (entropy)", loc="left", fontsize=9)
+        ax.grid(axis="y", color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes[0][0].set_ylabel("change in queries identified vs. raw\n(percentage points, 95 % interval)")
+    axes[0][0].legend(frameon=False, fontsize=8, loc="lower left")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--massbank", type=Path, default=Path("results/run8"))
+    ap.add_argument("--gnps", type=Path, default=Path("results/run7"))
+    ap.add_argument("--meta", type=Path, required=True)
+    ap.add_argument("--out", type=Path, default=Path("results/search"))
+    ap.add_argument("--max-queries", type=int, default=6000)
+    ap.add_argument("--seed", type=int, default=9)
+    a = ap.parse_args()
+    rule = json.loads(Path("results/cleaning_rule/rule.json").read_text(encoding="utf-8"))
+    with gzip.open(a.meta, "rt", encoding="utf-8") as fh:
+        meta = {r["sid"]: r for r in csv.DictReader(fh)}
+    mb = load(a.massbank, meta, 0.5, rule, "MassBank") if (a.massbank / "peaks.csv.gz").exists() else {}
+    gn = load(a.gnps, meta, 0.9, rule, "GNPS") if (a.gnps / "peaks.csv.gz").exists() else {}
+    print(f"MassBank: {len(mb):,} high-resolution spectra with a compound; GNPS: {len(gn):,}")
+    experiments = {}
+    if mb:
+        experiments["MassBank across labs"] = search(mb, mb, True, a.max_queries, a.seed)
+    if mb and gn:
+        experiments["GNPS against MassBank"] = search(gn, mb, False, a.max_queries, a.seed)
+        experiments["MassBank against GNPS"] = search(mb, gn, False, a.max_queries, a.seed)
+    metrics = {e: summarize(r) for e, r in experiments.items()}
+    metrics = {e: m for e, m in metrics.items() if m}
+    a.out.mkdir(parents=True, exist_ok=True)
+    removed = {lib: (sum(s["removed"] for s in d.values()), sum(s["peaks"] for s in d.values()))
+               for lib, d in (("MassBank", mb), ("GNPS", gn)) if d}
+    (a.out / "metrics.json").write_text(json.dumps({"experiments": metrics, "removed": removed}, indent=2),
+                                        encoding="utf-8")
+    with gzip.open(a.out / "queries.csv.gz", "wt", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["experiment", "measure", "query", "compound", "query_variant", "library_variant", "rank",
+                    "right_score", "best_wrong_score"])
+        for e, res in experiments.items():
+            for (measure, combo), r in res.items():
+                for q, v in r.items():
+                    w.writerow([e, measure, q.split(":", 1)[-1], (mb.get(q) or gn.get(q))["ik"], combo[0], combo[1],
+                                v["rank"], round(v["right"], 4), round(v["wrong"], 4)])
+    if metrics:
+        figure(metrics, a.out / "figures" / "search.png")
+    md = ["# Does cleaning help library search?", "",
+          "Candidates within 0.02 Da of the query's precursor m/z, ranked by cosine similarity (square-root "
+          "intensities) or entropy similarity (Li et al. 2021), peaks matched within 0.02 Da; identified if the "
+          "right compound (first block of the InChIKey) ranks first. Only queries whose compound is among the "
+          "candidates; high-resolution spectra only (QTOF/TOF, Orbitrap/FT).", "",
+          "Peaks removed by clean: " + "; ".join(f"{lib} {r:,} of {t:,} ({100 * r / max(t, 1):.1f} %)"
+                                                for lib, (r, t) in removed.items()) + ".", ""]
+    for e, m in metrics.items():
+        for measure in MEASURES:
+            if f"{measure}|raw|raw" not in m:
+                continue
+            base = m[f"{measure}|raw|raw"]
+            md += [f"## {e}: {measure}", "",
+                   "| Query | Library | Queries | Right compound first | Change vs. raw (95 % CI) | Fixed | Broken | "
+                   "Median score, right / best wrong |", "|---|---|---|---|---|---|---|---|"]
+            for combo in COMBOS:
+                k = f"{measure}|{combo[0]}|{combo[1]}"
+                if k not in m:
+                    continue
+                v = m[k]
+                ch = "–" if combo == ("raw", "raw") else (
+                    f"{100 * (v['top1'] - base['top1']):+.2f} points ({100 * v['diff_ci'][0]:+.2f} to "
+                    f"{100 * v['diff_ci'][1]:+.2f})")
+                md.append(f"| {LABEL[combo[0]]} | {LABEL[combo[1]]} | {v['queries']:,} | {100 * v['top1']:.2f} % | "
+                          f"{ch} | {v['gained']} | {v['lost']} | {v['right_score']:.3f} / {v['wrong_score']:.3f} |")
+            md.append("")
+    md += ["![Change in queries identified against raw spectra, per variant, with 95 % bootstrap intervals]"
+           "(figures/search.png)", ""]
+    (a.out / "summary.md").write_text("\n".join(md), encoding="utf-8")
+    print("\n".join(md))
+
+
+if __name__ == "__main__":
+    main()
