@@ -1,0 +1,112 @@
+{
+ "thresholds": {
+  "pct": 0.3686064,
+  "explained": 0.8331603500000001
+ },
+ "MassBank": {
+  "eligible": 56726,
+  "scored": 51663,
+  "median_candidates": 127.0,
+  "ranked_first": 0.4906219151036525,
+  "flagged_flare": 0.01430424094613166,
+  "flagged_explained": 0.07701935620350457
+ },
+ "GNPS": {
+  "eligible": 4540,
+  "scored": 4038,
+  "median_candidates": 127.0,
+  "ranked_first": 0.4237246161466072,
+  "flagged_flare": 0.04061416542842992,
+  "flagged_explained": 0.2577092511013216
+ },
+ "evidence": {
+  "all": {
+   "agree": 23750,
+   "disagree": 2302,
+   "flare": {
+    "auc": 0.6639756093099821,
+    "flagged_agree": 0.006610526315789474,
+    "flagged_disagree": 0.03475238922675934
+   },
+   "explained": {
+    "auc": 0.6039021354428643,
+    "flagged_agree": 0.03250526315789474,
+    "flagged_disagree": 0.23588184187662903
+   },
+   "stage1": {
+    "auc": 0.5910747267822031,
+    "flagged_agree": 0.18816842105263157,
+    "flagged_disagree": 0.35881841876629017
+   }
+  },
+  "outside MassSpecGym training fold": {
+   "agree": 2233,
+   "disagree": 137,
+   "flare": {
+    "auc": 0.6554649729832212,
+    "flagged_agree": 0.025078369905956112,
+    "flagged_disagree": 0.13138686131386862
+   },
+   "explained": {
+    "auc": 0.5698530012650325,
+    "flagged_agree": 0.019256605463502014,
+    "flagged_disagree": 0.08029197080291971
+   },
+   "stage1": {
+    "auc": 0.549163019210842,
+    "flagged_agree": 0.2678011643528885,
+    "flagged_disagree": 0.36496350364963503
+   }
+  },
+  "in MassSpecGym training fold": {
+   "agree": 21517,
+   "disagree": 2165,
+   "flare": {
+    "auc": 0.6810771460473651,
+    "flagged_agree": 0.004693962913045499,
+    "flagged_disagree": 0.028637413394919167
+   },
+   "explained": {
+    "auc": 0.6050662664174125,
+    "flagged_agree": 0.03388018775851652,
+    "flagged_disagree": 0.24572748267898384
+   },
+   "stage1": {
+    "auc": 0.5952687391171769,
+    "flagged_agree": 0.179904261746526,
+    "flagged_disagree": 0.3584295612009238
+   }
+  }
+ },
+ "four_fields": {
+  "plausible | fits": {
+   "spectra": 41762,
+   "with_evidence": 24155,
+   "disagree": 1431
+  },
+  "implausible | does not fit": {
+   "spectra": 333,
+   "with_evidence": 114,
+   "disagree": 35
+  },
+  "implausible | fits": {
+   "spectra": 13036,
+   "with_evidence": 6698,
+   "disagree": 791
+  },
+  "plausible | does not fit": {
+   "spectra": 570,
+   "with_evidence": 215,
+   "disagree": 45
+  }
+ },
+ "counts": {
+  "read": 134871,
+  "high-res positive MS2 with metadata": 70151,
+  "eligible": 61266,
+  "precursor does not fit formula and adduct": 1156,
+  "adduct not supported by FLARE": 1854,
+  "no formula or structure": 5875,
+  "formula among MassSpecGym candidates": 55935
+ }
+}
