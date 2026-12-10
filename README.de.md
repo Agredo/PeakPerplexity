@@ -337,7 +337,7 @@ Stufe 1 fragt, ob ein Spektrum für sich allein plausibel ist. Stufe 2 fragt, ob
 - **Auf Spektren, die es kennt, sieht FLARE viel besser aus:** 82 % statt 37 %. Auf MassBank und GNPS, die großteils in seinen Trainingsdaten stecken, wird es also besser aussehen, als es ist.
 - **Chimäre Spektren bleiben schwer.**
   - FLARE ignoriert Peaks, die die Formel nicht erklären kann, und bemerkt sie deshalb kaum.
-  - Die erklärte Intensität erkennt 10 bis 29 %, über m/z 500 fast keine (5 %): Die Teilformeln einer größeren Formel erklären die meisten fremden Peaks zufällig mit.
+  - Die erklärte Intensität erkennt 10 bis 29 %, über m/z 500 fast keine (4,5 % bei der zweiten Verbindung mit 50 %): Die Teilformeln einer größeren Formel erklären die meisten fremden Peaks zufällig mit.
   - Eine engere Toleranz (3 oder 5 ppm) hilft nicht, weil sie richtige Spektren mit Massenfehlern über 5 ppm unter die Schwelle drückt.
 
 **Lauf 10b: MassBank und GNPS, gegen unabhängige Belege.**

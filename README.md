@@ -337,7 +337,7 @@ Stage 1 asks whether a spectrum is plausible on its own. Stage 2 asks whether it
 - **On spectra it has seen, FLARE looks much better:** 82 % instead of 37 %. On MassBank and GNPS, which are mostly in its training data, it will therefore look better than it is.
 - **Chimeric spectra stay hard.**
   - FLARE ignores peaks that the formula cannot explain, so it barely notices them.
-  - Explained intensity catches 10 to 29 %, and above m/z 500 hardly any (5 %): the subformulas of a larger formula explain most foreign peaks by chance.
+  - Explained intensity catches 10 to 29 %, and above m/z 500 hardly any (4.5 % with the second compound at 50 %): the subformulas of a larger formula explain most foreign peaks by chance.
   - A tighter tolerance (3 or 5 ppm) does not help, because it pushes correct spectra with mass errors above 5 ppm below the threshold.
 
 **Run 10b: MassBank and GNPS, against independent evidence.**
