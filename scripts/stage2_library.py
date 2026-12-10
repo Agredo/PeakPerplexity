@@ -50,16 +50,18 @@ ENERGY_FACTOR = 2.0  # compare only spectra whose collision energies differ by a
 
 def energy_ev(text: str, instrument: str, precursor_mz: float) -> float | None:
     """Collision energy in eV, roughly: the mean of the numbers given (ramps, stepped energies); normalized energies
-    (%, 'nominal', NCE, HCD, CID, or no unit on an Orbitrap) converted with eV = NCE * m/z / 500. None if unknown or
-    written in a form that cannot be read reliably (e.g. scaled with m/z)."""
+    (%, 'nominal', NCE, HCD, or no unit on an Orbitrap) converted with eV = NCE * m/z / 500. None if unknown, written
+    in a form that cannot be read reliably (e.g. scaled with m/z), or ion-trap CID on an Orbitrap."""
     t = (text or "").lower()
     if not t or "m/z" in t or "mz" in t:
         return None
+    if instrument == "Orbitrap/FT" and re.search(r"it-?ms|cid", t):
+        return None  # resonance CID in the ion trap: a different kind of fragmentation, not comparable
     nums = [abs(float(x)) for x in re.findall(r"\d+(?:\.\d+)?", t)]
     if not nums:
         return None
     v = sum(nums) / len(nums)
-    normalized = any(k in t for k in ("%", "nominal", "nce", "hcd", "cid")) or (
+    normalized = any(k in t for k in ("%", "nominal", "nce", "hcd")) or (
         instrument == "Orbitrap/FT" and not re.search(r"\d\s*(ev|v)\b|ev", t))
     return v * precursor_mz / 500.0 if normalized else v
 
@@ -211,9 +213,6 @@ def consensus(spectra):
         srcs = {spectra[i]["source"] for i in idx}
         if len(srcs) < 2:
             continue
-        if len(idx) > 80:
-            rng = np.random.default_rng(zlib.crc32(spectra[idx[0]]["key"].encode()))
-            idx = list(rng.choice(idx, 80, replace=False))
         objs = {i: pp.Spectrum(sid=spectra[i]["sid"], name="", precursor_mz=spectra[i]["precursor_mz"],
                                mz=spectra[i]["mz"], intensity=spectra[i]["intensity"], source="",
                                meta={"instrument_type": "qtof"}) for i in idx}
@@ -223,9 +222,9 @@ def consensus(spectra):
             if len(others) < 2:
                 continue
             spectra[i]["n_other"] = len(others)
-            if len(others) > 25:
-                rng = np.random.default_rng(zlib.crc32(spectra[i]["sid"].encode()))
-                others = list(rng.choice(others, 25, replace=False))
+            # the 25 closest in energy (all of them in most groups)
+            e = max(spectra[i]["energy_ev"], 1.0)
+            others = sorted(others, key=lambda j: (abs(math.log(max(spectra[j]["energy_ev"], 1.0) / e)), spectra[j]["sid"]))[:25]
             cos = [pp.spectral_cosine(objs[i], objs[j]) for j in others]
             spectra[i]["best_cos_other"] = float(max(cos))
 
