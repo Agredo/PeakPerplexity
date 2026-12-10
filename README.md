@@ -13,10 +13,10 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.5](#75-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
 > - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.3](#73-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
 > - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.2](#72-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
-> - **Run 9: cleaning does not help library search** ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)). With and without `clean`, the right compound comes first equally often (within half a percentage point), in MassBank, in GNPS and across both, with cosine and with entropy similarity. Removing the same number of the weakest peaks gives the same result: for search, the model adds nothing over intensity. Its value lies in the flags on strong peaks and, above all, in the checks without the model.
+> - **Run 9: for library search the model adds nothing over intensity** ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)). With cosine and entropy similarity, the right compound comes first equally often with and without `clean` (within half a percentage point), in MassBank, in GNPS and across both, with and without a precursor filter. Where every peak counts (binary similarity) and raw GNPS spectra are involved, cleaning the library side helps, by up to 4.4 points in open search, but removing the same number of the weakest peaks helps just as much. The model's value lies in the flags on strong peaks and, above all, in the checks without the model.
 > - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.4](#74-run-6-eight-times-faster-9-december-2026)).
 > - Chimeric spectra and wrong precursors are not found by the model; for wrong precursors a simple mass check against the stated compound helps (run 8).
-> - **New:** the two checks without the model are also in .NET. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra ([section 9.2](#92-onnx-models-and-net)).
+> - **New:** the two checks without the model are also in .NET. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra. With `--report` it writes a report for curators ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); with `--model` it adds the model's flags and the review list. Library and tool build as NuGet packages, not yet published ([section 9.2](#92-onnx-models-and-net)).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
@@ -301,16 +301,19 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 
 ### 7.1 Run 9: does cleaning help library search? (10 December 2026, latest)
 
-The decisive practical question for `clean`: is the right compound found more often when spectra are cleaned? Run 9 needs no new model run. It reuses the bits from runs 7 and 8 and took about 15 minutes on a free runner. Details: [`results/search/summary.md`](results/search/summary.md); script: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
+The decisive practical question for `clean`: is the right compound found more often when spectra are cleaned? Run 9 needs no new model run. It reuses the bits from runs 7 and 8 and took about 15 minutes on a free runner per part. Details: [`results/search/summary.md`](results/search/summary.md); script: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
 
 - **Search:**
-  - A query spectrum is compared with all library spectra within 0.02 Da of its precursor m/z.
-  - The candidates are ranked by two common measures: cosine similarity (square-root intensities) and entropy similarity (Li et al. 2021).
-  - A query counts as identified if the right compound (first block of the InChIKey) ranks first.
-  - Only high-resolution spectra, and only queries whose compound is among the candidates.
-- **Three experiments:**
-  - MassBank across labs: each spectrum against the spectra of the *other* contributors.
-  - GNPS spectra as queries against MassBank.
+  - With a precursor filter: a query is compared with all library spectra within 0.02 Da of its precursor m/z.
+  - Open search: every library spectrum is a candidate (spectra binned to 0.02 Da).
+  - A query counts as identified if the right compound (first block of the InChIKey) ranks first. Only high-resolution spectra, and only queries whose compound is in the library.
+- **Three similarity measures:**
+  - cosine of square-root intensities;
+  - entropy similarity (Li et al. 2021);
+  - binary cosine, where every peak counts the same (as when matched peaks are counted).
+- **Three pairings:**
+  - MassBank across labs: each spectrum against the spectra of the *other* contributors;
+  - GNPS spectra as queries against MassBank;
   - MassBank spectra against GNPS as the (raw) library.
 - **Variants:**
   - raw;
@@ -319,32 +322,33 @@ The decisive practical question for `clean`: is the right compound found more of
   - the same number removed at random;
   - `clean` on one side only.
 
-| Experiment | Queries | Identified, raw (cosine / entropy) | `clean` (model) | Same number of weakest peaks removed | Same number of random peaks removed |
-|---|---|---|---|---|---|
-| MassBank across labs | 6,000 | 88.4 % / 89.4 % | −0.1 / −0.2 | −0.1 / −0.3 | −0.5 / −0.5 |
-| GNPS against MassBank | 3,210 | 84.1 % / 86.4 % | −0.1 / +0.4 | −0.2 / +0.5 | −0.9 / −1.5 |
-| MassBank against GNPS | 6,000 | 86.7 % / 88.5 % | −0.2 / −0.3 | −0.2 / −0.3 | −0.8 / −0.8 |
+| Search | Pairing | Measure | Identified, raw | `clean` (model) | Same number of weakest peaks removed | Same number of random peaks removed |
+|---|---|---|---|---|---|---|
+| precursor filter | MassBank across labs (6,000) | cosine / entropy / binary | 88.4 / 89.3 / 88.5 % | −0.1 / −0.2 / −0.3 | −0.1 / −0.3 / −0.1 | −0.6 / −0.7 / −1.0 |
+| precursor filter | GNPS against MassBank (3,210) | cosine / entropy / binary | 84.1 / 86.4 / 80.4 % | −0.1 / +0.4 / **+1.3** | −0.2 / +0.5 / **+2.1** | −0.9 / −1.9 / −0.7 |
+| precursor filter | MassBank against GNPS (6,000) | cosine / entropy / binary | 86.7 / 88.5 / 85.2 % | −0.2 / −0.3 / **+0.7** | −0.2 / −0.3 / **+0.8** | −0.9 / −0.9 / −0.5 |
+| open | MassBank across labs (3,000) | cosine / binary | 59.4 / 58.4 % | −0.4 / −0.4 | −0.3 / +0.5 | −1.5 / −3.1 |
+| open | GNPS against MassBank (3,000) | cosine / binary | 53.1 / 46.1 % | +0.1 / **+4.4** | +0.2 / **+5.0** | −1.9 / −4.2 |
+| open | MassBank against GNPS (3,000) | cosine / binary | 46.5 / 40.2 % | −0.3 / **+1.9** | −0.1 / **+2.1** | −1.5 / −1.7 |
 
-*Changes in percentage points against raw (cosine / entropy). 95 % bootstrap intervals in the figure and the details.*
+*Changes in percentage points against raw; number of queries in brackets. Bold: the 95 % bootstrap interval excludes zero and the change is positive. Intervals in the figure and the details.*
 
-![Change in queries identified against raw spectra, per variant and experiment, with 95 % intervals; cosine blue, entropy orange](results/search/figures/search.png)
+![Change in queries identified against raw spectra, per variant, pairing and measure, with 95 % intervals](results/search/figures/search.png)
 
-- **No.** Cleaning does not change how often the right compound comes first. All changes are within half a percentage point, most within the 95 % interval around zero. This holds for curated MassBank, for raw GNPS spectra as queries and as library, and for both measures.
-- **The model is no better than intensity.** Removing the same number of the *weakest* peaks gives the same result. For search, the bits add nothing over a simple intensity threshold.
-- **The removed peaks carry little.** Removing as many peaks at random costs 0.5 to 1.5 points, so both methods remove peaks that matter less than average ones. But removing them gains nothing either: cosine and entropy already give weak peaks little weight.
-- **Scores rise, rankings do not.** The scores of right matches rise slightly (entropy, GNPS queries: median 0.68 → 0.72), but so do those of wrong matches. At fixed error rates the picture is inconsistent and within noise.
+- **With the usual measures, no.** With cosine and entropy similarity, cleaning does not change how often the right compound comes first: all changes lie within half a percentage point, in curated MassBank, in raw GNPS and across both, with and without a precursor filter.
+- **Where every peak counts and raw spectra are involved, cleaning helps.** With binary cosine and GNPS on either side, cleaning gains 0.7 to 4.4 points, most in open search (GNPS queries against MassBank: 46.1 % → 50.5 %). The gain comes from cleaning the *library*: cleaning only the queries does not help, because it lowers all scores of a query alike.
+- **But the model is no better than intensity.** Removing the same number of the *weakest* peaks gains as much or slightly more, everywhere. For search, the bits add nothing over an intensity threshold.
+- **The removed peaks are the right ones to remove.** Removing as many peaks at random costs 0.5 to 4 points, so both methods take away peaks that matter less than average ones.
 
-**What this means.** For library search with a precursor filter, `clean` is not worth it, and the model is not needed for it. Not tested, and still possible:
-- search without a precursor filter (analog search);
-- molecular networking, which counts matched peaks;
-- methods that weigh all peaks equally;
-- very noisy query spectra.
+**What this means.**
+- For search with the usual measures, `clean` is not needed.
+- For methods that count peaks (binary similarity, matched-peak thresholds as in molecular networking), cleaning helps when raw spectra such as GNPS are involved, but removing the weakest peaks is just as good and needs no model.
+- The model's value lies elsewhere: in the flags on strong, implausible peaks (run 8). The checks without the model are the most useful part so far.
 
-What the project is useful for so far:
-- the flags on strong, implausible peaks;
-- the checks without the model (run 8, `peakperplexity check`).
-
-**Limits.** 6,000 randomly chosen queries per experiment (all 3,210 identifiable GNPS queries). Queries of the same compound at several collision energies are not independent. Thresholds as recommended in run 5; precursor window 0.02 Da.
+**Limits.**
+- 6,000 randomly chosen queries per pairing with a precursor filter (all 3,210 identifiable GNPS queries), 3,000 in open search.
+- Queries of the same compound at several collision energies are not independent.
+- Thresholds as recommended in run 5; molecular networking itself (modified cosine between different compounds) was not tested.
 
 ### 7.2 Run 8: the whole MassBank library and a review list (9 December 2026)
 
@@ -435,7 +439,7 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 - The mass check is only as good as the metadata it can read. It cannot check 26 % of the GNPS spectra (no usable structure or adduct), and it skips cluster ions such as [2M+…].
 - Nothing has been reported to the library maintainers yet. Drafts for MassBank (GitHub issues) and GNPS exist, but they are not in this repository and have not been sent.
 
-**In .NET:** both checks without the model are available as `peakperplexity check` ([section 9.2](#92-onnx-models-and-net)).
+**In .NET:** both checks without the model are available as `peakperplexity check` ([section 9.2](#92-onnx-models-and-net)), with a report per library for curators: [MassBank](results/review/check_massbank.md) and [GNPS](results/review/check_gnps.md), findings grouped by source.
 
 ### 7.3 Run 7: the whole GNPS core library (9 December 2026)
 
@@ -880,7 +884,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 - **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
 - **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
 - **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries (done in run 8).
-- **Practical benefit** (since run 9): is the right compound found more often in library search after cleaning? So far no ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)).
+- **Practical benefit** (since run 9): is the right compound found more often in library search after cleaning? With the usual similarity measures no; with peak-counting measures and raw GNPS spectra involved yes, but an intensity threshold does as well ([section 7.1](#71-run-9-does-cleaning-help-library-search-10-december-2026-latest)).
 
 ---
 
@@ -906,13 +910,16 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: rebuilds the review list from the committed library runs without the model and compares `peakperplexity check` (.NET) with Python (a few minutes) |
 | [`scripts/check_vectors.py`](scripts/check_vectors.py) | Test vectors for the .NET library checks from the Python reference (RDKit) |
 | [`scripts/compare_dotnet_check.py`](scripts/compare_dotnet_check.py) | Compares `peakperplexity check` with the Python reference on whole libraries |
+| [`scripts/search_benchmark.py`](scripts/search_benchmark.py) | Library search with and without cleaning: precursor filter and open search, cosine, entropy and binary similarity, intensity and random controls (run 9) |
+| [`.github/workflows/search.yml`](.github/workflows/search.yml) | GitHub Action: runs the search benchmark on the committed library runs, without the model (about 15 minutes) |
 | [`results/`](results/) | One folder per run with summary, CSV files and figures; [`results/cleaning_rule/`](results/cleaning_rule/) for the cleaning rule |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX export and verification, then .NET tests and a test run of the command-line tool |
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET tests and the command-line tool against the released models (a few minutes, no export) |
 | [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exports DreaMS with the masked-peak head to ONNX, quantizes it, compares it with PyTorch and writes test vectors for .NET |
 | [`onnx/results/`](onnx/results/) | Verification report ([`verification.md`](onnx/results/verification.md)) and .NET report ([`dotnet.md`](onnx/results/dotnet.md)) |
 | [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 8 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring, cleaning rule, library checks without the model in `Checks/`) |
-| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`check`, `score`, `clean`) |
+| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`check`, `score`, `clean`); `check --report` writes the Markdown report for curators ([`CheckReport.cs`](dotnet/src/PeakPerplexity.Cli/CheckReport.cs)); packed as the .NET tool `PeakPerplexity.Tool` |
+| [`dotnet/README.md`](dotnet/README.md) | Readme of the two NuGet packages: installation, commands, library example |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit tests against test vectors from Python |
 | [`.github/workflows/release-onnx.yml`](.github/workflows/release-onnx.yml) | Publishes the models of an export run as a GitHub release (settings in [`.github/release-notes/release.env`](.github/release-notes/release.env)) |
 
@@ -972,6 +979,26 @@ peakperplexity check library.msp --out findings.csv
 - **Fast:** all 79,649 positive-mode MS2 spectra of MassBank in 3 to 4 seconds on a GitHub runner.
 - **Tested** with vectors from Python ([`scripts/check_vectors.py`](scripts/check_vectors.py)) in every .NET workflow run, and on both whole libraries in [`review.yml`](.github/workflows/review.yml).
 
+**Report for curators and review list.** `--report` adds a Markdown report that a curator can read without the CSV:
+
+```bash
+# report: summary, findings by source, examples per kind of finding
+peakperplexity check library.msp --out findings.csv --report report.md
+
+# with the model: also the strong peaks it flags (clean v1.1) and the review list
+peakperplexity check library.msp --out findings.csv --report report.md --model peakperplexity-dreams-int8.onnx --max-noise 0.9
+```
+
+- **The report** has a summary table, a table by source (MassBank contributor, otherwise the submitter or PI of a record), up to 25 examples per kind of precursor finding, exact-mass findings by source, the spectra with strong peaks far above the precursor, and a short description of each check. Reports for the two whole libraries, written by [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79,649 spectra checked; 358 precursor findings, 8,043 exact-mass findings, 600 spectra with strong peaks far above the precursor) and [GNPS](results/review/check_gnps.md) (13,681 checked; 1,202 precursor findings, 780 with strong peaks far above). Every finding means *look here*, not *wrong*; how many held up when checked by hand is in [section 7.2](#72-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026).
+- **With `--model`** the CSV gets three more columns: the number of strong peaks the model flags (`flagged_strong_peaks`), the number of agreeing signals and whether the spectrum is on the review list (at least one flagged peak and two signals, or ten or more flagged peaks, as in run 8). The model is optional; without it `check` stays a pure metadata and peak check.
+
+**NuGet packages.** Library and tool are packed in every .NET workflow run: `PeakPerplexity.Net` (the library, about 50 KB) and `PeakPerplexity.Tool` (the command-line tool as a .NET tool, about 106 MB because it carries ONNX Runtime for Windows, Linux and macOS). The workflow installs the packed tool and runs `check` with it as a test. The packages are kept as a workflow artifact for 30 days and are **not yet published** on nuget.org; the models are never part of a package. Once published:
+
+```bash
+dotnet tool install -g PeakPerplexity.Tool
+peakperplexity check library.msp --out findings.csv --report report.md
+```
+
 **Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2), with SHA-256 checksums and a description of inputs and outputs (several hidden peaks per pass, run 6). The older release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) hides one peak per pass and still works with `--passes 1`. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
 
 ### 9.3 Roadmap
@@ -988,9 +1015,9 @@ peakperplexity check library.msp --out findings.csv
 10. ✅ Run 6: several hidden peaks per pass, about 8 times faster at the same quality; ONNX models v2 and `--passes` in .NET.
 11. ✅ Score whole libraries: GNPS core library (run 7), MassBank (run 8); review list for curators, checked with two tests that do not use the model. Checked by hand: the metadata findings and the spectra with two agreeing signals hold up. Next: report them to the maintainers of both libraries (drafts exist, not sent).
 12. ✅ The checks without the model in .NET: `peakperplexity check`, same results as Python.
-13. ✅ Run 9: does a cleaned library find more compounds correctly? No: library search with a precursor filter gains nothing, and the model does no better than removing the weakest peaks. Not yet tested: analog search, molecular networking.
+13. ✅ Run 9: does a cleaned library find more compounds correctly? With cosine and entropy similarity no, with and without a precursor filter. With binary similarity and raw GNPS spectra involved, cleaning helps (open search up to +4.4 points), but removing the weakest peaks helps as much: the model adds nothing over intensity. Not yet tested: analog search, molecular networking.
 14. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
-15. PeakPerplexity.Net as a NuGet package; peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+15. ◐ NuGet packages `PeakPerplexity.Net` and `PeakPerplexity.Tool` (0.2.0): built and tested in every .NET workflow run, not yet published. Still open: peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 16. Novelty vs. error: rare compound classes.
 17. FLARE score as stage 2 (chimeric spectra, wrong precursors).
 18. Only if all this holds up: autoregressive head or hybrid training (stage 3).

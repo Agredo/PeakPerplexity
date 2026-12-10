@@ -13,10 +13,10 @@ PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein
 > - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.5](#75-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
 > - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.3](#73-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
 > - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.2](#72-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
-> - **Lauf 9: Die Bereinigung hilft der Bibliothekssuche nicht** ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)). Mit und ohne `clean` steht die richtige Verbindung gleich oft auf Platz 1 (innerhalb eines halben Prozentpunkts), in MassBank, in GNPS und über beide hinweg, mit Kosinus- und mit Entropie-Ähnlichkeit. Gleich viele der schwächsten Peaks zu entfernen bringt dasselbe: Für die Suche fügt das Modell der Intensität nichts hinzu. Sein Wert liegt in den Markierungen starker Peaks und vor allem in den Prüfungen ohne Modell.
+> - **Lauf 9: Für die Bibliothekssuche fügt das Modell der Intensität nichts hinzu** ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)). Mit Kosinus- und Entropie-Ähnlichkeit steht die richtige Verbindung mit und ohne `clean` gleich oft auf Platz 1 (innerhalb eines halben Prozentpunkts), in MassBank, in GNPS und über beide hinweg, mit und ohne Präkursor-Filter. Wo jeder Peak zählt (binäre Ähnlichkeit) und rohe GNPS-Spektren beteiligt sind, hilft die Bereinigung der Bibliotheksseite, in der offenen Suche um bis zu 4,4 Punkte, aber gleich viele der schwächsten Peaks zu entfernen hilft genauso. Der Wert des Modells liegt in den Markierungen starker Peaks und vor allem in den Prüfungen ohne Modell.
 > - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.4](#74-lauf-6-achtmal-schneller-9-dezember-2026)).
 > - Chimäre Spektren und falsche Präkursoren erkennt das Modell nicht; bei falschen Präkursoren hilft eine einfache Massenprüfung gegen die angegebene Verbindung (Lauf 8).
-> - **Neu:** Die zwei Prüfungen ohne Modell gibt es auch in .NET. `peakperplexity check` liest jede MGF- oder MSP-Bibliothek und braucht kein Modell; ganz MassBank (rund 80.000 Spektren) dauert 3 bis 4 Sekunden. Die Ergebnisse stimmen bei 100 % der MassBank- und 99,9 % der GNPS-Spektren mit der Python-Referenz überein ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
+> - **Neu:** Die zwei Prüfungen ohne Modell gibt es auch in .NET. `peakperplexity check` liest jede MGF- oder MSP-Bibliothek und braucht kein Modell; ganz MassBank (rund 80.000 Spektren) dauert 3 bis 4 Sekunden. Die Ergebnisse stimmen bei 100 % der MassBank- und 99,9 % der GNPS-Spektren mit der Python-Referenz überein. Mit `--report` schreibt es einen Bericht für Kuratoren ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); mit `--model` kommen die Markierungen des Modells und die Prüfliste dazu. Bibliothek und Werkzeug werden als NuGet-Pakete gebaut, aber noch nicht veröffentlicht ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
 > - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 ![Ein Bibliotheksspektrum vor und nach dem Einfügen zufälliger Rauschpeaks. Jeder Peak ist danach eingefärbt, wie überraschend er für das Modell ist; die eingefügten Peaks (▼) sind deutlich dunkler.](results/run2/figures/example_noise.png)
@@ -301,16 +301,19 @@ Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liege
 
 ### 7.1 Lauf 9: Hilft die Bereinigung bei der Bibliothekssuche? (10. Dezember 2026, neuester Stand)
 
-Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung öfter gefunden, wenn die Spektren bereinigt sind? Lauf 9 braucht keinen neuen Modelllauf. Er nutzt die Bits aus den Läufen 7 und 8 und dauerte etwa 15 Minuten auf einem kostenlosen Rechner. Details: [`results/search/summary.md`](results/search/summary.md); Skript: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
+Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung öfter gefunden, wenn die Spektren bereinigt sind? Lauf 9 braucht keinen neuen Modelllauf. Er nutzt die Bits aus den Läufen 7 und 8 und dauerte je Teil etwa 15 Minuten auf einem kostenlosen Rechner. Details: [`results/search/summary.md`](results/search/summary.md); Skript: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
 
 - **Suche:**
-  - Ein Anfragespektrum wird mit allen Bibliotheksspektren verglichen, deren Präkursor höchstens 0,02 Da entfernt liegt.
-  - Die Kandidaten werden nach zwei üblichen Maßen geordnet: Kosinus-Ähnlichkeit (Wurzel der Intensitäten) und Entropie-Ähnlichkeit (Li et al. 2021).
-  - Eine Anfrage gilt als erkannt, wenn die richtige Verbindung (erster Block des InChIKey) auf Platz 1 steht.
-  - Nur hochauflösende Spektren, und nur Anfragen, deren Verbindung unter den Kandidaten ist.
-- **Drei Versuche:**
-  - MassBank über Labore hinweg: jedes Spektrum gegen die Spektren der *anderen* Beiträger.
-  - GNPS-Spektren als Anfragen gegen MassBank.
+  - Mit Präkursor-Filter: Eine Anfrage wird mit allen Bibliotheksspektren verglichen, deren Präkursor höchstens 0,02 Da entfernt liegt.
+  - Offene Suche: Jedes Bibliotheksspektrum ist Kandidat (Spektren in Fenster von 0,02 Da eingeteilt).
+  - Eine Anfrage gilt als erkannt, wenn die richtige Verbindung (erster Block des InChIKey) auf Platz 1 steht. Nur hochauflösende Spektren, und nur Anfragen, deren Verbindung in der Bibliothek ist.
+- **Drei Ähnlichkeitsmaße:**
+  - Kosinus der Wurzel der Intensitäten;
+  - Entropie-Ähnlichkeit (Li et al. 2021);
+  - binärer Kosinus, bei dem jeder Peak gleich zählt (wie beim Zählen übereinstimmender Peaks).
+- **Drei Paarungen:**
+  - MassBank über Labore hinweg: jedes Spektrum gegen die Spektren der *anderen* Beiträger;
+  - GNPS-Spektren als Anfragen gegen MassBank;
   - MassBank-Spektren gegen GNPS als (rohe) Bibliothek.
 - **Varianten:**
   - roh;
@@ -319,32 +322,33 @@ Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung ö
   - gleich viele zufällig entfernt;
   - `clean` nur auf einer Seite.
 
-| Versuch | Anfragen | Erkannt, roh (Kosinus / Entropie) | `clean` (Modell) | Gleich viele schwächste Peaks entfernt | Gleich viele zufällige Peaks entfernt |
-|---|---|---|---|---|---|
-| MassBank über Labore hinweg | 6.000 | 88,4 % / 89,4 % | −0,1 / −0,2 | −0,1 / −0,3 | −0,5 / −0,5 |
-| GNPS gegen MassBank | 3.210 | 84,1 % / 86,4 % | −0,1 / +0,4 | −0,2 / +0,5 | −0,9 / −1,5 |
-| MassBank gegen GNPS | 6.000 | 86,7 % / 88,5 % | −0,2 / −0,3 | −0,2 / −0,3 | −0,8 / −0,8 |
+| Suche | Paarung | Maß | Erkannt, roh | `clean` (Modell) | Gleich viele schwächste Peaks entfernt | Gleich viele zufällige Peaks entfernt |
+|---|---|---|---|---|---|---|
+| mit Präkursor-Filter | MassBank über Labore hinweg (6.000) | Kosinus / Entropie / binär | 88,4 / 89,3 / 88,5 % | −0,1 / −0,2 / −0,3 | −0,1 / −0,3 / −0,1 | −0,6 / −0,7 / −1,0 |
+| mit Präkursor-Filter | GNPS gegen MassBank (3.210) | Kosinus / Entropie / binär | 84,1 / 86,4 / 80,4 % | −0,1 / +0,4 / **+1,3** | −0,2 / +0,5 / **+2,1** | −0,9 / −1,9 / −0,7 |
+| mit Präkursor-Filter | MassBank gegen GNPS (6.000) | Kosinus / Entropie / binär | 86,7 / 88,5 / 85,2 % | −0,2 / −0,3 / **+0,7** | −0,2 / −0,3 / **+0,8** | −0,9 / −0,9 / −0,5 |
+| offen | MassBank über Labore hinweg (3.000) | Kosinus / binär | 59,4 / 58,4 % | −0,4 / −0,4 | −0,3 / +0,5 | −1,5 / −3,1 |
+| offen | GNPS gegen MassBank (3.000) | Kosinus / binär | 53,1 / 46,1 % | +0,1 / **+4,4** | +0,2 / **+5,0** | −1,9 / −4,2 |
+| offen | MassBank gegen GNPS (3.000) | Kosinus / binär | 46,5 / 40,2 % | −0,3 / **+1,9** | −0,1 / **+2,1** | −1,5 / −1,7 |
 
-*Änderungen in Prozentpunkten gegenüber roh (Kosinus / Entropie). 95-%-Bootstrap-Intervalle in der Abbildung und den Details.*
+*Änderungen in Prozentpunkten gegenüber roh; Zahl der Anfragen in Klammern. Fett: Das 95-%-Bootstrap-Intervall schließt null aus und die Änderung ist positiv. Intervalle in der Abbildung und den Details.*
 
-![Änderung der erkannten Anfragen gegenüber rohen Spektren, je Variante und Versuch, mit 95-%-Intervallen; Kosinus blau, Entropie orange](results/search/figures/search.png)
+![Änderung der erkannten Anfragen gegenüber rohen Spektren, je Variante, Paarung und Maß, mit 95-%-Intervallen](results/search/figures/search.png)
 
-- **Nein.** Die Bereinigung ändert nicht, wie oft die richtige Verbindung auf Platz 1 steht. Alle Änderungen liegen innerhalb eines halben Prozentpunkts, die meisten im 95-%-Intervall um null. Das gilt für das kuratierte MassBank, für rohe GNPS-Spektren als Anfrage und als Bibliothek und für beide Maße.
-- **Das Modell ist nicht besser als die Intensität.** Gleich viele der *schwächsten* Peaks zu entfernen bringt dasselbe Ergebnis. Für die Suche fügen die Bits einer einfachen Intensitätsschwelle nichts hinzu.
-- **Die entfernten Peaks tragen wenig.** Gleich viele Peaks zufällig zu entfernen kostet 0,5 bis 1,5 Punkte; beide Verfahren entfernen also Peaks, die weniger zählen als durchschnittliche. Sie zu entfernen bringt aber auch nichts, denn Kosinus und Entropie gewichten schwache Peaks ohnehin kaum.
-- **Die Werte steigen, die Rangfolge nicht.** Die Werte richtiger Treffer steigen leicht (Entropie, GNPS-Anfragen: Median 0,68 → 0,72), die falscher Treffer aber auch. Bei festen Fehlerraten ist das Bild uneinheitlich und liegt im Rauschen.
+- **Mit den üblichen Maßen: nein.** Mit Kosinus- und Entropie-Ähnlichkeit ändert die Bereinigung nicht, wie oft die richtige Verbindung auf Platz 1 steht: Alle Änderungen liegen innerhalb eines halben Prozentpunkts, im kuratierten MassBank, im rohen GNPS und über beide hinweg, mit und ohne Präkursor-Filter.
+- **Wo jeder Peak zählt und rohe Spektren beteiligt sind, hilft die Bereinigung.** Mit binärem Kosinus und GNPS auf einer der beiden Seiten gewinnt die Bereinigung 0,7 bis 4,4 Punkte, am meisten in der offenen Suche (GNPS-Anfragen gegen MassBank: 46,1 % → 50,5 %). Der Gewinn kommt aus der Bereinigung der *Bibliothek*: Nur die Anfragen zu bereinigen hilft nicht, weil das alle Werte einer Anfrage gleichermaßen senkt.
+- **Aber das Modell ist nicht besser als die Intensität.** Gleich viele der *schwächsten* Peaks zu entfernen bringt überall genauso viel oder etwas mehr. Für die Suche fügen die Bits einer Intensitätsschwelle nichts hinzu.
+- **Die entfernten Peaks sind die richtigen.** Gleich viele Peaks zufällig zu entfernen kostet 0,5 bis 4 Punkte; beide Verfahren nehmen also Peaks weg, die weniger zählen als durchschnittliche.
 
-**Was das bedeutet.** Für die Bibliothekssuche mit Präkursor-Filter lohnt sich `clean` nicht, und das Modell wird dafür nicht gebraucht. Nicht geprüft und weiter möglich:
-- Suche ohne Präkursor-Filter (Analogsuche);
-- molekulare Netzwerke, die übereinstimmende Peaks zählen;
-- Verfahren, die alle Peaks gleich gewichten;
-- sehr verrauschte Anfragespektren.
+**Was das bedeutet.**
+- Für die Suche mit den üblichen Maßen braucht man `clean` nicht.
+- Für Verfahren, die Peaks zählen (binäre Ähnlichkeit, Mindestzahl übereinstimmender Peaks wie in molekularen Netzwerken), hilft die Bereinigung, wenn rohe Spektren wie aus GNPS beteiligt sind. Das Entfernen der schwächsten Peaks ist aber genauso gut und braucht kein Modell.
+- Der Wert des Modells liegt woanders: in den Markierungen starker, unplausibler Peaks (Lauf 8). Die Prüfungen ohne Modell sind bisher der nützlichste Teil.
 
-Wofür das Projekt bisher nützlich ist:
-- die Markierungen starker, unplausibler Peaks;
-- die Prüfungen ohne Modell (Lauf 8, `peakperplexity check`).
-
-**Grenzen.** 6.000 zufällig gewählte Anfragen je Versuch (bei GNPS alle 3.210 erkennbaren). Anfragen derselben Verbindung bei mehreren Kollisionsenergien sind nicht unabhängig. Schwellen wie in Lauf 5 empfohlen; Präkursor-Fenster 0,02 Da.
+**Grenzen.**
+- 6.000 zufällig gewählte Anfragen je Paarung mit Präkursor-Filter (bei GNPS alle 3.210 erkennbaren), 3.000 in der offenen Suche.
+- Anfragen derselben Verbindung bei mehreren Kollisionsenergien sind nicht unabhängig.
+- Schwellen wie in Lauf 5 empfohlen; molekulare Netzwerke selbst (modifizierter Kosinus zwischen verschiedenen Verbindungen) wurden nicht geprüft.
 
 ### 7.2 Lauf 8: die ganze MassBank-Bibliothek und eine Prüfliste (9. Dezember 2026)
 
@@ -435,7 +439,7 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 - Die Massenprüfung ist nur so gut wie die Metadaten, die sie lesen kann. Sie kann 26 % der GNPS-Spektren nicht prüfen (keine brauchbare Struktur oder kein Addukt), und Cluster-Ionen wie [2M+…] überspringt sie.
 - Den Betreibern der Bibliotheken wurde noch nichts gemeldet. Entwürfe für MassBank (GitHub-Issues) und GNPS gibt es, sie liegen aber nicht in diesem Repository und sind nicht verschickt.
 
-**In .NET:** Beide Prüfungen ohne Modell gibt es als `peakperplexity check` ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
+**In .NET:** Beide Prüfungen ohne Modell gibt es als `peakperplexity check` ([Abschnitt 9.2](#92-onnx-modelle-und-net)), mit einem Bericht je Bibliothek für Kuratoren: [MassBank](results/review/check_massbank.md) und [GNPS](results/review/check_gnps.md), Befunde nach Quelle gruppiert.
 
 ### 7.3 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
 
@@ -880,7 +884,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 - **Neuheit gegen Fehler** (geplant): korrekte Spektren seltener Substanzklassen und Geräte mit den gestörten vergleichen.
 - **Vergleichsmaße:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer.
 - **Metriken:** ROC-AUC und PR-AUC; die auffälligsten Einträge aus GNPS und MassBank von Hand sichten (erledigt in Lauf 8).
-- **Praktischer Nutzen** (seit Lauf 9): Wird die richtige Verbindung nach der Bereinigung öfter gefunden? Bisher nicht ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)).
+- **Praktischer Nutzen** (seit Lauf 9): Wird die richtige Verbindung nach der Bereinigung öfter gefunden? Mit den üblichen Ähnlichkeitsmaßen nicht; mit Maßen, die Peaks zählen, und rohen GNPS-Spektren ja, aber eine Intensitätsschwelle leistet dasselbe ([Abschnitt 7.1](#71-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026-neuester-stand)).
 
 ---
 
@@ -906,13 +910,16 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: baut die Prüfliste aus den gespeicherten Bibliotheksläufen ohne Modell neu und vergleicht `peakperplexity check` (.NET) mit Python (wenige Minuten) |
 | [`scripts/check_vectors.py`](scripts/check_vectors.py) | Testvektoren für die .NET-Bibliotheksprüfungen aus der Python-Referenz (RDKit) |
 | [`scripts/compare_dotnet_check.py`](scripts/compare_dotnet_check.py) | Vergleicht `peakperplexity check` auf ganzen Bibliotheken mit der Python-Referenz |
+| [`scripts/search_benchmark.py`](scripts/search_benchmark.py) | Bibliothekssuche mit und ohne Bereinigung: mit Präkursor-Filter und offen, Kosinus-, Entropie- und binäre Ähnlichkeit, Kontrollen über Intensität und Zufall (Lauf 9) |
+| [`.github/workflows/search.yml`](.github/workflows/search.yml) | GitHub Action: führt den Suchvergleich auf den eingecheckten Bibliotheksläufen aus, ohne Modell (etwa 15 Minuten) |
 | [`results/`](results/) | Ein Ordner pro Lauf mit Zusammenfassung, CSV-Dateien und Abbildungen; [`results/cleaning_rule/`](results/cleaning_rule/) für die Bereinigungsregel |
 | [`.github/workflows/onnx-dotnet.yml`](.github/workflows/onnx-dotnet.yml) | GitHub Action: ONNX-Export und Prüfung, danach .NET-Tests und ein Probelauf des Kommandozeilenwerkzeugs |
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET-Tests und Kommandozeilenwerkzeug mit den veröffentlichten Modellen (wenige Minuten, ohne Export) |
 | [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exportiert DreaMS mit dem Kopf für maskierte Peaks nach ONNX, quantisiert, vergleicht mit PyTorch und schreibt Testvektoren für .NET |
 | [`onnx/results/`](onnx/results/) | Prüfbericht ([`verification.md`](onnx/results/verification.md)) und .NET-Bericht ([`dotnet.md`](onnx/results/dotnet.md)) |
 | [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET-8-Bibliothek (MGF/MSP-Leser, Vorverarbeitung, Bewertung mit ONNX Runtime, Bereinigungsregel, Bibliotheksprüfungen ohne Modell in `Checks/`) |
-| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Kommandozeilenwerkzeug `peakperplexity` (`check`, `score`, `clean`) |
+| [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Kommandozeilenwerkzeug `peakperplexity` (`check`, `score`, `clean`); `check --report` schreibt den Markdown-Bericht für Kuratoren ([`CheckReport.cs`](dotnet/src/PeakPerplexity.Cli/CheckReport.cs)); gepackt als .NET-Tool `PeakPerplexity.Tool` |
+| [`dotnet/README.md`](dotnet/README.md) | Readme der beiden NuGet-Pakete (englisch): Installation, Befehle, Beispiel für die Bibliothek |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit-Tests gegen Testvektoren aus Python |
 | [`.github/workflows/release-onnx.yml`](.github/workflows/release-onnx.yml) | Veröffentlicht die Modelle eines Export-Laufs als GitHub-Release (Einstellungen in [`.github/release-notes/release.env`](.github/release-notes/release.env)) |
 
@@ -972,6 +979,26 @@ peakperplexity check library.msp --out findings.csv
 - **Schnell:** alle 79.649 MS2-Spektren im positiven Modus von MassBank in 3 bis 4 Sekunden auf einem GitHub-Rechner.
 - **Getestet** mit Vektoren aus Python ([`scripts/check_vectors.py`](scripts/check_vectors.py)) bei jedem .NET-Workflow-Lauf und auf beiden ganzen Bibliotheken in [`review.yml`](.github/workflows/review.yml).
 
+**Bericht für Kuratoren und Prüfliste.** `--report` schreibt zusätzlich einen Markdown-Bericht, den man ohne die CSV lesen kann:
+
+```bash
+# Bericht: Übersicht, Befunde nach Quelle, Beispiele je Art von Befund
+peakperplexity check library.msp --out findings.csv --report report.md
+
+# mit Modell: auch die starken Peaks, die es markiert (clean v1.1), und die Prüfliste
+peakperplexity check library.msp --out findings.csv --report report.md --model peakperplexity-dreams-int8.onnx --max-noise 0.9
+```
+
+- **Der Bericht** (englisch) enthält eine Übersichtstabelle, eine Tabelle nach Quelle (MassBank-Beiträger, sonst Einreicher oder PI eines Eintrags), bis zu 25 Beispiele je Art von Präkursor-Befund, die Befunde zur exakten Masse nach Quelle, die Spektren mit starken Peaks weit über dem Präkursor und eine kurze Beschreibung jeder Prüfung. Berichte zu den zwei ganzen Bibliotheken, geschrieben von [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79.649 Spektren geprüft; 358 Präkursor-Befunde, 8.043 Befunde zur exakten Masse, 600 Spektren mit starken Peaks weit über dem Präkursor) und [GNPS](results/review/check_gnps.md) (13.681 geprüft; 1.202 Präkursor-Befunde, 780 mit starken Peaks weit darüber). Jeder Befund heißt *hier hinschauen*, nicht *falsch*; wie viele sich bei der Prüfung von Hand bestätigt haben, steht in [Abschnitt 7.2](#72-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026).
+- **Mit `--model`** bekommt die CSV drei weitere Spalten: die Zahl der starken Peaks, die das Modell markiert (`flagged_strong_peaks`), die Zahl der übereinstimmenden Signale und ob das Spektrum auf der Prüfliste steht (mindestens ein markierter Peak und zwei Signale, oder zehn und mehr markierte Peaks, wie in Lauf 8). Das Modell ist optional; ohne es bleibt `check` eine reine Prüfung von Metadaten und Peaks.
+
+**NuGet-Pakete.** Bibliothek und Werkzeug werden bei jedem .NET-Workflow-Lauf gepackt: `PeakPerplexity.Net` (die Bibliothek, etwa 50 KB) und `PeakPerplexity.Tool` (das Kommandozeilenwerkzeug als .NET-Tool, etwa 106 MB, weil es ONNX Runtime für Windows, Linux und macOS mitbringt). Der Workflow installiert das gepackte Werkzeug und führt damit `check` als Test aus. Die Pakete liegen 30 Tage als Workflow-Artefakt bereit und sind **noch nicht** auf nuget.org veröffentlicht; die Modelle sind nie Teil eines Pakets. Nach der Veröffentlichung:
+
+```bash
+dotnet tool install -g PeakPerplexity.Tool
+peakperplexity check library.msp --out findings.csv --report report.md
+```
+
 **Woher die Modelle kommen:** INT8 und INT4 gibt es zum Herunterladen im Release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2), mit SHA-256-Prüfsummen und einer Beschreibung der Ein- und Ausgaben (mehrere verdeckte Peaks pro Durchlauf, Lauf 6). Das ältere Release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) verdeckt einen Peak pro Durchlauf und funktioniert weiter mit `--passes 1`. FP8 wird nicht veröffentlicht (so groß wie INT8, aber ungenauer). Selbst bauen: mit dem Workflow `onnx-dotnet` oder lokal mit `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. Die Modelle sind aus den DreaMS-Gewichten abgeleitet (Bushuiev et al., CC BY 4.0) und stehen unter derselben Lizenz.
 
 ### 9.3 Fahrplan
@@ -988,9 +1015,9 @@ peakperplexity check library.msp --out findings.csv
 10. ✅ Lauf 6: mehrere verdeckte Peaks pro Durchlauf, etwa achtmal schneller bei gleicher Qualität; ONNX-Modelle v2 und `--passes` in .NET.
 11. ✅ Ganze Bibliotheken bewerten: GNPS-Kernbibliothek (Lauf 7), MassBank (Lauf 8); Prüfliste für Kuratoren, kontrolliert mit zwei Tests ohne Modell. Von Hand geprüft: Die Befunde in den Metadaten und die Spektren mit zwei übereinstimmenden Signalen halten. Als Nächstes: den Betreibern beider Bibliotheken melden (Entwürfe gibt es, nicht verschickt).
 12. ✅ Die Prüfungen ohne Modell in .NET: `peakperplexity check`, dieselben Ergebnisse wie Python.
-13. ✅ Lauf 9: Findet eine bereinigte Bibliothek mehr Verbindungen richtig? Nein: Die Bibliothekssuche mit Präkursor-Filter gewinnt nichts, und das Modell ist nicht besser als das Entfernen der schwächsten Peaks. Noch nicht geprüft: Analogsuche, molekulare Netzwerke.
+13. ✅ Lauf 9: Findet eine bereinigte Bibliothek mehr Verbindungen richtig? Mit Kosinus- und Entropie-Ähnlichkeit nicht, mit und ohne Präkursor-Filter. Mit binärer Ähnlichkeit und rohen GNPS-Spektren hilft die Bereinigung (offene Suche bis +4,4 Punkte), aber das Entfernen der schwächsten Peaks hilft genauso: Das Modell fügt der Intensität nichts hinzu. Noch nicht geprüft: Analogsuche, molekulare Netzwerke.
 14. Größere echte Wahrheit für rohe Spektren, vor allem Orbitrap (andere Bibliotheken mit technischen Wiederholungen).
-15. PeakPerplexity.Net als NuGet-Paket; Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
+15. ◐ NuGet-Pakete `PeakPerplexity.Net` und `PeakPerplexity.Tool` (0.2.0): bei jedem .NET-Workflow-Lauf gebaut und getestet, noch nicht veröffentlicht. Noch offen: Peak-Karten mit [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 16. Neuheit gegen Fehler: seltene Substanzklassen.
 17. FLARE-Score als Stufe 2 (chimäre Spektren, falsche Präkursoren).
 18. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
