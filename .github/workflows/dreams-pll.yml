@@ -10,6 +10,8 @@ on:
       - "!scripts/check_vectors.py"
       - "!scripts/compare_dotnet_check.py"
       - "!scripts/search_benchmark.py"
+      - "!scripts/flare_ref.py"
+      - "!scripts/stage2_benchmark.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
