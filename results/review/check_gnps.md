@@ -15,45 +15,46 @@ Written by `peakperplexity check` on 2026-12-10. Every finding below means *look
 | Permanent cation labelled with an adduct (fits [M]+) | 400 | 2.9 % |
 | *Not counted:* M+2/M+4 isotope peak of a Cl/Br compound as precursor (common practice) | 53 | 0.39 % |
 | Strong peaks (≥ 5 %) more than 10 Da above the precursor | 780 | 5.7 % |
+| ≥ 10 % of the intensity at masses no fragment of the compound can have (of 9,269 high-resolution spectra that could be judged) | 1,631 | 11.9 % |
 
 ## By source
 
 Source: the contributor of a MassBank accession, otherwise the submitter or PI of the record.
 
-| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor |
-|---|---|---|---|---|
-| sed14011 | 482 | 449 | 0 | 0 |
-| mwang87 | 2,507 | 132 | 0 | 81 |
-| mpanitchpakdi | 1,858 | 9 | 0 | 112 |
-| philipwi | 135 | 52 | 0 | 33 |
-| lfnothias | 484 | 33 | 0 | 21 |
-| jdwatrou | 270 | 44 | 0 | 9 |
-| shaq | 59 | 42 | 0 | 9 |
-| mcruesemann | 80 | 10 | 0 | 28 |
-| jzemlin | 642 | 12 | 0 | 25 |
-| loi032 | 160 | 4 | 0 | 33 |
-| trl1 | 23 | 18 | 0 | 18 |
-| djgonzalez | 37 | 0 | 0 | 35 |
-| rsilva | 242 | 33 | 0 | 1 |
-| pdorrestein | 39 | 0 | 0 | 29 |
-| GDOUMZY | 51 | 27 | 0 | 0 |
-| simonremy | 20 | 20 | 0 | 0 |
-| tal_lk | 272 | 2 | 0 | 17 |
-| viqqikurnianda | 25 | 11 | 0 | 8 |
-| 10mauriz | 51 | 2 | 0 | 15 |
-| cib619 | 176 | 6 | 0 | 11 |
-| Stephane | 210 | 0 | 0 | 16 |
-| quirosgu | 58 | 15 | 0 | 1 |
-| kirchhoo | 103 | 12 | 0 | 3 |
-| quinnr | 87 | 0 | 0 | 15 |
-| RReher | 140 | 14 | 0 | 0 |
-| evgenia_glukhov | 50 | 12 | 0 | 2 |
-| OrlaneL | 70 | 1 | 0 | 12 |
-| SoniaMaffioli | 25 | 8 | 0 | 3 |
-| negarg | 49 | 7 | 0 | 4 |
-| vagarwal | 53 | 10 | 0 | 1 |
+| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor | Intensity at impossible masses |
+|---|---|---|---|---|---|
+| mwang87 | 2,507 | 132 | 0 | 81 | 594 |
+| sed14011 | 482 | 449 | 0 | 0 | 12 |
+| mpanitchpakdi | 1,858 | 9 | 0 | 112 | 316 |
+| jzemlin | 642 | 12 | 0 | 25 | 94 |
+| philipwi | 135 | 52 | 0 | 33 | 33 |
+| loi032 | 160 | 4 | 0 | 33 | 46 |
+| Stephane | 210 | 0 | 0 | 16 | 58 |
+| lfnothias | 484 | 33 | 0 | 21 | 12 |
+| jdwatrou | 270 | 44 | 0 | 9 | 11 |
+| GDOUMZY | 51 | 27 | 0 | 0 | 34 |
+| shaq | 59 | 42 | 0 | 9 | 5 |
+| mcruesemann | 80 | 10 | 0 | 28 | 9 |
+| tal_lk | 272 | 2 | 0 | 17 | 23 |
+| rsilva | 242 | 33 | 0 | 1 | 7 |
+| trl1 | 23 | 18 | 0 | 18 | 5 |
+| djgonzalez | 37 | 0 | 0 | 35 | 0 |
+| viqqikurnianda | 25 | 11 | 0 | 8 | 14 |
+| pdorrestein | 39 | 0 | 0 | 29 | 0 |
+| wangkang | 167 | 0 | 0 | 4 | 20 |
+| negarg | 49 | 7 | 0 | 4 | 10 |
+| 10mauriz | 51 | 2 | 0 | 15 | 3 |
+| quinnr | 87 | 0 | 0 | 15 | 5 |
+| simonremy | 20 | 20 | 0 | 0 | 0 |
+| OrlaneL | 70 | 1 | 0 | 12 | 6 |
+| cib619 | 176 | 6 | 0 | 11 | 2 |
+| evgenia_glukhov | 50 | 12 | 0 | 2 | 5 |
+| kirchhoo | 103 | 12 | 0 | 3 | 3 |
+| PeterMichael | 10 | 5 | 0 | 4 | 8 |
+| jhonantony | 7 | 7 | 0 | 3 | 7 |
+| RReher | 140 | 14 | 0 | 0 | 2 |
 
-*179 more sources with findings in the CSV.*
+*210 more sources with findings in the CSV.*
 
 ## Precursor m/z does not fit compound and adduct (681)
 
@@ -216,10 +217,45 @@ Peaks of at least 5 % more than 10 Da above the precursor cannot be fragments of
 
 *755 more in the CSV.*
 
+## Intensity at impossible masses (1,631)
+
+At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: their mass defect (the part after the decimal point) is outside the range its atoms allow. Such peaks are electronic noise, or ions of another compound isolated together with the precursor; if the strongest peaks are among them, the spectrum may belong to another compound.
+
+| Spectrum | Name | Source | Precursor | Share of the intensity |
+|---|---|---|---|---|
+| `CCMSLIB00000001685` | Carmaphycin A_enone M+H | mwang87 | 501 | 100 % |
+| `CCMSLIB00000081285` | Genistein M+Na | rsilva | 293.167 | 100 % |
+| `CCMSLIB00000424982` | Spongiacidin C M+H | philipwi | 244.959 | 100 % |
+| `CCMSLIB00000424984` | Spongiacidin C M+Na | philipwi | 269.004 | 100 % |
+| `CCMSLIB00005720275` | Daidzin M+H | tsmoe | 417.731 | 100 % |
+| `CCMSLIB00005879264` | Rauwolscine M+H | caroline | 355.195 | 100 % |
+| `CCMSLIB00009919026` | berbine M+H | liuyaxiong | 337.131 | 100 % |
+| `CCMSLIB00013583148` | TYROSINE M+Na | jzemlin | 204.063 | 100 % |
+| `CCMSLIB00013583301` | N_ALPHA_ACETYLLYSINE M+K | jzemlin | 227.079 | 100 % |
+| `CCMSLIB00000477995` | Scutellarein M+H | evgenia_glukhov | 287.14 | 100 % |
+| `CCMSLIB00000477991` | Apigenin M+H | evgenia_glukhov | 271.24 | 99 % |
+| `CCMSLIB00005720274` | Acarbose M+H | tsmoe | 646.921 | 99 % |
+| `CCMSLIB00000006877` | Citrinin M+H | mwang87 | 251.09 | 99 % |
+| `CCMSLIB00000001717` | Neodysidenin M+H | mwang87 | 544 | 97 % |
+| `CCMSLIB00000424838` | Tjipanazole A1 M+H | philipwi | 327.238 | 96 % |
+| `CCMSLIB00000001723` | Cryptomaldamide M+H | mwang87 | 399.5 | 96 % |
+| `CCMSLIB00000001662` | Palmyrolide_A M+H | mwang87 | 338 | 95 % |
+| `CCMSLIB00005723914` | h_14_19_norandrosterone M+Na | mpanitchpakdi | 299.198 | 94 % |
+| `CCMSLIB00000001716` | Neodysidenin M+H | mwang87 | 548 | 94 % |
+| `CCMSLIB00000001703` | Denticulatin_B M+H | mwang87 | 396 | 92 % |
+| `CCMSLIB00000001585` | Tumonoic Acid I M+H | mwang87 | 498.1 | 92 % |
+| `CCMSLIB00000579202` | Etamycin M+Na | dfloros | 901.467 | 92 % |
+| `CCMSLIB00000001549` | Malyngamide C M+H | mwang87 | 456.1 | 91 % |
+| `CCMSLIB00000001583` | Tumonoic Acid I M+H | mwang87 | 497.9 | 91 % |
+| `CCMSLIB00000425003` | Smenospongiarine M+H | philipwi | 410.434 | 91 % |
+
+*1,606 more in the CSV.*
+
 ## How the checks work
 
 - **Precursor m/z:** the m/z expected from the compound (formula, else InChI or SMILES) and the adduct (precursor type, else the last word of the name). Tolerance 0.03 Da + 30 ppm; 0.6 Da for ion traps, triple quadrupoles and precursors given with at most one decimal. The charge follows from the adduct.
 - **What would fit instead:** a common adduct, the M+1 isotope, [M]+ for a permanent cation, or a missing isotope label. The M+2/M+4 peak of Cl/Br compounds counts as fitting.
 - **What the peaks show:** whether the spectrum has an ion at the stated precursor or at the expected m/z (≥ 1 % relative intensity).
 - **Strong peaks far above the precursor:** relative intensity ≥ 5 %, more than 10 Da above the precursor.
+- **Intensity at impossible masses:** every element shifts the mass away from a whole number by a fixed amount (H +0.0078, N +0.0031, O −0.0051, Cl −0.031 …). A fragment keeps some of the compound's atoms, so its mass defect lies between the sum of all negative and the sum of all positive shifts, plus the adduct ion or a proton; ± 0.012 for one hydrogen more or less and an isotope, and 20 ppm (at least 0.005) for the measurement. Peaks up to 2.5 Da above the precursor are counted. Only high-resolution spectra with peak m/z to more than two decimals, singly charged.
 - Hand-checked results for MassBank and GNPS, and why model-only flags are weaker evidence: https://github.com/Agredo/PeakPerplexity

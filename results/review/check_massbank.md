@@ -17,36 +17,41 @@ Written by `peakperplexity check` on 2026-12-10. Every finding below means *look
 | Exact mass field holds the average molecular weight | 8,033 | 10.1 % |
 | Exact mass field does not fit the formula | 10 | 0.01 % |
 | Strong peaks (≥ 5 %) more than 10 Da above the precursor | 600 | 0.75 % |
+| ≥ 10 % of the intensity at masses no fragment of the compound can have (of 71,057 high-resolution spectra that could be judged) | 1,084 | 1.4 % |
 
 ## By source
 
 Source: the contributor of a MassBank accession, otherwise the submitter or PI of the record.
 
-| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor |
-|---|---|---|---|---|
-| RIKEN | 5,783 | 1 | 5,083 | 2 |
-| RIKEN_ReSpect | 2,936 | 0 | 2,936 | 2 |
-| mFam | 4,646 | 0 | 0 | 428 |
-| Fukuyama_Univ | 285 | 285 | 0 | 1 |
-| Keio_Univ | 2,398 | 25 | 0 | 62 |
-| MPI_for_Chemical_Ecology | 356 | 10 | 0 | 38 |
-| Eawag | 14,010 | 9 | 18 | 3 |
-| MSSJ | 1,722 | 2 | 0 | 16 |
-| NAIST | 246 | 0 | 0 | 14 |
-| Literature_Specs | 14 | 0 | 0 | 11 |
-| NILU | 95 | 0 | 4 | 7 |
-| Waters | 205 | 8 | 0 | 0 |
-| IPB_Halle | 117 | 7 | 0 | 0 |
-| PFOS_research_group | 254 | 6 | 0 | 0 |
-| Metabolon | 69 | 0 | 0 | 5 |
-| BAFG | 16,430 | 1 | 0 | 3 |
-| Washington_State_Univ | 704 | 0 | 0 | 4 |
-| UFZ | 3,045 | 0 | 0 | 3 |
-| CPU | 7 | 1 | 1 | 0 |
-| Eawag_Additional_Specs | 855 | 1 | 1 | 0 |
-| ACES_SU | 1,031 | 1 | 0 | 0 |
-| JEOL_Ltd | 42 | 0 | 0 | 1 |
-| UoB | 56 | 1 | 0 | 0 |
+| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor | Intensity at impossible masses |
+|---|---|---|---|---|---|
+| RIKEN | 5,783 | 1 | 5,083 | 2 | 69 |
+| RIKEN_ReSpect | 2,936 | 0 | 2,936 | 2 | 0 |
+| mFam | 4,646 | 0 | 0 | 428 | 873 |
+| Fukuyama_Univ | 285 | 285 | 0 | 1 | 0 |
+| Keio_Univ | 2,398 | 25 | 0 | 62 | 0 |
+| MPI_for_Chemical_Ecology | 356 | 10 | 0 | 38 | 35 |
+| AAFC | 874 | 0 | 0 | 0 | 47 |
+| Eawag | 14,010 | 9 | 18 | 3 | 13 |
+| MSSJ | 1,722 | 2 | 0 | 16 | 7 |
+| ACES_SU | 1,031 | 1 | 0 | 0 | 23 |
+| NAIST | 246 | 0 | 0 | 14 | 0 |
+| NILU | 95 | 0 | 4 | 7 | 1 |
+| Literature_Specs | 14 | 0 | 0 | 11 | 0 |
+| Washington_State_Univ | 704 | 0 | 0 | 4 | 4 |
+| Waters | 205 | 8 | 0 | 0 | 0 |
+| IPB_Halle | 117 | 7 | 0 | 0 | 0 |
+| BAFG | 16,430 | 1 | 0 | 3 | 2 |
+| PFOS_research_group | 254 | 6 | 0 | 0 | 0 |
+| Eawag_Additional_Specs | 855 | 1 | 1 | 0 | 3 |
+| Metabolon | 69 | 0 | 0 | 5 | 0 |
+| UFZ | 3,045 | 0 | 0 | 3 | 1 |
+| CPU | 7 | 1 | 1 | 0 | 0 |
+| HBM4EU | 2,629 | 0 | 0 | 0 | 2 |
+| JEOL_Ltd | 42 | 0 | 0 | 1 | 1 |
+| Univ_Connecticut | 510 | 0 | 0 | 0 | 2 |
+| CASMI_2012 | 21 | 0 | 0 | 0 | 1 |
+| UoB | 56 | 1 | 0 | 0 | 0 |
 
 ## Precursor m/z does not fit compound and adduct (321)
 
@@ -187,10 +192,45 @@ Peaks of at least 5 % more than 10 Da above the precursor cannot be fragments of
 
 *575 more in the CSV.*
 
+## Intensity at impossible masses (1,084)
+
+At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: their mass defect (the part after the decimal point) is outside the range its atoms allow. Such peaks are electronic noise, or ions of another compound isolated together with the precursor; if the strongest peaks are among them, the spectrum may belong to another compound.
+
+| Spectrum | Name | Source | Precursor | Share of the intensity |
+|---|---|---|---|---|
+| `MSBNK-RIKEN-PR100416` | DL-3,4-Dihydroxymandelic acid | RIKEN | 185.045 | 100 % |
+| `MSBNK-RIKEN-PR300396` | Cyclo-prolylglycine | RIKEN | 155.0815 | 100 % |
+| `MSBNK-RIKEN-PR301654` | 4-Aminoantipyrin | RIKEN | 204.1131 | 100 % |
+| `MSBNK-RIKEN-PR303024` | cis-Cinnamic acid | RIKEN | 149.0597 | 100 % |
+| `MSBNK-RIKEN-PR303494` | 7-Methylsulfenylheptyl isothiocyanate | RIKEN | 204.0875 | 100 % |
+| `MSBNK-mFam-MC09_000203` | Sageone | mFam | 319.1296 | 100 % |
+| `MSBNK-mFam-MC09_000204` | Sageone | mFam | 335.1045 | 100 % |
+| `MSBNK-mFam-MC10_000006` | Acetyl CoA | mFam | 810.1333 | 100 % |
+| `MSBNK-mFam-MC10_000007` | Acetyl CoA | mFam | 810.1332 | 100 % |
+| `MSBNK-mFam-MC10_000008` | Acetyl CoA | mFam | 810.1331 | 100 % |
+| `MSBNK-mFam-MC10_000009` | Acetyl CoA | mFam | 810.1331 | 100 % |
+| `MSBNK-mFam-MC10_000012` | Biotin | mFam | 245.0949 | 100 % |
+| `MSBNK-mFam-MC10_000076` | ATP | mFam | 508.0029 | 100 % |
+| `MSBNK-mFam-MC10_000093` | FAD | mFam | 786.1652 | 100 % |
+| `MSBNK-mFam-MC10_000123` | Phenol Red | mFam | 355.0635 | 100 % |
+| `MSBNK-mFam-MC10_000124` | Phenol Red | mFam | 355.0636 | 100 % |
+| `MSBNK-mFam-MC10_000133` | CoenzymeA | mFam | 768.122 | 100 % |
+| `MSBNK-mFam-MC10_000134` | CoenzymeA | mFam | 768.1221 | 100 % |
+| `MSBNK-mFam-MC10_000136` | CoenzymeA | mFam | 768.1231 | 100 % |
+| `MSBNK-mFam-MC10_000160` | Argininosuccinic acid | mFam | 291.13 | 100 % |
+| `MSBNK-mFam-MC10_000162` | Folic acid | mFam | 442.1477 | 100 % |
+| `MSBNK-mFam-MC10_000163` | Folic acid | mFam | 442.1472 | 100 % |
+| `MSBNK-mFam-MC10_000165` | Folic acid | mFam | 442.1469 | 100 % |
+| `MSBNK-mFam-MC10_000180` | GSSG | mFam | 613.1602 | 100 % |
+| `MSBNK-mFam-MC10_000181` | GSSG | mFam | 613.1599 | 100 % |
+
+*1,059 more in the CSV.*
+
 ## How the checks work
 
 - **Precursor m/z:** the m/z expected from the compound (formula, else InChI or SMILES) and the adduct (precursor type, else the last word of the name). Tolerance 0.03 Da + 30 ppm; 0.6 Da for ion traps, triple quadrupoles and precursors given with at most one decimal. The charge follows from the adduct.
 - **What would fit instead:** a common adduct, the M+1 isotope, [M]+ for a permanent cation, or a missing isotope label. The M+2/M+4 peak of Cl/Br compounds counts as fitting.
 - **What the peaks show:** whether the spectrum has an ion at the stated precursor or at the expected m/z (≥ 1 % relative intensity).
 - **Strong peaks far above the precursor:** relative intensity ≥ 5 %, more than 10 Da above the precursor.
+- **Intensity at impossible masses:** every element shifts the mass away from a whole number by a fixed amount (H +0.0078, N +0.0031, O −0.0051, Cl −0.031 …). A fragment keeps some of the compound's atoms, so its mass defect lies between the sum of all negative and the sum of all positive shifts, plus the adduct ion or a proton; ± 0.012 for one hydrogen more or less and an isotope, and 20 ppm (at least 0.005) for the measurement. Peaks up to 2.5 Da above the precursor are counted. Only high-resolution spectra with peak m/z to more than two decimals, singly charged.
 - Hand-checked results for MassBank and GNPS, and why model-only flags are weaker evidence: https://github.com/Agredo/PeakPerplexity

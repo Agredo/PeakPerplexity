@@ -7,6 +7,26 @@ Same spectra as the library runs; Python uses RDKit for structures, .NET its own
 | MassBank | 63,117 | 63,117 (100.00 %) | 0 | 60,299 | 125 |
 | GNPS | 12,194 | 12,182 (99.90 %) | 12 | 8,998 | 824 |
 
+Share of the intensity at impossible masses (since run 10):
+
+| Library | Spectra compared | Identical | Different | Could be judged | With a finding (≥ 10 %) |
+|---|---|---|---|---|---|
+| MassBank | 63,117 | 63,117 (100.00 %) | 0 | 57,013 | 928 |
+| GNPS | 12,194 | 12,186 (99.93 %) | 8 | 8,670 | 1,586 |
+
+First differences (Python / .NET, % of the intensity):
+
+| Library | Spectrum | Adduct | Compound | Share |
+|---|---|---|---|---|
+| GNPS | `CCMSLIB00000424977` | M+H | N/C3=[NH+]/C(=C2\CCNC(=O)c1nc(Br)c(Br)c1 | – / 5.785 |
+| GNPS | `CCMSLIB00000424981` | M+H | N/C3=[NH+]/C(=C2\CCNC(=O)c1nc(Br)c(Br)c1 | – / 7.095 |
+| GNPS | `CCMSLIB00001059090` | M+H | CC(=O)NC1CCCN2O[Al]345(ON(CCCC6NC(=O)C(C | – / 0.000 |
+| GNPS | `CCMSLIB00001059091` | M+H | CC(=O)NC1CCCN2O[Al]345(ON(CCCC6NC(=O)C(C | – / 5.725 |
+| GNPS | `CCMSLIB00005436051` | M+H | OC1=C(OC)C=C2C([C@@](CC3=CC=C(O)C=C3)([H | – / 0.000 |
+| GNPS | `CCMSLIB00006672947` | M+H | COC(=O)C1=CCCC2C3(C)CC(OC(=O)C3CC(OC3OC( | – / 4.060 |
+| GNPS | `CCMSLIB00006718088` | M+H | [O-][N@@+](C1([H])CC2=C(NC3=C2C=CC=C3)C( | 6.384 / 6.283 |
+| GNPS | `CCMSLIB00010007570` | M+H | O=C1C=2C(O)=CC=C(O)C2OC3=C1C(O)=CC(O)=C3 | – / 0.000 |
+
 First differences (Python / .NET):
 
 | Library | Spectrum | Adduct | Precursor | Expected m/z | Finding | Mass from |
@@ -36,7 +56,8 @@ Output of `peakperplexity check` on the whole libraries (all positive-mode MS2 s
       10  exact mass field does not fit the formula
     8033  exact mass field holds the average molecular weight
      600  spectra with strong peaks more than 10 Da above the precursor
-79649 rows, 3.4 s -> check_massbank.csv
+    1084  spectra with at least 10 % of the intensity at masses no fragment of the compound can have (71057 could be judged)
+79649 rows, 3.8 s -> check_massbank.csv
 report -> results/review/check_massbank.md
 16032 spectra read, 13681 checked (positive mode, MS2), 2351 skipped; precursor m/z checkable for 9831 (71.9 %).
       18  M+1 isotope peak as precursor
@@ -45,6 +66,7 @@ report -> results/review/check_massbank.md
      103  precursor m/z fits another adduct
       53  (not counted) Cl/Br compound with the M+2/M+4 isotope peak as precursor
      780  spectra with strong peaks more than 10 Da above the precursor
-13681 rows, 3.5 s -> check_gnps.csv
+    1631  spectra with at least 10 % of the intensity at masses no fragment of the compound can have (9269 could be judged)
+13681 rows, 3.8 s -> check_gnps.csv
 report -> results/review/check_gnps.md
 ```
