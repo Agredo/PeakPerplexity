@@ -10,6 +10,7 @@ Written by `peakperplexity check` on 2026-12-10. Every finding below means *look
 | Checked (positive mode, MS2) | 5 | |
 | Precursor m/z checkable (compound and adduct readable) | 5 | 100.0 % |
 | Strong peaks (≥ 5 %) more than 10 Da above the precursor | 0 | 0.00 % |
+| ≥ 10 % of the intensity at masses no fragment of the compound can have (of 5 high-resolution spectra that could be judged) | 0 | 0.00 % |
 | Strong peaks flagged by the model (clean v1.1 with --max-noise 0.9) | 2 | 40.0 % |
 | On the review list (two agreeing signals, or ten or more flagged peaks) | 0 | 0.00 % |
 
@@ -23,5 +24,6 @@ Spectra where the model flags strong peaks as implausible and at least one more 
 - **What would fit instead:** a common adduct, the M+1 isotope, [M]+ for a permanent cation, or a missing isotope label. The M+2/M+4 peak of Cl/Br compounds counts as fitting.
 - **What the peaks show:** whether the spectrum has an ion at the stated precursor or at the expected m/z (≥ 1 % relative intensity).
 - **Strong peaks far above the precursor:** relative intensity ≥ 5 %, more than 10 Da above the precursor.
+- **Intensity at impossible masses:** every element shifts the mass away from a whole number by a fixed amount (H +0.0078, N +0.0031, O −0.0051, Cl −0.031 …). A fragment keeps some of the compound's atoms, so its mass defect lies between the sum of all negative and the sum of all positive shifts, plus the adduct ion or a proton; ± 0.012 for one hydrogen more or less and an isotope, and 20 ppm (at least 0.005) for the measurement. Peaks up to 2.5 Da above the precursor are counted. Only high-resolution spectra with peak m/z to more than two decimals, singly charged.
 - **Flagged strong peaks:** peaks of at least 5 % that the PeakPerplexity cleaning rule (intensity + surprisal under the DreaMS model) finds implausible. Only for spectra in the model's domain (positive mode, singly charged, m/z ≤ 1,000, at least 5 peaks).
 - Hand-checked results for MassBank and GNPS, and why model-only flags are weaker evidence: https://github.com/Agredo/PeakPerplexity

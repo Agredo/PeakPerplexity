@@ -1,6 +1,6 @@
-id,name,instrument_class,adduct,precursor_mz,expected_mz,delta_mz,precursor_finding,fits_instead,mass_source,compared_with,ion_at_stated,ion_at_expected,reading,strong_peaks_far_above,strongest_far_above,stated_exact_mass,exact_mass_finding,source,flagged_strong_peaks,signals,review_list
-1,DMAPT,Orbitrap/FT,M+H,294.20637,294.2064,0.0000,,,formula,C17H27NO3,0.0,0.0,,0,0.0,293.199094,,Tomas Pluskal,0,,0
-2,Mirk-IN-1,Orbitrap/FT,M+H,498.07304,498.0730,0.0000,,,formula,C23H17Cl2N5O4,0.0,0.0,,0,0.0,497.065759,,Tomas Pluskal,2,,0
-3,1373215-15-6,Orbitrap/FT,M+H,485.21947,485.2195,-0.0000,,,formula,C25H29FN4O5,0.0,0.0,,0,0.0,484.212198,,Tomas Pluskal,4,,0
-4,IPSU,Orbitrap/FT,M+H,406.22375,406.2238,-0.0000,,,formula,C23H27N5O2,0.0,0.0,,0,0.0,405.216475,,Tomas Pluskal,0,,0
-5,Vadimezan,Orbitrap/FT,M+H,283.09648,283.0965,-0.0000,,,formula,C17H14O4,0.0,0.0,,0,0.0,282.089209,,Tomas Pluskal,0,,0
+id,name,instrument_class,adduct,precursor_mz,expected_mz,delta_mz,precursor_finding,fits_instead,mass_source,compared_with,ion_at_stated,ion_at_expected,reading,strong_peaks_far_above,strongest_far_above,impossible_mass_share,stated_exact_mass,exact_mass_finding,source,flagged_strong_peaks,signals,review_list
+1,DMAPT,Orbitrap/FT,M+H,294.20637,294.2064,0.0000,,,formula,C17H27NO3,0.0,0.0,,0,0.0,0.000,293.199094,,Tomas Pluskal,0,,0
+2,Mirk-IN-1,Orbitrap/FT,M+H,498.07304,498.0730,0.0000,,,formula,C23H17Cl2N5O4,0.0,0.0,,0,0.0,4.582,497.065759,,Tomas Pluskal,2,,0
+3,1373215-15-6,Orbitrap/FT,M+H,485.21947,485.2195,-0.0000,,,formula,C25H29FN4O5,0.0,0.0,,0,0.0,0.000,484.212198,,Tomas Pluskal,4,,0
+4,IPSU,Orbitrap/FT,M+H,406.22375,406.2238,-0.0000,,,formula,C23H27N5O2,0.0,0.0,,0,0.0,0.000,405.216475,,Tomas Pluskal,0,,0
+5,Vadimezan,Orbitrap/FT,M+H,283.09648,283.0965,-0.0000,,,formula,C17H14O4,0.0,0.0,,0,0.0,0.000,282.089209,,Tomas Pluskal,0,,0
