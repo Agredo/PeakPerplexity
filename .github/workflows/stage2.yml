@@ -1,0 +1,82 @@
+name: Stage 2
+
+# Run 10a: does stage 2 (does the spectrum fit its stated structure?) find wrong structures and chimeric spectra?
+# FLARE (INT8, 7 MB, from Agredo/FLARE.onnx) and the explained intensity (no model), tested on MassSpecGym: the test
+# fold is unseen by FLARE, a training-fold sample shows how much better it looks on spectra it has seen.
+# Cost note: standard GitHub-hosted runner, free for public repositories; about 30 to 60 minutes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/stage2_benchmark.py"
+      - "scripts/flare_ref.py"
+      - ".github/workflows/stage2.yml"
+  workflow_dispatch:
+    inputs:
+      n_test:
+        description: "Test-fold spectra"
+        default: "3000"
+      n_train:
+        description: "Training-fold spectra (seen by FLARE)"
+        default: "1500"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stage2
+  cancel-in-progress: true
+
+env:
+  FLARE_RELEASE: quantized-v1
+
+jobs:
+  stage2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy scipy matplotlib rdkit==2025.3.6 onnxruntime==1.32.0 huggingface_hub
+
+      - name: Download MassSpecGym and the FLARE model
+        run: |
+          mkdir -p data/msg data/flare
+          python - <<'EOF'
+          from huggingface_hub import hf_hub_download, HfApi
+          repo = "roman-bushuiev/MassSpecGym"
+          info = HfApi().dataset_info(repo)
+          print("MassSpecGym revision", info.sha)
+          for f in ("data/MassSpecGym.tsv", "data/molecules/MassSpecGym_retrieval_candidates_formula.json"):
+              p = hf_hub_download(repo, f, repo_type="dataset", revision=info.sha, local_dir="data/msg")
+              print(p)
+          EOF
+          curl -fsSL --retry 3 -o data/flare/flare.int8.onnx \
+            "https://github.com/Agredo/FLARE.onnx/releases/download/${FLARE_RELEASE}/flare.int8.onnx"
+          sha256sum data/flare/flare.int8.onnx
+          ls -la data/msg/data data/msg/data/molecules data/flare
+
+      - name: Check the Python FLARE port against FLARE.Net's reference data
+        run: |
+          git clone --depth 1 https://github.com/Agredo/FLARE.Net data/flare-net
+          python scripts/flare_ref.py --model data/flare/flare.int8.onnx --fixture data/flare-net/tests/Fixtures/reference.json
+
+      - name: Wrong structures and chimeric spectra
+        run: |
+          python scripts/stage2_benchmark.py --msg data/msg/data/MassSpecGym.tsv \
+            --candidates data/msg/data/molecules/MassSpecGym_retrieval_candidates_formula.json \
+            --model data/flare/flare.int8.onnx --out results/stage2 \
+            --n-test "${{ inputs.n_test || '3000' }}" --n-train "${{ inputs.n_train || '1500' }}" --workers "$(nproc)"
+          cat results/stage2/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/stage2
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: stage 2 (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push
