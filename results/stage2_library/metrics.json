@@ -7,7 +7,7 @@
   "eligible": 56726,
   "scored": 51663,
   "median_candidates": 127.0,
-  "ranked_first": 0.4906219151036525,
+  "ranked_first": 0.49060255889127613,
   "flagged_flare": 0.01430424094613166,
   "flagged_explained": 0.07701935620350457
  },
@@ -21,83 +21,98 @@
  },
  "evidence": {
   "all": {
-   "agree": 23750,
-   "disagree": 2302,
+   "agree": 19960,
+   "disagree": 847,
    "flare": {
-    "auc": 0.6639756093099821,
-    "flagged_agree": 0.006610526315789474,
-    "flagged_disagree": 0.03475238922675934
+    "auc": 0.6484146569408001,
+    "flagged_agree": 0.006513026052104208,
+    "flagged_disagree": 0.03305785123966942
    },
    "explained": {
-    "auc": 0.6039021354428643,
-    "flagged_agree": 0.03250526315789474,
-    "flagged_disagree": 0.23588184187662903
+    "auc": 0.6755204624124281,
+    "flagged_agree": 0.028256513026052105,
+    "flagged_disagree": 0.29634002361275086
    },
    "stage1": {
-    "auc": 0.5910747267822031,
-    "flagged_agree": 0.18816842105263157,
-    "flagged_disagree": 0.35881841876629017
+    "auc": 0.5649633387199429,
+    "flagged_agree": 0.20180360721442886,
+    "flagged_disagree": 0.3152302243211334
+   },
+   "impossible": {
+    "auc": 0.6375712908530685,
+    "flagged_agree": 0.0011022044088176352,
+    "flagged_disagree": 0.17591499409681227
    }
   },
   "outside MassSpecGym training fold": {
-   "agree": 2233,
-   "disagree": 137,
+   "agree": 1926,
+   "disagree": 43,
    "flare": {
-    "auc": 0.6554649729832212,
-    "flagged_agree": 0.025078369905956112,
-    "flagged_disagree": 0.13138686131386862
+    "auc": 0.6407363133618296,
+    "flagged_agree": 0.023883696780893044,
+    "flagged_disagree": 0.023255813953488372
    },
    "explained": {
-    "auc": 0.5698530012650325,
-    "flagged_agree": 0.019256605463502014,
-    "flagged_disagree": 0.08029197080291971
+    "auc": 0.563844816344273,
+    "flagged_agree": 0.01557632398753894,
+    "flagged_disagree": 0.11627906976744186
    },
    "stage1": {
-    "auc": 0.549163019210842,
-    "flagged_agree": 0.2678011643528885,
-    "flagged_disagree": 0.36496350364963503
+    "auc": 0.5220604216474679,
+    "flagged_agree": 0.26895119418483904,
+    "flagged_disagree": 0.3023255813953488
+   },
+   "impossible": {
+    "auc": 0.5600594073752083,
+    "flagged_agree": 0.0,
+    "flagged_disagree": 0.09302325581395349
    }
   },
   "in MassSpecGym training fold": {
-   "agree": 21517,
-   "disagree": 2165,
+   "agree": 18034,
+   "disagree": 804,
    "flare": {
-    "auc": 0.6810771460473651,
-    "flagged_agree": 0.004693962913045499,
-    "flagged_disagree": 0.028637413394919167
+    "auc": 0.6666803914330973,
+    "flagged_agree": 0.004657868470666519,
+    "flagged_disagree": 0.033582089552238806
    },
    "explained": {
-    "auc": 0.6050662664174125,
-    "flagged_agree": 0.03388018775851652,
-    "flagged_disagree": 0.24572748267898384
+    "auc": 0.6804875409467027,
+    "flagged_agree": 0.029610735277808584,
+    "flagged_disagree": 0.30597014925373134
    },
    "stage1": {
-    "auc": 0.5952687391171769,
-    "flagged_agree": 0.179904261746526,
-    "flagged_disagree": 0.3584295612009238
+    "auc": 0.5689386741572166,
+    "flagged_agree": 0.1946323610957081,
+    "flagged_disagree": 0.31592039800995025
+   },
+   "impossible": {
+    "auc": 0.6413197012220151,
+    "flagged_agree": 0.0012199179327936121,
+    "flagged_disagree": 0.18034825870646767
    }
   }
  },
  "four_fields": {
   "plausible | fits": {
    "spectra": 41762,
-   "with_evidence": 24155,
-   "disagree": 1431
+   "with_evidence": 18692,
+   "disagree": 561
   },
   "implausible | does not fit": {
    "spectra": 333,
-   "with_evidence": 114,
-   "disagree": 35
+   "with_evidence": 72,
+   "disagree": 9
   },
   "implausible | fits": {
    "spectra": 13036,
-   "with_evidence": 6698,
-   "disagree": 791
+   "with_evidence": 5029,
+   "disagree": 258
   },
   "plausible | does not fit": {
    "spectra": 570,
-   "with_evidence": 215,
-   "disagree": 45
+   "with_evidence": 144,
+   "disagree": 19
   }
  },
  "counts": {
