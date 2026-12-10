@@ -66,6 +66,30 @@ public class CheckTests
     public void Adduct_not_understood(string adduct) => Assert.Null(Adducts.Shift(adduct, 100.0));
 
     [Fact]
+    public void Impossible_masses()
+    {
+        // synephrine C9H13NO2, [M+H]+: 58.9605 and 100.5044 cannot be fragments (values from scripts/review_list.py)
+        var c = Composition.FromFormula("C9H13NO2")!;
+        var w = LibraryCheck.DefectWindow(c.Atoms!, "M+H")!.Value;
+        Assert.Equal(-0.02271976, w.Low, 6);
+        Assert.Equal(0.12407542, w.High, 6);
+        var s = new Spectrum("x", "synephrine", 168.1017, new[] { 58.9605, 100.5044, 150.0906, 168.1017 },
+            new[] { 7.0, 7, 100, 50 });
+        Assert.Equal(0.0853659, LibraryCheck.ImpossibleShare(s, c.Atoms, 0, "M+H", lowRes: false)!.Value, 6);
+        Assert.Null(LibraryCheck.ImpossibleShare(s, c.Atoms, 0, "M+H", lowRes: true));
+        Assert.Null(LibraryCheck.ImpossibleShare(s, c.Atoms, 0, "M+2H", lowRes: false));
+        Assert.Null(LibraryCheck.ImpossibleShare(s, null, 0, "M+H", lowRes: false));
+        // a hexachlorinated compound: its strongly negative mass defects are allowed by its formula
+        var pcb = Composition.FromFormula("C12H4Cl6")!;
+        var s2 = new Spectrum("y", "hexachlorobiphenyl", 357.8439, new[] { 287.9062, 322.8751, 357.8439 },
+            new[] { 30.0, 50, 100 });
+        Assert.Equal(0.0, LibraryCheck.ImpossibleShare(s2, pcb.Atoms, 0, "M", lowRes: false)!.Value, 9);
+        // isotope-labelled structures are not judged
+        Assert.Null(Composition.FromSmiles("[2H]C([2H])([2H])N1C=NC2=C1C(=O)N(C)C(=O)N2C")!.Atoms);
+        Assert.Equal(13, Composition.FromSmiles("CNCC(O)c1ccc(O)cc1")!.Atoms!["H"]);
+    }
+
+    [Fact]
     public void Structures_match_rdkit()
     {
         int n = 0, bad = 0;
@@ -87,7 +111,9 @@ public class CheckTests
     [Fact]
     public void Checks_match_python()
     {
-        int n = 0, bad = 0, findings = 0;
+        int n = 0, bad = 0, findings = 0, judged = 0, impossible = 0;
+        static bool SameShare(double? net, JsonElement py) =>
+            py.ValueKind == JsonValueKind.Null ? net is null : net is { } x && Math.Abs(x - py.GetDouble()) < 1e-6;
         foreach (var v in Vectors().GetProperty("cases").EnumerateArray())
         {
             var meta = new Dictionary<string, string>();
@@ -108,14 +134,18 @@ public class CheckTests
                      && (r.PrecursorFinding ?? "") == v.GetProperty("finding").GetString()
                      && r.FitsInstead == v.GetProperty("fits_instead").GetString()
                      && r.HalogenIsotope == v.GetProperty("halogen_isotope").GetBoolean()
-                     && (r.ExactMassFinding is not null) == v.GetProperty("exact_mass_off").GetBoolean();
+                     && (r.ExactMassFinding is not null) == v.GetProperty("exact_mass_off").GetBoolean()
+                     && SameShare(r.ImpossibleShare, v.GetProperty("impossible_share"));
             if (r.PrecursorFinding is not null) findings++;
+            if (r.ImpossibleShare is not null) judged++;
+            if (r.ImpossibleMasses) impossible++;
             if (ok) continue;
             bad++;
-            _out.WriteLine($"differs: {spec.Id}: {r.Adduct} {r.ExpectedMz} '{r.PrecursorFinding}' vs " +
-                           $"{v.GetProperty("adduct")} {expected} '{v.GetProperty("finding")}'");
+            _out.WriteLine($"differs: {spec.Id}: {r.Adduct} {r.ExpectedMz} '{r.PrecursorFinding}' share {r.ImpossibleShare} vs " +
+                           $"{v.GetProperty("adduct")} {expected} '{v.GetProperty("finding")}' share {v.GetProperty("impossible_share")}");
         }
-        _out.WriteLine($"checks: {n - bad} of {n} records identical to Python ({findings} with a precursor finding)");
+        _out.WriteLine($"checks: {n - bad} of {n} records identical to Python ({findings} with a precursor finding; " +
+                       $"impossible masses judged for {judged}, {impossible} with a finding)");
         Assert.Equal(0, bad);
     }
 }

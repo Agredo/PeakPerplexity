@@ -41,6 +41,10 @@ internal static class CheckReport
         }
         var far = Count(c => c.Result.StrongPeaksFarAbove > 0);
         sb.AppendLine($"| Strong peaks (≥ 5 %) more than 10 Da above the precursor | {far:N0} | {Pct(far, n)} |");
+        var judged = Count(c => c.Result.ImpossibleShare is not null);
+        var imp = Count(c => c.Result.ImpossibleMasses);
+        sb.AppendLine($"| ≥ 10 % of the intensity at masses no fragment of the compound can have (of {judged:N0} high-resolution " +
+                      $"spectra that could be judged) | {imp:N0} | {Pct(imp, n)} |");
         if (withModel)
         {
             var fl = Count(c => c.FlaggedStrongPeaks > 0);
@@ -56,19 +60,20 @@ internal static class CheckReport
                 Precursor: g.Count(c => c.Result.PrecursorFinding is not null),
                 Exact: g.Count(c => c.Result.ExactMassFinding is not null),
                 Far: g.Count(c => c.Result.StrongPeaksFarAbove > 0),
+                Impossible: g.Count(c => c.Result.ImpossibleMasses),
                 Review: g.Count(c => c.OnReviewList)))
-            .Where(x => x.Precursor + x.Exact + x.Far + x.Review > 0)
-            .OrderByDescending(x => x.Precursor + x.Exact + x.Far + x.Review).ThenBy(x => x.Source, StringComparer.Ordinal)
+            .Where(x => x.Precursor + x.Exact + x.Far + x.Impossible + x.Review > 0)
+            .OrderByDescending(x => x.Precursor + x.Exact + x.Far + x.Impossible + x.Review).ThenBy(x => x.Source, StringComparer.Ordinal)
             .ToList();
         if (bySource.Count > 1)
         {
             sb.AppendLine("## By source").AppendLine();
             sb.AppendLine("Source: the contributor of a MassBank accession, otherwise the submitter or PI of the record.").AppendLine();
-            sb.Append("| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor |");
+            sb.Append("| Source | Checked | Precursor findings | Exact-mass findings | Strong peaks far above precursor | Intensity at impossible masses |");
             sb.AppendLine(withModel ? " Review list |" : "");
-            sb.AppendLine(withModel ? "|---|---|---|---|---|---|" : "|---|---|---|---|---|");
+            sb.AppendLine(withModel ? "|---|---|---|---|---|---|---|" : "|---|---|---|---|---|---|");
             foreach (var x in bySource.Take(30))
-                sb.AppendLine($"| {Esc(x.Source)} | {x.Checked:N0} | {x.Precursor:N0} | {x.Exact:N0} | {x.Far:N0} |" +
+                sb.AppendLine($"| {Esc(x.Source)} | {x.Checked:N0} | {x.Precursor:N0} | {x.Exact:N0} | {x.Far:N0} | {x.Impossible:N0} |" +
                               (withModel ? $" {x.Review:N0} |" : ""));
             if (bySource.Count > 30) sb.AppendLine().AppendLine($"*{bySource.Count - 30} more sources with findings in the CSV.*");
             sb.AppendLine();
@@ -128,6 +133,23 @@ internal static class CheckReport
             More(sb, farRows.Count);
         }
 
+        // intensity at impossible masses
+        var impRows = all.Where(c => c.Result.ImpossibleMasses).OrderByDescending(c => c.Result.ImpossibleShare)
+            .ThenBy(c => c.Result.Id, StringComparer.Ordinal).ToList();
+        if (impRows.Count > 0)
+        {
+            sb.AppendLine($"## Intensity at impossible masses ({impRows.Count:N0})").AppendLine();
+            sb.AppendLine("At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: " +
+                          "their mass defect (the part after the decimal point) is outside the range its atoms allow. Such " +
+                          "peaks are electronic noise, or ions of another compound isolated together with the precursor; " +
+                          "if the strongest peaks are among them, the spectrum may belong to another compound.").AppendLine();
+            sb.AppendLine("| Spectrum | Name | Source | Precursor | Share of the intensity |").AppendLine("|---|---|---|---|---|");
+            foreach (var c in impRows.Take(Examples))
+                sb.AppendLine($"| `{Esc(c.Result.Id)}` | {Esc(Short(c.Result.Name))} | {Esc(c.Source)} | " +
+                              $"{c.Result.PrecursorMz.ToString("0.####", Inv)} | {(100 * c.Result.ImpossibleShare!.Value).ToString("F0", Inv)} % |");
+            More(sb, impRows.Count);
+        }
+
         // review list
         if (withModel)
         {
@@ -155,6 +177,12 @@ internal static class CheckReport
         sb.AppendLine("- **What the peaks show:** whether the spectrum has an ion at the stated precursor or at the expected " +
                       "m/z (≥ 1 % relative intensity).");
         sb.AppendLine("- **Strong peaks far above the precursor:** relative intensity ≥ 5 %, more than 10 Da above the precursor.");
+        sb.AppendLine("- **Intensity at impossible masses:** every element shifts the mass away from a whole number by a fixed " +
+                      "amount (H +0.0078, N +0.0031, O −0.0051, Cl −0.031 …). A fragment keeps some of the compound's atoms, so " +
+                      "its mass defect lies between the sum of all negative and the sum of all positive shifts, plus the " +
+                      "adduct ion or a proton; ± 0.012 for one hydrogen more or less and an isotope, and 20 ppm (at least " +
+                      "0.005) for the measurement. Peaks up to 2.5 Da above the precursor are counted. Only high-resolution " +
+                      "spectra with peak m/z to more than two decimals, singly charged.");
         if (withModel)
             sb.AppendLine("- **Flagged strong peaks:** peaks of at least 5 % that the PeakPerplexity cleaning rule (intensity + " +
                           "surprisal under the DreaMS model) finds implausible. Only for spectra in the model's domain " +

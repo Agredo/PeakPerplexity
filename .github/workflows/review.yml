@@ -60,7 +60,8 @@ jobs:
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- check data/gnps/gnps.mgf \
             --all --out check_gnps.csv --report results/review/check_gnps.md | tee -a dotnet_check.log
           python scripts/compare_dotnet_check.py --meta jobinfo/library_meta.csv.gz \
-            --dotnet check_massbank.csv check_gnps.csv --log dotnet_check.log --out results/review/dotnet_check.md
+            --dotnet check_massbank.csv check_gnps.csv --library data/massbank/MassBank_NISTformat.msp data/gnps/gnps.mgf \
+            --log dotnet_check.log --out results/review/dotnet_check.md
           cat results/review/dotnet_check.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Commit results

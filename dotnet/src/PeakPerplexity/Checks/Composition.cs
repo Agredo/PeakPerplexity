@@ -6,11 +6,15 @@ namespace PeakPerplexity.Checks;
 /// <summary>
 /// Elemental composition of a compound as far as the library checks need it: monoisotopic mass of the neutral atoms
 /// (so that adduct "M" of a permanent cation gives the cation's m/z), average weight, formal charge, number of
-/// Cl + Br atoms and of heavy atoms. Read from a formula, an InChI or a SMILES, without a cheminformatics toolkit.
-/// Mirrors formula_mass and structure_mass in scripts/review_list.py (which use RDKit).
+/// Cl + Br atoms and of heavy atoms, and the count of each element. Read from a formula, an InChI or a SMILES,
+/// without a cheminformatics toolkit. Mirrors formula_mass, structure_mass and element_counts in
+/// scripts/review_list.py (which use RDKit).
 /// </summary>
 public sealed record Composition(double Mass, double AverageWeight, int Charge, int Halogens, int HeavyAtoms)
 {
+    /// <summary>Number of atoms per element (hydrogen included); null for isotope-labelled structures.</summary>
+    public IReadOnlyDictionary<string, int>? Atoms { get; init; }
+
     private static readonly Regex FormulaCharge = new(@"([+-])(\d*)$", RegexOptions.Compiled);
     private static readonly Regex FormulaBody = new(@"^([A-Z][a-z]?\d*)+$", RegexOptions.Compiled);
     private static readonly Regex FormulaTerm = new(@"([A-Z][a-z]?)(\d*)", RegexOptions.Compiled);
@@ -38,6 +42,7 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
         if (f.Length == 0 || !FormulaBody.IsMatch(f)) return null;
         double mass = 0, avg = 0;
         int halo = 0, heavy = 0;
+        var atoms = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (Match t in FormulaTerm.Matches(f))
         {
             var el = t.Groups[1].Value;
@@ -47,8 +52,9 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
             avg += Elements.AverageWeight.GetValueOrDefault(el) * n;
             if (el is "Cl" or "Br") halo += n;
             if (el != "H") heavy += n;
+            atoms[el] = atoms.GetValueOrDefault(el) + n * multiplier;
         }
-        return new Composition(mass * multiplier, avg * multiplier, 0, halo * multiplier, heavy * multiplier);
+        return new Composition(mass * multiplier, avg * multiplier, 0, halo * multiplier, heavy * multiplier) { Atoms = atoms };
     }
 
     /// <summary>The structure from InChI, otherwise from SMILES (largest component only); null if neither can be read.</summary>
@@ -113,6 +119,7 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
                     Mass = best.Mass + change * Elements.Monoisotopic["H"],
                     AverageWeight = best.AverageWeight + change * Elements.AverageWeight["H"],
                     Charge = best.Charge + change,
+                    Atoms = WithHydrogens(best.Atoms, change),
                 };
         }
         // isotopes (/i): deuterium and tritium counts and mass shifts of the largest component
@@ -134,9 +141,19 @@ public sealed record Composition(double Mass, double AverageWeight, int Charge, 
                 if (hm.Groups[1].Success) shift += (hm.Groups[1].Value.Length > 0 ? int.Parse(hm.Groups[1].Value, CultureInfo.InvariantCulture) : 1) * dMass;
                 if (hm.Groups[2].Success) shift += (hm.Groups[2].Value.Length > 0 ? int.Parse(hm.Groups[2].Value, CultureInfo.InvariantCulture) : 1) * tMass;
             }
-            best = best with { Mass = best.Mass + shift.Value };
+            best = best with { Mass = best.Mass + shift.Value, Atoms = null };
         }
         return best;
+    }
+
+    private static Dictionary<string, int>? WithHydrogens(IReadOnlyDictionary<string, int>? atoms, int change)
+    {
+        if (atoms is null) return null;
+        var d = new Dictionary<string, int>(atoms, StringComparer.Ordinal);
+        var h = d.GetValueOrDefault("H") + change;
+        if (h < 0) return null;
+        if (h == 0) d.Remove("H"); else d["H"] = h;
+        return d;
     }
 
     private static bool HasHydrogenAndHeteroatom(string formula)
@@ -329,6 +346,7 @@ internal static class SmilesParser
         if (rings.Count > 0 || atoms.Count == 0) return null;
 
         var comps = new Dictionary<int, (double Mass, double Avg, int Charge, int Halo, int Heavy, int First)>();
+        var counts = new Dictionary<int, Dictionary<string, int>?>();
         for (var k = 0; k < atoms.Count; k++)
         {
             var a = atoms[k];
@@ -346,9 +364,15 @@ internal static class SmilesParser
             var cur = comps.GetValueOrDefault(root, (0, 0, 0, 0, 0, k));
             comps[root] = (cur.Mass + mass, cur.Avg + avg, cur.Charge + a.Charge,
                 cur.Halo + (a.Element is "Cl" or "Br" ? 1 : 0), cur.Heavy + (a.Element == "H" ? 0 : 1), cur.First);
+            if (!counts.TryGetValue(root, out var cnt)) counts[root] = cnt = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (cnt is null) continue;
+            if (a.Isotope > 0) { counts[root] = null; continue; } // isotope-labelled: no element counts
+            cnt[a.Element] = cnt.GetValueOrDefault(a.Element) + 1;
+            if (hs > 0) cnt["H"] = cnt.GetValueOrDefault("H") + hs;
         }
-        var best = comps.Values.OrderByDescending(v => v.Heavy).ThenBy(v => v.First).First();
-        return new Composition(best.Mass, best.Avg, best.Charge, best.Halo, best.Heavy);
+        var bestRoot = comps.OrderByDescending(kv => kv.Value.Heavy).ThenBy(kv => kv.Value.First).First().Key;
+        var best = comps[bestRoot];
+        return new Composition(best.Mass, best.Avg, best.Charge, best.Halo, best.Heavy) { Atoms = counts.GetValueOrDefault(bestRoot) };
     }
 
     private static int Root(List<int> parent, int k)

@@ -43,16 +43,21 @@ def records(path: Path):
             yield meta, peaks
 
 
-def outcome(meta: dict) -> dict:
+def outcome(meta: dict, peaks=None) -> dict:
     m = {"adduct": pp.adduct(meta), "precursor_mz": meta["precursor_mz"], "instrument_class": pp.instrument_class(meta),
          "exactmass": meta.get("exactmass", ""), "formula": meta.get("formula", ""), "smiles": meta.get("smiles", ""),
          "inchi": meta.get("inchi", ""), "name": meta.get("name", "")}
     r = rl.mass_check(m)
+    share = None
+    if peaks:
+        share = rl.impossible_share([p[0] for p in peaks], [p[1] for p in peaks], rl.element_counts(m), m["adduct"],
+                                    meta["precursor_mz"], low_res=m["instrument_class"] in rl.LOW_RES)
     return {"adduct": m["adduct"], "instrument_class": m["instrument_class"], "checked": r["checked"],
             "expected": round(r["expected"], 6) if r.get("checked") else None,
             "finding": rl.ISSUE.get(r.get("kind", ""), "") if r.get("mismatch") else "",
             "fits_instead": r.get("fits_instead", ""), "halogen_isotope": bool(r.get("halogen_isotope")),
-            "exact_mass_off": bool(r.get("exact_mass_off"))}
+            "exact_mass_off": bool(r.get("exact_mass_off")),
+            "impossible_share": None if share is None else round(share, 9)}
 
 
 def main():
@@ -66,12 +71,13 @@ def main():
     RDLogger.DisableLog("rdApp.*")
 
     recs = [(meta, peaks) for meta, peaks in records(a.msp) if meta.get("spectrum_type", "MS2") == "MS2"]
-    finding, halogen, exact, rest = [], [], [], []
+    finding, halogen, exact, impossible, rest = [], [], [], [], []
     for meta, peaks in recs:
-        o = outcome(meta)
-        (finding if o["finding"] else halogen if o["halogen_isotope"] else exact if o["exact_mass_off"] else rest).append(
-            (meta, peaks, o))
-    chosen = finding + halogen + rnd.sample(exact, min(60, len(exact))) + rnd.sample(rest, min(150, len(rest)))
+        o = outcome(meta, sorted(peaks, key=lambda p: -p[1])[:15])
+        (finding if o["finding"] else halogen if o["halogen_isotope"] else exact if o["exact_mass_off"]
+         else impossible if (o["impossible_share"] or 0) >= rl.IMPOSSIBLE_SHARE else rest).append((meta, peaks, o))
+    chosen = (finding + halogen + rnd.sample(exact, min(60, len(exact))) + rnd.sample(impossible, min(60, len(impossible)))
+              + rnd.sample(rest, min(150, len(rest))))
     cases = []
     for meta, peaks, o in chosen:
         top = sorted(peaks, key=lambda p: -p[1])[:15]
@@ -85,9 +91,10 @@ def main():
             continue
         g = {k: meta.get(k, "") for k in KEYS}
         g.update(formula="", precursor_type="", exactmass="", name=f"{meta.get('name', '')} {o['adduct']}")
-        go = outcome({**g, "precursor_mz": meta["precursor_mz"]})
+        top = sorted(peaks, key=lambda p: -p[1])[:15]
+        go = outcome({**g, "precursor_mz": meta["precursor_mz"]}, top)
         cases.append({"id": meta.get("db#", "") + " (GNPS style)", "meta": g, "precursor_mz": meta["precursor_mz"],
-                      "peaks": sorted(peaks, key=lambda p: -p[1])[:15], **go})
+                      "peaks": top, **go})
 
     structures = []
     smiles = sorted({m.get("smiles", "") for m, _ in recs if m.get("smiles")})
@@ -105,8 +112,9 @@ def main():
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps({"source": a.msp.name, "structures": structures, "cases": cases}, separators=(",", ":")),
                      encoding="utf-8")
-    print(f"{len(structures)} structures, {len(cases)} cases ({len(finding)} findings, {len(halogen)} Cl/Br isotope) "
-          f"-> {a.out}")
+    print(f"{len(structures)} structures, {len(cases)} cases ({len(finding)} findings, {len(halogen)} Cl/Br isotope, "
+          f"{sum((c['impossible_share'] or 0) >= rl.IMPOSSIBLE_SHARE for c in cases)} with intensity at impossible masses, "
+          f"{sum(c['impossible_share'] is not None for c in cases)} judged) -> {a.out}")
 
 
 if __name__ == "__main__":

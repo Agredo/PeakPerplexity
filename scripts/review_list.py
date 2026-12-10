@@ -212,6 +212,113 @@ def mass_check(meta: dict) -> dict:
     return out
 
 
+IMPOSSIBLE_MARGIN = 0.012  # one hydrogen more or less (0.0078) plus a 13C or 37Cl isotope (about 0.004)
+IMPOSSIBLE_SHARE = 0.10   # finding from this share of the intensity on (since run 10)
+
+
+def element_counts(meta: dict) -> tuple[dict[str, int], int] | None:
+    """Element counts and formal charge of the stated compound: the formula first, else the largest component of the
+    structure (as in mass_check). None for isotope-labelled structures and if neither can be read."""
+    f = (meta.get("formula") or "").strip()
+    ch = re.search(r"([+-])(\d*)$", f)
+    charge = (1 if ch.group(1) == "+" else -1) * (int(ch.group(2)) if ch.group(2) else 1) if ch else 0
+    f = re.sub(r"[+-]\d*$", "", f).strip().strip("[]")
+    if f and re.fullmatch(r"([A-Z][a-z]?\d*)+", f):
+        counts: dict[str, int] = {}
+        for el, n in re.findall(r"([A-Z][a-z]?)(\d*)", f):
+            if _iso_mass(el) is None:  # e.g. D: fall back to the structure, as mass_check does
+                counts = {}
+                break
+            counts[el] = counts.get(el, 0) + (int(n) if n else 1)
+        if counts:
+            return counts, charge
+    try:
+        from rdkit import Chem, RDLogger
+        RDLogger.DisableLog("rdApp.*")
+    except ImportError:
+        return None
+    for src, parse in ((meta.get("inchi", ""), Chem.MolFromInchi), (meta.get("smiles", ""), Chem.MolFromSmiles)):
+        src = (src or "").strip()
+        if not src or src.lower() in ("n/a", "na", "none", "nan", "-"):
+            continue
+        if parse is Chem.MolFromInchi and not src.startswith("InChI="):
+            continue
+        mol = parse(src)
+        if mol is None:
+            continue
+        mol = max(Chem.GetMolFrags(mol, asMols=True), key=lambda m: m.GetNumHeavyAtoms())
+        counts = {}
+        for a in mol.GetAtoms():
+            if a.GetIsotope():
+                return None
+            counts[a.GetSymbol()] = counts.get(a.GetSymbol(), 0) + 1
+            if a.GetTotalNumHs():
+                counts["H"] = counts.get("H", 0) + a.GetTotalNumHs()
+        if not all(_iso_mass(el) is not None for el in counts):
+            return None
+        return counts, Chem.GetFormalCharge(mol)
+    return None
+
+
+def _iso_mass(el: str) -> float | None:
+    if el not in _ISO:
+        try:
+            from rdkit import Chem
+            v = Chem.GetPeriodicTable().GetMostCommonIsotopeMass(el)
+        except Exception:
+            return None
+        _ISO[el] = v
+    return _ISO[el] if _ISO[el] > 0 else None
+
+
+def defect_window(counts: dict[str, int], adduct: str) -> tuple[float, float] | None:
+    """Range of mass defects (m/z minus the nearest whole number) that any fragment ion of the compound can have:
+    each element's defect times its count, negative and positive parts summed separately (a fragment keeps a subset
+    of the atoms), plus the adduct ion or a proton, widened by IMPOSSIBLE_MARGIN. None for multiply charged adducts."""
+    shift = adduct_shift(adduct, 0.0)
+    if shift is None or shift != adduct_shift(adduct, 0.0, single=True):
+        return None
+    k = re.match(r"(\d*)M", adduct.strip())
+    mult = int(k.group(1)) if k and k.group(1) else 1
+    lo = hi = 0.0
+    for el in sorted(counts):
+        d = _iso_mass(el) - round(_iso_mass(el))
+        if d < 0:
+            lo += counts[el] * d
+        else:
+            hi += counts[el] * d
+    d_ion = shift - round(shift)
+    return (mult * lo + min(d_ion, -ELECTRON) - IMPOSSIBLE_MARGIN,
+            mult * hi + max(d_ion, PROTON - 1.0) + IMPOSSIBLE_MARGIN)
+
+
+def impossible_share(mz, intensity, comp: tuple[dict[str, int], int] | None, adduct: str, precursor_mz: float,
+                     low_res: bool = False) -> float | None:
+    """Share of the intensity (peaks up to 2.5 Da above the precursor) at masses that no fragment of the stated
+    compound can have: outside its defect window, with 20 ppm (at least 0.005 Da) for the measurement. None if it
+    cannot be judged: no composition (element_counts), multiply charged compound or adduct, low-resolution
+    instrument, or peak m/z given with at most two decimals."""
+    if comp is None or not adduct or low_res or comp[1] > 1:
+        return None
+    win = defect_window(comp[0], adduct)
+    if win is None:
+        return None
+    mz = np.asarray(mz, float)
+    it = np.asarray(intensity, float)
+    if mz.size == 0 or it.sum() <= 0:
+        return None
+    if np.mean(np.abs(mz * 100 - np.round(mz * 100)) < 1e-6) >= 0.9:
+        return None
+    keep = mz <= precursor_mz + 2.5
+    if not keep.any() or it[keep].sum() <= 0:
+        return None
+    lo, hi = win
+    tol = np.maximum(20e-6 * mz, 0.005)
+    v = mz - (lo - tol)
+    possible = (v - np.floor(v)) <= (hi - lo) + 2 * tol
+    return float(it[keep & ~possible].sum() / it[keep].sum())
+
+
 def strong_far_above(path: Path, sids: set[str]) -> dict[str, tuple[int, float]]:
     """Per spectrum: number of peaks >= 5 % more than 10 Da above the precursor, and the strongest of them."""
     prec = {}

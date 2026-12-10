@@ -35,7 +35,8 @@ internal static class CheckCommand
         using var w = new StreamWriter(o.OutPath, false, new UTF8Encoding(false));
         w.WriteLine("id,name,instrument_class,adduct,precursor_mz,expected_mz,delta_mz,precursor_finding,fits_instead," +
                     "mass_source,compared_with,ion_at_stated,ion_at_expected,reading,strong_peaks_far_above," +
-                    "strongest_far_above,stated_exact_mass,exact_mass_finding,source,flagged_strong_peaks,signals,review_list");
+                    "strongest_far_above,impossible_mass_share,stated_exact_mass,exact_mass_finding,source,flagged_strong_peaks," +
+                    "signals,review_list");
         foreach (var s in SpectrumReader.Read(input))
         {
             read++;
@@ -50,7 +51,8 @@ internal static class CheckCommand
                 r.ExpectedMz?.ToString("F4", inv) ?? "", r.Delta?.ToString("F4", inv) ?? "", Csv(r.PrecursorFinding ?? ""),
                 Csv(r.FitsInstead), Csv(r.MassSource), Csv(r.ComparedWith), (100 * r.IonAtStated).ToString("F1", inv),
                 (100 * r.IonAtExpected).ToString("F1", inv), Csv(r.Reading), r.StrongPeaksFarAbove.ToString(inv),
-                (100 * r.StrongestFarAbove).ToString("F1", inv), r.StatedExactMass?.ToString(inv) ?? "",
+                (100 * r.StrongestFarAbove).ToString("F1", inv), r.ImpossibleShare is { } imp ? (100 * imp).ToString("F3", inv) : "",
+                r.StatedExactMass?.ToString(inv) ?? "",
                 Csv(r.ExactMassFinding ?? ""), Csv(c.Source), flagged?.ToString(inv) ?? "", Csv(string.Join("; ", c.Signals)),
                 c.OnReviewList ? "1" : "0"));
         }
@@ -64,6 +66,8 @@ internal static class CheckCommand
         foreach (var g in all.Where(c => c.Result.ExactMassFinding is not null).GroupBy(c => c.Result.ExactMassFinding!).OrderBy(g => g.Key))
             Console.WriteLine($"  {g.Count(),6}  {g.Key}");
         Console.WriteLine($"  {all.Count(c => c.Result.StrongPeaksFarAbove > 0),6}  spectra with strong peaks more than 10 Da above the precursor");
+        Console.WriteLine($"  {all.Count(c => c.Result.ImpossibleMasses),6}  spectra with at least 10 % of the intensity at masses no fragment " +
+                          $"of the compound can have ({all.Count(c => c.Result.ImpossibleShare is not null)} could be judged)");
         if (o.FlagStrongPeaks is not null)
         {
             Console.WriteLine($"  {all.Count(c => c.FlaggedStrongPeaks > 0),6}  spectra with strong peaks flagged by the model ({o.FlagDescription}); " +

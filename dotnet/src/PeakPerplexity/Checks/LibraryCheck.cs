@@ -46,7 +46,17 @@ public sealed record CheckResult
     /// <summary>What the peaks say about a precursor finding (empty if no finding or no evidence).</summary>
     public string Reading { get; init; } = "";
 
-    public bool HasFinding => PrecursorFinding is not null || ExactMassFinding is not null || StrongPeaksFarAbove > 0;
+    /// <summary>
+    /// Share (0-1) of the intensity at masses that no fragment of the stated compound can have; null if it cannot be
+    /// judged (no composition, multiply charged, low-resolution instrument, peak m/z with at most two decimals).
+    /// </summary>
+    public double? ImpossibleShare { get; init; }
+
+    /// <summary>At least <see cref="LibraryCheck.ImpossibleShareFinding"/> of the intensity at impossible masses.</summary>
+    public bool ImpossibleMasses => ImpossibleShare >= LibraryCheck.ImpossibleShareFinding;
+
+    public bool HasFinding => PrecursorFinding is not null || ExactMassFinding is not null || StrongPeaksFarAbove > 0
+                              || ImpossibleMasses;
 }
 
 /// <summary>
@@ -58,6 +68,10 @@ public sealed record CheckResult
 /// <item>Does the exact-mass field fit the formula (some records hold the average molecular weight)?</item>
 /// <item>Are there strong peaks more than 10 Da above the precursor? They cannot be fragments of a singly charged
 /// precursor.</item>
+/// <item>How much of the intensity lies at masses that no fragment of the stated compound can have (run 10)? Each
+/// element shifts the mass away from a whole number by a fixed amount (its mass defect: H +0.0078, O -0.0051,
+/// Cl -0.031 ...). A fragment keeps some of the atoms, so its defect lies between the sum of all negative and the sum
+/// of all positive defects, plus the adduct ion. Peaks outside this window are noise or another compound.</item>
 /// </list>
 /// </summary>
 public static class LibraryCheck
@@ -75,6 +89,13 @@ public static class LibraryCheck
     public const string LabelMissing = "labelled compound, label missing from formula or structure";
     public const string AverageWeight = "exact mass field holds the average molecular weight";
     public const string ExactMassOff = "exact mass field does not fit the formula";
+    public const string ImpossibleMassesFinding = "intensity at masses no fragment of the compound can have";
+
+    /// <summary>A finding from this share of the intensity at impossible masses on.</summary>
+    public const double ImpossibleShareFinding = 0.10;
+
+    /// <summary>Widens the defect window: one hydrogen more or less (0.0078) plus a 13C or 37Cl isotope (about 0.004).</summary>
+    public const double ImpossibleMargin = 0.012;
 
     /// <summary>Findings that are slips in the labels, not signs of a wrong spectrum.</summary>
     public static bool IsLabelSlip(string? finding) => finding is PermanentCation or LabelMissing;
@@ -140,6 +161,7 @@ public static class LibraryCheck
             Id = s.Id, Name = s.Name, PrecursorMz = s.PrecursorMz, Adduct = adduct, InstrumentClass = instrument,
             MassSource = source, ComparedWith = compared, CompoundCharge = charge, StatedExactMass = stated,
             ExactMassFinding = exactFinding, StrongPeaksFarAbove = far, StrongestFarAbove = strongest,
+            ImpossibleShare = ImpossibleShare(s, comp?.Atoms, charge, adduct, LowResolution.Contains(instrument)),
         };
         if (mass is null || adduct.Length == 0) return result;
         var expected = Adducts.Shift(adduct, mass.Value);
@@ -201,6 +223,60 @@ public static class LibraryCheck
             if (rel >= StrongPeak && s.Mz[i] > s.PrecursorMz + FarAbove) { n++; strongest = Math.Max(strongest, rel); }
         }
         return (n, strongest);
+    }
+
+    /// <summary>
+    /// Range of mass defects (m/z minus the nearest whole number) that a fragment ion of the compound can have: each
+    /// element's defect times its count, negative and positive parts summed separately, plus the adduct ion or a
+    /// proton, widened by <see cref="ImpossibleMargin"/>. Null for multiply charged adducts. As defect_window in
+    /// scripts/review_list.py.
+    /// </summary>
+    public static (double Low, double High)? DefectWindow(IReadOnlyDictionary<string, int> atoms, string adduct)
+    {
+        var shift = Adducts.Shift(adduct, 0.0);
+        if (shift is null || shift != Adducts.Shift(adduct, 0.0, single: true)) return null;
+        var k = Regex.Match(adduct.Trim(), @"^(\d*)M");
+        var mult = k.Success && k.Groups[1].Value.Length > 0 ? int.Parse(k.Groups[1].Value, CultureInfo.InvariantCulture) : 1;
+        double lo = 0, hi = 0;
+        foreach (var el in atoms.Keys.OrderBy(e => e, StringComparer.Ordinal))
+        {
+            var mono = Elements.Monoisotopic[el];
+            var d = mono - Math.Round(mono);
+            if (d < 0) lo += atoms[el] * d;
+            else hi += atoms[el] * d;
+        }
+        var dIon = shift.Value - Math.Round(shift.Value);
+        return (mult * lo + Math.Min(dIon, -Elements.Electron) - ImpossibleMargin,
+                mult * hi + Math.Max(dIon, Elements.Proton - 1.0) + ImpossibleMargin);
+    }
+
+    /// <summary>
+    /// Share of the intensity (peaks up to 2.5 Da above the precursor) outside the defect window, with 20 ppm (at least
+    /// 0.005 Da) for the measurement. As impossible_share in scripts/review_list.py.
+    /// </summary>
+    public static double? ImpossibleShare(Spectrum s, IReadOnlyDictionary<string, int>? atoms, int charge, string adduct, bool lowRes)
+    {
+        if (atoms is null || adduct.Length == 0 || lowRes || charge > 1 || s.PeakCount == 0) return null;
+        if (DefectWindow(atoms, adduct) is not { } win) return null;
+        double total = 0;
+        var coarse = 0;
+        for (var i = 0; i < s.PeakCount; i++)
+        {
+            total += s.Intensity[i];
+            if (Math.Abs(s.Mz[i] * 100 - Math.Round(s.Mz[i] * 100)) < 1e-6) coarse++;
+        }
+        if (!(total > 0) || (double)coarse / s.PeakCount >= 0.9) return null;
+        double kept = 0, bad = 0;
+        for (var i = 0; i < s.PeakCount; i++)
+        {
+            var mz = s.Mz[i];
+            if (mz > s.PrecursorMz + 2.5) continue;
+            kept += s.Intensity[i];
+            var tol = Math.Max(20e-6 * mz, 0.005);
+            var v = mz - (win.Low - tol);
+            if (v - Math.Floor(v) > (win.High - win.Low) + 2 * tol) bad += s.Intensity[i];
+        }
+        return kept > 0 ? bad / kept : null;
     }
 
     private static (double Stated, double Expected) IonsAt(Spectrum s, double stated, double expected, double tol)
