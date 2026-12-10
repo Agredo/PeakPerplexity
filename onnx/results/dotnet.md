@@ -1,73 +1,75 @@
 # .NET port (PeakPerplexity.Net)
 
 - Models: release `onnx-models-v2` (INT8, INT4)
-- Tests: success
+- Tests: failure
 
 ```
 16 windows identical to Python (one and three passes)
+Failed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "int8") [17 s]
+Failed PeakPerplexity.Tests.VectorTests.Group_bits_match_python_onnxruntime(variant: "int8") [2 s]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_not_understood(adduct: "M+Cl") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_not_understood(adduct: "M+H-99") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_not_understood(adduct: "M-H2O") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_not_understood(adduct: "M-H2O-H") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M", mass: 100, mz: 99.999450999999993) [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+2H", mass: 100, mz: 51.007275999999997) [< 1 ms]
-Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+H", mass: 100, mz: 101.007276) [12 ms]
-Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+H-H20", mass: 100, mz: 82.996711000000005) [< 1 ms]
+Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+H", mass: 100, mz: 101.007276) [16 ms]
+Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+H-H20", mass: 100, mz: 82.996711000000005) [1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+H-H2O", mass: 100, mz: 82.996711000000005) [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Adduct_shift(adduct: "M+Na", mass: 100, mz: 122.98921799999999) [< 1 ms]
-Passed PeakPerplexity.Tests.CheckTests.Checks_match_python [63 ms]
+Passed PeakPerplexity.Tests.CheckTests.Checks_match_python [73 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula(formula: "C12H8Cl6", mass: 361.87571600000001, charge: 0, halogens: 6) [< 1 ms]
-Passed PeakPerplexity.Tests.CheckTests.Formula(formula: "C5H14NO+", mass: 104.107539, charge: 1, halogens: 0) [23 ms]
+Passed PeakPerplexity.Tests.CheckTests.Formula(formula: "C5H14NO+", mass: 104.107539, charge: 1, halogens: 0) [28 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula(formula: "C6H12O6", mass: 180.063388, charge: 0, halogens: 0) [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula(formula: "[C15H23N6O5S]+", mass: 399.14506399999999, charge: 1, halogens: 0) [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula_not_read(formula: "") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula_not_read(formula: "C6H12O6D") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Formula_not_read(formula: "glucose") [< 1 ms]
 Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "C[N+](C)(C)CCO.[Cl-]", mass: 104.107539, charge: 1) [< 1 ms]
-Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C", mass: 194.080376, charge: 0) [21 ms]
-Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "[2H]C([2H])([2H])N1C=NC2=C1C(=O)N(C)C(=O)N2C", mass: 197.09920600000001, charge: 0) [< 1 ms]
-Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "c1ccc2[nH]ccc2c1", mass: 117.057849, charge: 0) [27 ms]
-Passed PeakPerplexity.Tests.CheckTests.Structures_match_rdkit [37 ms]
-Passed PeakPerplexity.Tests.NoiseRuleTests.Coefficients_match_python [2 ms]
+Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "Cn1cnc2c1c(=O)n(C)c(=O)n2C", mass: 194.080376, charge: 0) [11 ms]
+Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "[2H]C([2H])([2H])N1C=NC2=C1C(=O)N(C)C(=O)N2C", mass: 197.09920600000001, charge: 0) [1 ms]
+Passed PeakPerplexity.Tests.CheckTests.Smiles(smiles: "c1ccc2[nH]ccc2c1", mass: 117.057849, charge: 0) [26 ms]
+Passed PeakPerplexity.Tests.CheckTests.Structures_match_rdkit [71 ms]
+Passed PeakPerplexity.Tests.NoiseRuleTests.Coefficients_match_python [6 ms]
 Passed PeakPerplexity.Tests.NoiseRuleTests.Probabilities_match_python [1 ms]
 Passed PeakPerplexity.Tests.NoiseRuleTests.Removal_reasons [5 ms]
 Passed PeakPerplexity.Tests.UnitTests.Classes_use_bankers_rounding_and_clamp [< 1 ms]
-Passed PeakPerplexity.Tests.UnitTests.Groups_take_every_third_peak_by_mz [23 ms]
-Passed PeakPerplexity.Tests.UnitTests.Large_spectra_are_split_into_windows_covering_every_peak_once [8 ms]
-Passed PeakPerplexity.Tests.UnitTests.Reads_mgf_and_msp [183 ms]
-Passed PeakPerplexity.Tests.UnitTests.Uniform_distribution_gives_reference_bits [2 ms]
-Passed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "fp8") [3 ms]
-Passed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "int4") [8 s]
-Passed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "int8") [9 s]
+Passed PeakPerplexity.Tests.UnitTests.Groups_take_every_third_peak_by_mz [25 ms]
+Passed PeakPerplexity.Tests.UnitTests.Large_spectra_are_split_into_windows_covering_every_peak_once [13 ms]
+Passed PeakPerplexity.Tests.UnitTests.Reads_mgf_and_msp [17 ms]
+Passed PeakPerplexity.Tests.UnitTests.Uniform_distribution_gives_reference_bits [5 ms]
+Passed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "fp8") [2 ms]
+Passed PeakPerplexity.Tests.VectorTests.Bits_match_python_onnxruntime(variant: "int4") [19 s]
 Passed PeakPerplexity.Tests.VectorTests.Group_bits_match_python_onnxruntime(variant: "fp8") [< 1 ms]
-Passed PeakPerplexity.Tests.VectorTests.Group_bits_match_python_onnxruntime(variant: "int4") [870 ms]
-Passed PeakPerplexity.Tests.VectorTests.Group_bits_match_python_onnxruntime(variant: "int8") [1 s]
-Passed PeakPerplexity.Tests.VectorTests.Preprocessing_matches_python_exactly [15 ms]
+Passed PeakPerplexity.Tests.VectorTests.Group_bits_match_python_onnxruntime(variant: "int4") [2 s]
+Passed PeakPerplexity.Tests.VectorTests.Preprocessing_matches_python_exactly [11 ms]
 Total tests: 38
+[xUnit.net 00:00:17.27]         int8: 237 peaks, max |.NET - Python ORT| = 4.95E-001 bits, mean |.NET - PyTorch| = 0.0820 bits
+[xUnit.net 00:00:40.75]         int8, three passes: 237 peaks, max |.NET - Python ORT| = 7.43E-001 bits
 checks: 711 of 711 records identical to Python (424 with a precursor finding)
 fp8: model or vectors missing, skipped
-int4, three passes: 237 peaks, max |.NET - Python ORT| = 1.78E-015 bits
-int4: 237 peaks, max |.NET - Python ORT| = 7.11E-015 bits, mean |.NET - PyTorch| = 0.4640 bits
-int8, three passes: 237 peaks, max |.NET - Python ORT| = 1.78E-015 bits
-int8: 237 peaks, max |.NET - Python ORT| = 1.78E-015 bits, mean |.NET - PyTorch| = 0.0396 bits
+int4, three passes: 237 peaks, max |.NET - Python ORT| = 2.65E-005 bits
+int4: 237 peaks, max |.NET - Python ORT| = 1.62E-005 bits, mean |.NET - PyTorch| = 0.4640 bits
+int8, three passes: 237 peaks, max |.NET - Python ORT| = 7.43E-001 bits
+int8: 237 peaks, max |.NET - Python ORT| = 4.95E-001 bits, mean |.NET - PyTorch| = 0.0820 bits
 structures: 876 of 877 identical to RDKit
 ```
 
 Command-line tool on the DreaMS examples (INT8 model):
 
 ```
-5 spectra scored (1 pass per window), 0 skipped, 12.7 s -> onnx/results/cli_example_scores_1pass.csv
-5 spectra scored (3 passes per window), 0 skipped, 1.4 s -> onnx/results/cli_example_scores.csv
-5 spectra cleaned: 15 of 173 peaks removed (8.7 %; 15 with p(noise) > 0.5, 0 more with bits > 14.3), 6 strong peaks flagged for review, 0 left unchanged, 1.3 s -> onnx/results/cli_example_cleaned.mgf
+5 spectra scored (1 pass per window), 0 skipped, 12.1 s -> onnx/results/cli_example_scores_1pass.csv
+5 spectra scored (3 passes per window), 0 skipped, 1.5 s -> onnx/results/cli_example_scores.csv
+5 spectra cleaned: 15 of 173 peaks removed (8.7 %; 15 with p(noise) > 0.5, 0 more with bits > 14.3), 6 strong peaks flagged for review, 0 left unchanged, 1.5 s -> onnx/results/cli_example_cleaned.mgf
 5 spectra read, 5 checked (positive mode, MS2), 0 skipped; precursor m/z checkable for 5 (100.0 %).
        0  (not counted) Cl/Br compound with the M+2/M+4 isotope peak as precursor
        0  spectra with strong peaks more than 10 Da above the precursor
        2  spectra with strong peaks flagged by the model (clean v1.1 with --max-noise 0.9); 0 outside the model's domain
        0  spectra on the review list
-5 rows, 1.4 s -> onnx/results/cli_example_check.csv
+5 rows, 1.5 s -> onnx/results/cli_example_check.csv
 report -> onnx/results/cli_example_check.md
 5 spectra read, 5 checked (positive mode, MS2), 0 skipped; precursor m/z checkable for 5 (100.0 %).
        0  (not counted) Cl/Br compound with the M+2/M+4 isotope peak as precursor
        0  spectra with strong peaks more than 10 Da above the precursor
-0 rows, 0.0 s -> tool_check.csv
+0 rows, 0.1 s -> tool_check.csv
 ```
