@@ -187,10 +187,11 @@ def prepare(mzs, intens, formula, adduct, precursor_mz, parent_mass=None):
 # ---------------------------------------------------------------- explained intensity (no model)
 
 def explained_intensity(mzs, intens, formula, adduct, precursor_mz, ppm=10.0, min_da=0.003,
-                        min_rel=0.0, hydrogen_shift=True):
+                        min_rel=0.0, hydrogen_shift=True, isotope=False):
     """Share of the (linear) intensity of peaks up to precursor + 1 that a subformula of the stated
     neutral formula plus the adduct ion explains (tolerance max(ppm, min_da)). With hydrogen_shift,
-    fragments one hydrogen lighter or heavier also count (radical ions, hydrogen transfers).
+    fragments one hydrogen lighter or heavier also count (radical ions, hydrogen transfers); with isotope, the
+    13C isotope peak (+1.003355) of every explained mass counts too.
 
     Returns (explained share, number of peaks considered) or None if the formula is too large."""
     a = standardize_adduct(adduct)
@@ -201,6 +202,8 @@ def explained_intensity(mzs, intens, formula, adduct, precursor_mz, ppm=10.0, mi
     if hydrogen_shift:
         h = _m("H")
         masses = np.sort(np.concatenate([masses - h, masses, masses + h]))
+    if isotope:
+        masses = np.sort(np.concatenate([masses, masses + 1.0033548]))
     mz = np.asarray(mzs, float)
     it = np.asarray(intens, float)
     if it.size == 0 or it.max() <= 0:

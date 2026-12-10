@@ -42,12 +42,22 @@ import flare_ref as fr  # noqa: E402
 from pp_data import roc_auc  # noqa: E402
 
 WEIGHTS = (0.25, 0.5, 1.0)
-EI_VARIANTS = ("ei_lin", "ei_lin_noh", "ei_mist")
-EI_NAMES = {
-    "ei_lin": "explained intensity (10 ppm, fragments ± H allowed)",
-    "ei_lin_noh": "explained intensity (10 ppm, no ± H)",
-    "ei_mist": "share of FLARE's input peaks with a subformula (MIST, √ intensity)",
-}
+# explained intensity: tolerance (ppm, at least min_da), fragments ± H, 13C isotope peaks, peaks below 1 % ignored
+EI_GRID = {f"ei_{ppm}ppm{'_h' if h else ''}{'_iso' if iso else ''}{'_r1' if r else ''}":
+           dict(ppm=ppm, min_da=md, hydrogen_shift=h, isotope=iso, min_rel=0.01 if r else 0.0)
+           for ppm, md in ((3, 0.001), (5, 0.0015), (10, 0.003))
+           for h in (False, True) for iso in (False, True) for r in (False, True)}
+EI_MAIN = "ei_10ppm_h"
+EI_VARIANTS = (EI_MAIN, "ei_mist")
+
+
+def ei_name(v):
+    if v == "ei_mist":
+        return "share of FLARE's input peaks with a subformula (MIST, √ intensity)"
+    k = EI_GRID[v]
+    extra = [x for x, on in (("fragments ± H", k["hydrogen_shift"]), ("13C isotope peaks", k["isotope"]),
+                             ("peaks ≥ 1 %", k["min_rel"] > 0)) if on]
+    return f"explained intensity ({k['ppm']} ppm" + (", " + ", ".join(extra) if extra else "") + ")"
 
 
 # --------------------------------------------------------------------------- data
@@ -159,7 +169,7 @@ def _z(scores, i, keys):
 
 def _ei(mz, it, r, prep=None):
     out = {}
-    for name, kw in (("ei_lin", dict(hydrogen_shift=True)), ("ei_lin_noh", dict(hydrogen_shift=False))):
+    for name, kw in EI_GRID.items():
         v = fr.explained_intensity(mz, it, r["formula"], r["adduct"], r["precursor_mz"], **kw)
         out[name] = v[0] if v else float("nan")
     if prep is None:
@@ -278,32 +288,50 @@ def wrong_metrics(rows, rng):
     return m
 
 
+def _ei_metrics(clean, cw, v, rng=None):
+    neg = -np.array([clean[c["id"]][v] for c in cw], float)
+    pos = -_arr(cw, v)
+    a, ci = auc_ci(neg, pos, rng) if rng is not None else (roc_auc(neg, pos), (float("nan"), float("nan")))
+    return {"auc": a, "ci": ci, "tpr5": tpr_at(neg, pos), "median_clean": float(np.nanmedian(-neg)),
+            "median_chimeric": float(np.nanmedian(-pos))}
+
+
 def chimera_metrics(rows, crows, rng):
+    """Clean vs. chimeric. The best explained-intensity setting is chosen on half of the hosts (mean share caught at
+    5 % false alarms over the three weights) and reported on the other half, so the choice does not flatter it."""
     clean = {r["id"]: r for r in rows}
+    hosts = sorted({c["id"] for c in crows if c["id"] in clean})
+    half = {h: zlib.crc32(h.encode()) % 2 for h in hosts}
     m = {}
     for w in WEIGHTS:
         cw = [c for c in crows if c["weight"] == w and c["id"] in clean]
         d = {"pairs": len(cw), "median_delta": float(np.median(np.abs(_arr(cw, "delta_precursor")))) if cw else float("nan")}
+        for v in list(EI_GRID) + ["ei_mist"]:
+            d[v] = _ei_metrics(clean, cw, v)
         for v in EI_VARIANTS:
-            neg = -np.array([clean[c["id"]][v] for c in cw], float)
-            pos = -_arr(cw, v)
-            a, ci = auc_ci(neg, pos, rng)
-            d[v] = {"auc": a, "ci": ci, "tpr5": tpr_at(neg, pos), "median_clean": float(np.nanmedian(-neg)),
-                    "median_chimeric": float(np.nanmedian(-pos))}
+            d[v] = _ei_metrics(clean, cw, v, rng)
         neg = -np.array([clean[c["id"]].get("pct_true", float("nan")) for c in cw], float)
         pos = -_arr(cw, "pct_true")
         a, ci = auc_ci(neg, pos, rng)
         d["flare_pct"] = {"auc": a, "ci": ci, "tpr5": tpr_at(neg, pos)}
         m[str(w)] = d
+    sel = {}
+    for v in EI_GRID:
+        sel[v] = float(np.mean([_ei_metrics(clean, [c for c in crows if c["weight"] == w and half.get(c["id"]) == 0], v)["tpr5"]
+                                for w in WEIGHTS]))
+    best = max(sel, key=sel.get)
+    m["best"] = {"variant": best, "selection_tpr5": sel[best],
+                 "holdout": {str(w): _ei_metrics(clean, [c for c in crows if c["weight"] == w and half.get(c["id"]) == 1],
+                                                 best, rng) for w in WEIGHTS}}
+    for w in WEIGHTS:
+        m[str(w)][best] = _ei_metrics(clean, [c for c in crows if c["weight"] == w and c["id"] in clean], best, rng)
     # explained intensity by precursor m/z: larger formulas explain more by chance
     by_mass = {}
-    for lo, hi in ((0, 300), (300, 500), (500, 2000)):
-        cw = [c for c in crows if c["weight"] == 0.5 and c["id"] in clean and lo <= c["precursor_mz"] < hi]
-        neg = -np.array([clean[c["id"]]["ei_lin"] for c in cw], float)
-        pos = -_arr(cw, "ei_lin")
-        by_mass[f"{lo}-{hi}"] = {"pairs": len(cw), "auc": roc_auc(neg, pos) if cw else float("nan"),
-                                 "median_clean": float(np.nanmedian(-neg)) if cw else float("nan")}
-    m["by_mass_w0.5_ei_lin"] = by_mass
+    for v in (EI_MAIN, best):
+        for lo, hi in ((0, 300), (300, 500), (500, 2000)):
+            cw = [c for c in crows if c["weight"] == 0.5 and c["id"] in clean and lo <= c["precursor_mz"] < hi]
+            by_mass[f"{v}|{lo}-{hi}"] = {"pairs": len(cw), **(_ei_metrics(clean, cw, v) if cw else {})}
+    m["by_mass_w0.5"] = by_mass
     return m
 
 
@@ -349,27 +377,43 @@ def write_summary(metrics, out: Path, minutes: float):
           "| Second compound | Pairs | Signal | Median, clean | Median, chimeric | AUC (95 % CI) | Caught at 5 % false alarms |",
           "|---|---|---|---|---|---|---|"]
     cm = metrics.get("chimera_test", {})
+    best = cm.get("best", {}).get("variant")
     for w in WEIGHTS:
         d = cm.get(str(w))
         if not d:
             continue
-        for v in EI_VARIANTS:
+        for v in [EI_MAIN] + ([best] if best and best != EI_MAIN else []) + ["ei_mist"]:
             a = d[v]
-            L.append(f"| {int(100 * w)} % | {d['pairs']:,} | {EI_NAMES[v]} | {pc(a['median_clean'])} | "
-                     f"{pc(a['median_chimeric'])} | {fmt(a['auc'])} ({fmt(a['ci'][0])}–{fmt(a['ci'][1])}) | {pc(a['tpr5'])} |")
+            L.append(f"| {int(100 * w)} % | {d['pairs']:,} | {ei_name(v)}{' (best)' if v == best else ''} | "
+                     f"{pc(a['median_clean'])} | {pc(a['median_chimeric'])} | {fmt(a['auc'])} "
+                     f"({fmt(a['ci'][0])}–{fmt(a['ci'][1])}) | {pc(a['tpr5'])} |")
         a = d["flare_pct"]
         L.append(f"| {int(100 * w)} % | {d['pairs']:,} | FLARE percentile of the true structure | – | – | "
                  f"{fmt(a['auc'])} ({fmt(a['ci'][0])}–{fmt(a['ci'][1])}) | {pc(a['tpr5'])} |")
-    bm = cm.get("by_mass_w0.5_ei_lin", {})
+    if best:
+        b = cm["best"]
+        L += ["", f"**Best setting:** {ei_name(best)}, chosen on half of the hosts (caught at 5 % false alarms, mean over "
+              f"the three shares: {pc(b['selection_tpr5'])}); on the other half: "
+              + ", ".join(f"{int(100 * w)} %: AUC {fmt(b['holdout'][str(w)]['auc'])}, caught {pc(b['holdout'][str(w)]['tpr5'])}"
+                          for w in WEIGHTS) + ".", "",
+              "All settings (whole test sample; AUC and share caught at 5 % false alarms):", "",
+              "| Setting | AUC 25 % | AUC 50 % | AUC 100 % | Caught 25 % | Caught 50 % | Caught 100 % |",
+              "|---|---|---|---|---|---|---|"]
+        for v in list(EI_GRID) + ["ei_mist"]:
+            L.append(f"| {ei_name(v)} | " + " | ".join(fmt(cm[str(w)][v]["auc"]) for w in WEIGHTS) + " | "
+                     + " | ".join(pc(cm[str(w)][v]["tpr5"]) for w in WEIGHTS) + " |")
+    bm = cm.get("by_mass_w0.5", {})
     if bm:
-        L += ["", "Explained intensity (± H) by precursor m/z, second compound at 50 %:", "",
-              "| Precursor m/z | Pairs | Median, clean | AUC |", "|---|---|---|---|"]
+        L += ["", "By precursor m/z, second compound at 50 %:", "",
+              "| Setting | Precursor m/z | Pairs | Median, clean | AUC | Caught at 5 % false alarms |", "|---|---|---|---|---|---|"]
         for k, v in bm.items():
-            L.append(f"| {k} | {v['pairs']:,} | {pc(v['median_clean'])} | {fmt(v['auc'])} |")
+            var, rngm = k.split("|")
+            L.append(f"| {ei_name(var)} | {rngm} | {v['pairs']:,} | {pc(v.get('median_clean', float('nan')))} | "
+                     f"{fmt(v.get('auc', float('nan')))} | {pc(v.get('tpr5', float('nan')))} |")
     (out / "summary.md").write_text("\n".join(L) + "\n")
 
 
-def figures(rows, crows, out: Path):
+def figures(rows, crows, out: Path, best=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -404,28 +448,27 @@ def figures(rows, crows, out: Path):
     plt.close(fig)
 
     clean = {r["id"]: r for r in rows}
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4.2), layout="constrained")
+    v = best or EI_MAIN
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), layout="constrained")
     ax = axes[0]
     ids = {c["id"] for c in crows}
-    ecdf(ax, np.array([clean[i]["ei_lin"] for i in ids if i in clean], float), BLUE, "clean")
+    ecdf(ax, np.array([clean[i][v] for i in ids if i in clean], float), BLUE, "clean")
     for w, color, ls in ((0.25, AQUA, "-"), (0.5, ORANGE, "-"), (1.0, ORANGE, "--")):
-        ecdf(ax, _arr([c for c in crows if c["weight"] == w], "ei_lin"), color, f"chimeric, second compound at {int(100 * w)} %", ls)
-    ax.set_xlabel("explained intensity (share of intensity with a subformula\nof the stated formula, no model)")
+        ecdf(ax, _arr([c for c in crows if c["weight"] == w], v), color, f"chimeric, second compound at {int(100 * w)} %", ls)
+    ax.set_xlabel("explained intensity: share of the intensity that subformulas\nof the stated formula explain (no model)")
     ax.set_ylabel("share of spectra at or below")
-    ax.set_title("Explained intensity", loc="left", fontsize=10, color=TEXT)
+    ax.set_title(f"Explained intensity\n{ei_name(v)[len('explained intensity '):]}", loc="left", fontsize=10, color=TEXT)
     style(ax)
     ax = axes[1]
     ecdf(ax, np.array([clean[i].get("pct_true", np.nan) for i in ids if i in clean], float), BLUE, "clean")
     for w, color, ls in ((0.25, AQUA, "-"), (0.5, ORANGE, "-"), (1.0, ORANGE, "--")):
         ecdf(ax, _arr([c for c in crows if c["weight"] == w], "pct_true"), color, f"chimeric, {int(100 * w)} %", ls)
-    ax.set_xlabel("percentile of the true structure (FLARE)")
-    ax.set_title("FLARE", loc="left", fontsize=10, color=TEXT)
+    ax.set_xlabel("percentile of the true structure among candidates\nwith the same formula (FLARE)")
+    ax.set_title(f"FLARE\nMassSpecGym test fold, {len(ids):,} spectra", loc="left", fontsize=10, color=TEXT)
     style(ax)
     h, lab = axes[0].get_legend_handles_labels()
     fig.legend(h, lab, loc="outside lower center", ncol=4, frameon=False, fontsize=9)
-    fig.text(0.0, -0.02, "MassSpecGym test fold; second compound: precursor at most 1 Da away, other formula.",
-             fontsize=8, color=TEXT2)
-    fig.savefig(out / "figures" / "chimeric.png", dpi=160, bbox_inches="tight")
+    fig.savefig(out / "figures" / "chimeric.png", dpi=160)
     plt.close(fig)
 
 
@@ -489,7 +532,7 @@ def main():
             for r in sorted(data, key=lambda r: (r["id"], r.get("weight", 0))):
                 w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in r.items()})
     write_summary(metrics, a.out, (time.time() - t0) / 60)
-    figures(out_rows, out_c, a.out)
+    figures(out_rows, out_c, a.out, metrics["chimera_test"].get("best", {}).get("variant"))
     print((a.out / "summary.md").read_text())
 
 
