@@ -53,3 +53,7 @@ foreach (var spectrum in SpectrumReader.Read("library.msp"))
     }
 }
 ```
+
+## License
+
+Code: [MIT](https://github.com/Agredo/PeakPerplexity/blob/main/LICENSE). The ONNX models are not part of this package; they are derived from the DreaMS weights (Bushuiev et al.) and licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

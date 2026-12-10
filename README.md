@@ -38,7 +38,7 @@ The text starts very simple and gets more technical step by step. You can stop r
 | [7. Results](#7-results) | everyone | What was detected and what was not, with example spectra |
 | [8. Open questions, risks and validation](#8-open-questions-risks-and-validation) | specialists | What can go wrong and how we test it |
 | [9. Implementation and roadmap](#9-implementation-and-roadmap) | developers | Python, GitHub Actions, ONNX, .NET |
-| [Glossary](#glossary) · [Sources](#sources) | everyone | Terms and literature |
+| [Glossary](#glossary) · [Sources](#sources) · [License](#license) | everyone | Terms, literature, license |
 
 ---
 
@@ -1081,3 +1081,9 @@ peakperplexity check library.msp --out findings.csv --report report.md
 
 **Hybrid training objectives (language models)**
 - XLNet (Yang et al., 2019), GLM (Du et al., 2022), UL2 (Tay et al., 2022)
+
+## License
+
+- **Code** (Python scripts, workflows, the .NET library and the command-line tool): [MIT](LICENSE).
+- **ONNX models:** derived from the DreaMS weights (Bushuiev et al.) and distributed, like them, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They are not covered by the MIT license and are not part of the NuGet packages.
+- **Spectra and metadata** in `results/` and in the figures come from MassBank and GNPS and remain under the licenses of those libraries.

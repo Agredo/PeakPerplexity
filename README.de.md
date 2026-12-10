@@ -38,7 +38,7 @@ Der Text beginnt ganz einfach und wird Schritt für Schritt technischer. Man kan
 | [7. Ergebnisse](#7-ergebnisse) | alle | Was erkannt wurde und was nicht, mit Beispielspektren |
 | [8. Offene Fragen, Risiken, Validierung](#8-offene-fragen-risiken-und-validierung) | Fachleute | Was schiefgehen kann und wie wir es prüfen |
 | [9. Umsetzung und Fahrplan](#9-umsetzung-und-fahrplan) | Entwickler | Python, GitHub Actions, ONNX, .NET |
-| [Glossar](#glossar) · [Quellen](#quellen) | alle | Begriffe und Literatur |
+| [Glossar](#glossar) · [Quellen](#quellen) · [Lizenz](#lizenz) | alle | Begriffe, Literatur, Lizenz |
 
 ---
 
@@ -1081,3 +1081,9 @@ peakperplexity check library.msp --out findings.csv --report report.md
 
 **Hybride Trainingsziele (Sprachmodelle)**
 - XLNet (Yang et al., 2019), GLM (Du et al., 2022), UL2 (Tay et al., 2022)
+
+## Lizenz
+
+- **Code** (Python-Skripte, Workflows, die .NET-Bibliothek und das Kommandozeilenwerkzeug): [MIT](LICENSE).
+- **ONNX-Modelle:** abgeleitet von den DreaMS-Gewichten (Bushuiev et al.) und wie diese unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) verbreitet. Sie fallen nicht unter die MIT-Lizenz und sind nicht Teil der NuGet-Pakete.
+- **Spektren und Metadaten** in `results/` und in den Abbildungen stammen aus MassBank und GNPS und bleiben unter den Lizenzen dieser Bibliotheken.
