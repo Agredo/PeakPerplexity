@@ -917,7 +917,7 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET-Tests und Kommandozeilenwerkzeug mit den veröffentlichten Modellen (wenige Minuten, ohne Export) |
 | [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exportiert DreaMS mit dem Kopf für maskierte Peaks nach ONNX, quantisiert, vergleicht mit PyTorch und schreibt Testvektoren für .NET |
 | [`onnx/results/`](onnx/results/) | Prüfbericht ([`verification.md`](onnx/results/verification.md)) und .NET-Bericht ([`dotnet.md`](onnx/results/dotnet.md)) |
-| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET-8-Bibliothek (MGF/MSP-Leser, Vorverarbeitung, Bewertung mit ONNX Runtime, Bereinigungsregel, Bibliotheksprüfungen ohne Modell in `Checks/`) |
+| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET-11-Bibliothek (MGF/MSP-Leser, Vorverarbeitung, Bewertung mit ONNX Runtime, Bereinigungsregel, Bibliotheksprüfungen ohne Modell in `Checks/`) |
 | [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Kommandozeilenwerkzeug `peakperplexity` (`check`, `score`, `clean`); `check --report` schreibt den Markdown-Bericht für Kuratoren ([`CheckReport.cs`](dotnet/src/PeakPerplexity.Cli/CheckReport.cs)); gepackt als .NET-Tool `PeakPerplexity.Tool` |
 | [`dotnet/README.md`](dotnet/README.md) | Readme der beiden NuGet-Pakete (englisch): Installation, Befehle, Beispiel für die Bibliothek |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit-Tests gegen Testvektoren aus Python |

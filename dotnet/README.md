@@ -1,8 +1,10 @@
 # PeakPerplexity.Net
 
-Quality control for MS/MS spectral libraries (MGF, MSP), in .NET 8. Part of [PeakPerplexity](https://github.com/Agredo/PeakPerplexity).
+Quality control for MS/MS spectral libraries (MGF, MSP), in .NET 11. Part of [PeakPerplexity](https://github.com/Agredo/PeakPerplexity).
 
 ## Command-line tool
+
+Requires the .NET 11 SDK (for `dotnet tool install`) or runtime.
 
 ```bash
 dotnet tool install --global PeakPerplexity.Tool        # or: dotnet tool install --global --add-source <folder with the .nupkg> PeakPerplexity.Tool

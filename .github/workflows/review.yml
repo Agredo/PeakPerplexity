@@ -32,7 +32,7 @@ jobs:
       - run: pip install numpy matplotlib rdkit==2025.3.6
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Download MassBank and GNPS
         env:
