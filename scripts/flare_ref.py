@@ -84,7 +84,7 @@ def mono_mass(formula: str) -> float:
     return float(formula_to_dense(formula) @ VALID_MONO)
 
 
-@lru_cache(maxsize=4096)
+@lru_cache(maxsize=64)
 def subformulas(formula: str, max_subsets: int = 10_000_000):
     """All subformulas with RDBE >= 0 (MIST order: first VALID_ELEMENTS element varies fastest).
 
@@ -97,7 +97,7 @@ def subformulas(formula: str, max_subsets: int = 10_000_000):
     # meshgrid with indexing="ij" and reversed axes so the first element varies fastest after ravel
     ranges = [np.arange(dense[i] + 1) for i in nz[::-1]]
     grids = np.meshgrid(*ranges, indexing="ij")
-    vecs = np.zeros((total, len(VALID_ELEMENTS)), dtype=np.int32)
+    vecs = np.zeros((total, len(VALID_ELEMENTS)), dtype=np.int16)
     for k, i in enumerate(nz[::-1]):
         vecs[:, i] = grids[k].ravel()
     rdbe = 1 + 0.5 * (vecs @ RDBE_MULT)
