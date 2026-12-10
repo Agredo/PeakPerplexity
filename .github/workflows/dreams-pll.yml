@@ -12,6 +12,7 @@ on:
       - "!scripts/search_benchmark.py"
       - "!scripts/flare_ref.py"
       - "!scripts/stage2_benchmark.py"
+      - "!scripts/stage2_library.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
