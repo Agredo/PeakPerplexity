@@ -36,7 +36,7 @@ Output of `peakperplexity check` on the whole libraries (all positive-mode MS2 s
       10  exact mass field does not fit the formula
     8033  exact mass field holds the average molecular weight
      600  spectra with strong peaks more than 10 Da above the precursor
-79649 rows, 3.9 s -> check_massbank.csv
+79649 rows, 3.4 s -> check_massbank.csv
 report -> results/review/check_massbank.md
 16032 spectra read, 13681 checked (positive mode, MS2), 2351 skipped; precursor m/z checkable for 9831 (71.9 %).
       18  M+1 isotope peak as precursor
@@ -45,6 +45,6 @@ report -> results/review/check_massbank.md
      103  precursor m/z fits another adduct
       53  (not counted) Cl/Br compound with the M+2/M+4 isotope peak as precursor
      780  spectra with strong peaks more than 10 Da above the precursor
-13681 rows, 3.8 s -> check_gnps.csv
+13681 rows, 3.3 s -> check_gnps.csv
 report -> results/review/check_gnps.md
 ```
