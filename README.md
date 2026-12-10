@@ -15,9 +15,9 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 > - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.3](#73-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
 > - **Run 9: for library search the model adds nothing over intensity** ([section 7.2](#72-run-9-does-cleaning-help-library-search-10-december-2026)). With cosine and entropy similarity, the right compound comes first equally often with and without `clean` (within half a percentage point), in MassBank, in GNPS and across both, with and without a precursor filter. Where every peak counts (binary similarity) and raw GNPS spectra are involved, cleaning the library side helps, by up to 4.4 points in open search, but removing the same number of the weakest peaks helps just as much. The model's value lies in the flags on strong peaks and, above all, in the checks without the model.
 > - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.5](#75-run-6-eight-times-faster-9-december-2026)).
-> - **Run 10: stage 2, does the spectrum fit its stated structure?** ([section 7.1](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest)) [FLARE](https://github.com/Agredo/FLARE.Net) ranks the stated structure among candidates with the same formula. On molecules it has never seen, it catches 37 % of random wrong structures at 5 % false alarms, but only 11 % of similar ones. On MassBank and GNPS, spectra flagged by both stages match no other contributor's spectrum of the same compound 5 times as often as unflagged ones (30.7 % vs. 5.9 %). Of 28 suggested spectra checked by hand, 19 show a real or very likely problem, 9 of them very likely another compound whose precursor still fits.
+> - **Run 10: stage 2, does the spectrum fit its stated structure?** ([section 7.1](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest)) [FLARE](https://github.com/Agredo/FLARE.Net) ranks the stated structure among candidates with the same formula. On molecules it has never seen, it catches 37 % of random wrong structures at 5 % false alarms, but only 11 % of similar ones. On MassBank and GNPS, checked against spectra of the same compound from other contributors at a similar energy, FLARE's flags are 4 times as common among spectra that match none of them, but stage 1 adds nothing to stage 2. A new check without a model, intensity at masses that no fragment of the compound can have, is 160 times as common there and is now part of `check`. Of 26 suggested spectra checked by hand, 24 show a real or very likely problem, 13 of them very likely another compound whose precursor still fits.
 > - Chimeric spectra are found neither by the model nor by stage 2 (run 10); for wrong precursors a simple mass check against the stated compound helps (run 8).
-> - **New:** the two checks without the model are also in .NET. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra. With `--report` it writes a report for curators ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); with `--model` it adds the model's flags and the review list. Library and tool build as NuGet packages, not yet published ([section 9.2](#92-onnx-models-and-net)).
+> - **New:** the checks without the model are also in .NET, since run 10 including the intensity at impossible masses. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra. With `--report` it writes a report for curators ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); with `--model` it adds the model's flags and the review list. Library and tool build as NuGet packages, not yet published ([section 9.2](#92-onnx-models-and-net)).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2).
 
 ![A library spectrum before and after adding random noise peaks. Each peak is colored by how surprising it is for the model; the added peaks (▼) are clearly darker.](results/run2/figures/example_noise.png)
@@ -286,7 +286,7 @@ Combining both axes gives a simple classification:
 This combination of "spectrum alone" and "spectrum given structure" is the original part of this project. Run 10 tests it ([section 7.1](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest)):
 
 - **As implemented:** FLARE's scores are only comparable within one spectrum, so stage 2 uses the *percentile* of the stated structure among candidate structures with the same formula. Explained intensity (the share of the intensity that subformulas of the stated formula explain) serves as a second signal without a model.
-- **Result:** the combination enriches spectra that match no other contributor's spectrum of the same compound 5-fold (30.7 % in the field "implausible, does not fit" vs. 5.9 % in "plausible, fits"); each signal alone is weak (AUC 0.59 to 0.66). Grossly wrong structures are found, similar ones and chimeric spectra hardly.
+- **Result:** against spectra of the same compound from other contributors at a similar energy, stage 2 (FLARE) flags spectra that match none of them 4 times as often as spectra that agree, but stage 1 adds nothing to it (12.3 % mismatching spectra with both flags, 11.4 % with stage 2 alone, 2.9 % with neither). Grossly wrong structures are found, similar ones and chimeric spectra hardly. The strongest signals are two checks without a model: explained intensity and intensity at impossible masses.
 
 ### Stage 3: True likelihood (later)
 
@@ -341,50 +341,63 @@ Stage 1 asks whether a spectrum is plausible on its own. Stage 2 asks whether it
   - A tighter tolerance (3 or 5 ppm) does not help, because it pushes correct spectra with mass errors above 5 ppm below the threshold.
 
 **Run 10b: MassBank and GNPS, against independent evidence.**
-- **Scored:** 55,701 high-resolution spectra whose precursor fits the stated formula and adduct (51,663 MassBank, 4,038 GNPS).
-  - FLARE against up to 128 candidates with the same formula;
-  - explained intensity;
+- **Scored:** 55,701 high-resolution spectra whose precursor fits the stated formula and adduct (51,663 MassBank, 4,038 GNPS), with four signals:
+  - FLARE against up to 128 candidates with the same formula (stage 2);
+  - explained intensity (no model);
+  - intensity at masses that no fragment of the compound can have (no model; new in `check`, [section 9.2](#92-onnx-models-and-net));
   - the stage-1 flags of runs 7 and 8 (at least one strong peak flagged).
-- **Thresholds:** 5 % false alarms on correct, unseen spectra (run 10a).
-- **Evidence without any model:** the spectra of the same compound and adduct from *other* contributors. 31,182 of the scored spectra have at least two. A spectrum *agrees* if its best cosine to them is at least 0.7 (23,750). It *matches none* if the best cosine is below 0.3 (2,302).
+- **Thresholds:** 5 % false alarms on correct, unseen spectra (run 10a); for impossible masses 10 % of the intensity.
+- **Evidence without any model:** the spectra of the same compound and adduct from *other* contributors at a *similar collision energy* (within a factor of 2; normalized energies converted to eV; ion-trap CID left out).
+  - A spectrum *agrees* if its best cosine to at least two such spectra is at least 0.7 (20,215 spectra).
+  - It *matches none* if the best cosine is below 0.3 (837 spectra).
+
+| Signal | AUC: matches none vs. agrees | Flagged among spectra that agree | Flagged among spectra that match none |
+|---|---|---|---|
+| intensity at impossible masses (no model) | 0.64 | 0.1 % | **17.9 %** |
+| explained intensity (no model) | 0.68 | 2.8 % | **29.9 %** |
+| FLARE percentile (stage 2) | 0.65 | 0.7 % | 3.1 % |
+| strong peaks flagged by the model (stage 1) | 0.57 | 20.0 % | 31.8 % |
 
 | Stage 1: spectrum plausible? | Stage 2: fits the structure? | Spectra | With independent evidence | Of these, match no other contributor |
 |---|---|---|---|---|
-| plausible | fits | 41,762 | 24,155 | 5.9 % |
-| plausible | does not fit | 570 | 215 | 20.9 % |
-| implausible | fits | 13,036 | 6,698 | 11.8 % |
-| implausible | does not fit | 333 | 114 | **30.7 %** |
+| plausible | fits | 41,762 | 18,916 | 2.9 % |
+| plausible | does not fit | 570 | 149 | 11.4 % |
+| implausible | fits | 13,036 | 5,052 | 5.1 % |
+| implausible | does not fit | 333 | 73 | 12.3 % |
 
-![Share of spectra that match none of the other contributors' spectra of the same compound, per field of stage 1 × stage 2](results/stage2_library/figures/four_fields.png)
+![Share of spectra that match none of the other contributors' spectra of the same compound at a similar energy, per field of stage 1 × stage 2](results/stage2_library/figures/four_fields.png)
 
-- **The combination works as intended.** Spectra flagged by both stages match no other contributor's spectrum 5 times as often as spectra flagged by neither (30.7 % vs. 5.9 %); one stage alone gives 2 to 3.5 times as often. The doubly flagged group is small, though: 333 spectra, 114 of them with evidence.
-- **Each signal alone is weak.**
-  - Against the independent evidence the AUC is 0.66 for FLARE (also for compounds outside its training data), 0.60 for explained intensity and 0.59 for stage 1.
-  - FLARE flags 1.4 % of the MassBank and 4.1 % of the GNPS spectra.
-  - Explained intensity flags 7.7 % and 25.8 %: raw GNPS spectra contain many peaks without a subformula.
-- **Checked by hand:** the 30 spectra that FLARE ranks lowest and that match no other contributor; the 28 from MassBank were checked ([hand check](results/stage2_library/hand_check.md)).
-  - 19 show a real or very likely problem:
-    - 7 noise spectra with up to half of their intensity at chemically impossible masses;
-    - 2 with [M+Na]+ as the base peak, 22 Da above the stated [M+H]+ precursor;
-    - 1 with artifacts around the precursor;
-    - 9 that very likely belong to another compound, e.g. phenylbutazone and simazine from one contributor and dodecylamine from another (below). Their precursor fits, so the checks of run 8 cannot see them.
-  - 7 are explained by extreme collision energies (140 to 150 eV, or 6 V). 2 are unclear.
+- **The checks without a model are the strongest signals.**
+  - Intensity at impossible masses flags 0.1 % of the spectra that agree with other contributors and 17.9 % of those that match none, about 160 times as often.
+  - Explained intensity flags 10 times as often (2.8 % vs. 29.9 %).
+- **FLARE adds a weaker signal:** 4 times as often (0.7 % vs. 3.1 %). For compounds outside its training data there is no enrichment (2.4 % vs. 2.4 %, but only 41 spectra that match none), so part of its signal on these libraries may come from what it has seen.
+- **The combination with stage 1 adds nothing.**
+  - Spectra flagged by both stages match no other contributor about as often as those flagged by stage 2 alone (12.3 % and 11.4 %, against 2.9 % with no flag).
+  - Stage 1 alone gives 5.1 %.
+  - In a first version, without comparing energies, the combination looked better (30.7 % vs. 5.9 %). Most of that came from differing collision energies, which also make spectra look implausible to stage 1.
+- **Comparing only at similar energy matters:** it removes 64 % of the apparent mismatches (2,302 → 837).
+- **Checked by hand:** the 26 spectra that FLARE ranks lowest and that match no other contributor at a similar energy, all from MassBank ([hand check](results/stage2_library/hand_check.md)).
+  - 24 show a real or very likely problem:
+    - 13 very likely belong to another compound, e.g. phenylbutazone and simazine from one contributor and dodecylamine from another (below). Their precursor fits, so the checks of run 8 cannot see them.
+    - 4 tyramine spectra have no precursor, only one foreign ion.
+    - 7 are noise spectra or have shifted masses.
+  - 2 are unclear. No false alarm from collision energies is left.
 
 ![Two flagged library spectra (top) against the spectrum of the same compound from another contributor at a similar energy (bottom)](results/stage2_library/figures/examples.png)
 
-*Left: phenylbutazone at 40 eV from two contributors, both QTOF. The two spectra share no fragment (cosine 0.02); FLARE ranks the stated structure below about 95 % of the candidates. Right: "dodecylamine" shows a series of iminium ions (CnH2n+2N+, base peak 114.13) as a secondary or tertiary amine would; the primary amine gives alkyl cations (41.04, 43.05, 57.07). Blue peaks can be explained by the formula, so the formula alone cannot tell these cases apart.*
+*Left: phenylbutazone at 40 eV from two contributors, both QTOF. The two spectra share no fragment (cosine 0.02); FLARE ranks the stated structure below about 95 % of the candidates. Right: "dodecylamine" shows a series of iminium ions (CnH2n+2N+, base peak 114.13) as a secondary or tertiary amine would; the primary amine gives alkyl cations (43.05, 57.07, 71.09). Blue peaks can be explained by the formula, so the formula alone cannot tell these cases apart.*
 
 **What this means.**
-- Stage 2 adds what stage 1 and the checks of run 8 cannot see: spectra stored under another compound whose precursor still fits. As a filter it is coarse. It gives a ranked list to look at, not a verdict.
-- Most false alarms come from extreme collision energies. Comparing only spectra of similar energy, or leaving out extreme energies, would remove most of them.
-- The hand check suggests one more cheap check without a model: the share of the intensity at masses that no organic ion can have.
+- To find faulty library spectra, the cheap checks without a model work best. Intensity at impossible masses is very specific and is now part of `check` (.NET); explained intensity catches more.
+- FLARE adds what no check without a structure model can see: spectra stored under another compound whose precursor and masses still fit. As a filter it is weak. It gives a ranked list to look at, not a verdict.
+- The four-field idea (stage 1 × stage 2) does not hold up against the independent evidence: here stage 1 adds nothing to stage 2.
 
 **Limits.**
-- "Matches no other contributor" also includes differing energies and instruments.
-- FLARE has seen most library compounds.
+- "Matches none" also includes other instruments and energy scales; converting normalized energies is approximate.
+- FLARE has seen most library compounds; outside its training data the evidence is thin (41 spectra).
 - The candidates come from PubChem via MassSpecGym, not from the compounds a library could actually confuse.
 - The thresholds come from MassSpecGym (Orbitrap and QTOF, [M+H]+ and [M+Na]+).
-- Stage 2 is not yet in .NET: FLARE.Net exists, but `check` would need a compact file of candidates per formula.
+- Stage 2 and explained intensity are not yet in .NET: FLARE.Net exists, but `check` would need a compact file of candidates per formula.
 
 ### 7.2 Run 9: does cleaning help library search? (10 December 2026)
 
@@ -992,7 +1005,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`scripts/rule_check.py`](scripts/rule_check.py) | Checks the cleaning rule, unchanged, on the replicate groups of a later run (runs in the workflow since run 5) |
 | [`scripts/speed_check.py`](scripts/speed_check.py) | Compares scoring with several hidden peaks per pass against one per pass (run 6) |
 | [`scripts/library_report.py`](scripts/library_report.py) | Report on a whole library: what `clean` removes and flags, lists of conspicuous spectra, figures (run 7) |
-| [`scripts/review_list.py`](scripts/review_list.py) | Review list for curators: combines the model's flags with two checks without the model (precursor m/z vs. compound and adduct, strong peaks far above the precursor); also lists metadata findings (run 8) |
+| [`scripts/review_list.py`](scripts/review_list.py) | Review list for curators: combines the model's flags with two checks without the model (precursor m/z vs. compound and adduct, strong peaks far above the precursor); also lists metadata findings (run 8). Python reference for the check of intensity at impossible masses (run 10) |
 | [`scripts/hand_check.py`](scripts/hand_check.py) | Hand check of the review list and the metadata findings: the notes from looking at each MassBank record, and the rules used for GNPS (run 8) |
 | [`.github/workflows/review.yml`](.github/workflows/review.yml) | GitHub Action: rebuilds the review list from the committed library runs without the model and compares `peakperplexity check` (.NET) with Python (a few minutes) |
 | [`scripts/check_vectors.py`](scripts/check_vectors.py) | Test vectors for the .NET library checks from the Python reference (RDKit) |
@@ -1031,7 +1044,7 @@ DreaMS with its masked-peak head is exported to ONNX (input: up to 61 peaks incl
 
 - **Only the weights are quantized**, the computation stays in float32. Quantizing the activations too (dynamic INT8) would be twice as fast, but the scores fall apart (AUC 0.61).
 - **Recommendation:** INT8 as the default (closest to PyTorch), INT4 when size matters: the noise detection is unchanged, single peaks deviate by half a bit on average. FP8 is as large as INT8 but less precise.
-- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 38 tests run in every workflow run.
+- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 39 tests run in every workflow run.
 - **ONNX Runtime 1.31** (the same version as FLARE.Net) since 10 December 2026. Newer ONNX Runtime versions (checked: 1.31 and 1.32) fuse the INT8 weights with the following matrix multiplication and then also round the activations to 8 bits: up to 0.5 bits off. PeakPerplexity.Net turns this fusion off (`session.disable_quant_qdq = 1`), which keeps the bits within 0.00002 of the reference and is even slightly faster. Anyone loading the INT8 model with a recent ONNX Runtime elsewhere should do the same. The INT4 model is not affected.
 - **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.5](#75-run-6-eight-times-faster-9-december-2026)).
 
@@ -1056,7 +1069,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 
 Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.6](#76-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
 
-**Checks without the model (`check`).** The two checks from run 8 need neither the model nor a cheminformatics library:
+**Checks without the model (`check`).** The checks from runs 8 and 10 need neither the model nor a cheminformatics library:
 
 ```bash
 # one row per spectrum with a finding (--all: every spectrum); no --model needed
@@ -1066,9 +1079,10 @@ peakperplexity check library.msp --out findings.csv
 - **What it checks:**
   - whether the precursor m/z fits the stated compound and adduct (mass from the formula, otherwise from InChI or SMILES; the charge follows from the adduct; Cl/Br isotope peaks count as fitting);
   - whether the exact-mass field fits the formula;
-  - whether strong peaks (≥ 5 %) lie more than 10 Da above the precursor.
+  - whether strong peaks (≥ 5 %) lie more than 10 Da above the precursor;
+  - how much of the intensity lies at masses that no fragment of the stated compound can have (since run 10). Every element shifts the mass away from a whole number by a fixed amount, its mass defect (H +0.0078, N +0.0031, O −0.0051, Cl −0.031 …). A fragment keeps some of the atoms, so its defect lies between the sum of all negative and the sum of all positive defects of the compound, plus the adduct ion (± 0.012 for one hydrogen and an isotope, 20 ppm for the measurement). A finding from 10 % of the intensity; only high-resolution, singly charged spectra with peak m/z to more than two decimals. Such peaks are noise, ions of another compound isolated together with the precursor, or m/z values that are off. MassBank: 1,084 of 71,057 spectra that can be judged (1.5 %; 873 of them from mFam); GNPS: 1,631 of 9,269 (17.6 %). Against spectra of other contributors (run 10b) it is very specific: it flags 0.1 % of the spectra that agree with them and 17.9 % of those that match none.
 - **Per finding,** the CSV says what would fit instead (another adduct, the M+1 isotope, [M]+ for a permanent cation) and what the peaks show: an ion at the stated precursor, at the expected m/z, at both or at neither.
-- **Same results as Python.** .NET reads formulas, InChI (charge, proton and isotope layers) and SMILES with its own small reader. On the spectra of runs 7 and 8 it agrees with the Python reference (RDKit) for 100 % of MassBank (63,117 spectra) and 99.9 % of GNPS (12,194; [details](results/review/dotnet_check.md)). The 12 GNPS differences are structures that RDKit cannot read or reads differently, e.g. an InChI of a cation without its charge layer.
+- **Same results as Python.** .NET reads formulas, InChI (charge, proton and isotope layers) and SMILES with its own small reader. On the spectra of runs 7 and 8 it agrees with the Python reference (RDKit) for 100 % of MassBank (63,117 spectra) and 99.9 % of GNPS (12,194; [details](results/review/dotnet_check.md)); the share at impossible masses agrees for 100 % and 99.93 %. The 12 GNPS differences are structures that RDKit cannot read or reads differently, e.g. an InChI of a cation without its charge layer.
 - **Fast:** all 79,649 positive-mode MS2 spectra of MassBank in 3 to 4 seconds on a GitHub runner.
 - **Tested** with vectors from Python ([`scripts/check_vectors.py`](scripts/check_vectors.py)) in every .NET workflow run, and on both whole libraries in [`review.yml`](.github/workflows/review.yml).
 
@@ -1112,7 +1126,7 @@ peakperplexity check library.msp --out findings.csv --report report.md
 14. Larger ground truth for raw spectra, especially Orbitrap (other libraries with technical replicates).
 15. ◐ NuGet packages `PeakPerplexity.Net` and `PeakPerplexity.Tool` (0.2.0): built and tested in every .NET workflow run, not yet published. Still open: peak maps with [MolDraw.Net](https://github.com/Agredo/MolDraw.Net).
 16. Novelty vs. error: rare compound classes.
-17. ✅ Run 10: FLARE as stage 2 and the combination with stage 1, on MassSpecGym (unseen molecules) and on MassBank and GNPS against the spectra of other contributors. Grossly wrong structures are found, similar ones and chimeric spectra hardly; both stages together enrich suspicious spectra 5-fold. Still open: stage 2 in .NET (compact candidate file per formula), comparisons only between spectra of similar collision energy, a check for intensity at impossible masses.
+17. ✅ Run 10: FLARE as stage 2 and the combination with stage 1, on MassSpecGym (unseen molecules) and on MassBank and GNPS against the spectra of other contributors. Grossly wrong structures are found, similar ones and chimeric spectra hardly; against spectra of other contributors at a similar energy FLARE enriches mismatching spectra 4-fold, and stage 1 adds nothing to it. New check without a model: intensity at impossible masses (in `check`). Still open: stage 2 and explained intensity in .NET (compact candidate file per formula).
 18. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
