@@ -6,6 +6,30 @@
 
 PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein Modell ist, das Millionen echter Spektren gesehen hat. Ziel ist es, Spektralbibliotheken automatisch auf verrauschte, kaputte oder falsch zugeordnete Einträge zu prüfen.
 
+### Ergebnisse auf einen Blick
+
+**Kurz gesagt:** Die Idee funktioniert im Prinzip, aber anders als erhofft. Die „Überraschung“ des Modells erkennt unplausible Peaks durchaus, doch beim Bereinigen von Spektren bringt sie kaum mehr als die Peak-Intensität, und bereinigte Spektren werden in der Bibliothekssuche nicht öfter gefunden. Am nützlichsten haben sich einfache Prüfungen erwiesen, die gar kein Modell brauchen: Sie finden echte Fehler selbst in kuratierten Bibliotheken, und fast alle ihre Befunde haben sich bei der Prüfung von Hand bestätigt.
+
+| Frage | Antwort | Wo |
+|---|---|---|
+| Erkennt das Modell eingefügte Rauschpeaks? | **Ja**, viel besser als klassische Maße: AUC 0,91, spektrale Entropie 0,59 | [Lauf 2](#710-lauf-2-7-dezember-2026) |
+| Erkennt es echtes Rauschen (Peaks, die sich in Wiederholungsmessungen nicht wiederfinden)? | **Nur wenig besser als die Intensität allein:** AUC 0,81 → 0,85 | [Bereinigungsregel](#77-bereinigungsregel-v1-intensität--bits-8-dezember-2026) |
+| Verbessert die Bereinigung die Bibliothekssuche? | **Nein.** Die schwächsten Peaks zu entfernen leistet dasselbe | [Lauf 9](#72-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026) |
+| Weist das Modell auf fehlerhafte Spektren in ganzen Bibliotheken hin? | **Als Hinweis, ja:** Wo es zehn und mehr starke Peaks markiert, passt der Präkursor 126-mal so oft nicht zur angegebenen Verbindung | [Lauf 8](#73-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026) |
+| Findet Stufe 2 (FLARE: passt das Spektrum zu seiner Struktur?) falsche Strukturen? | **Grob falsche teilweise** (37 % bei 5 % Fehlalarmen), ähnliche kaum (11 %); chimäre Spektren kaum | [Lauf 10a](#71-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026-neuester-stand) |
+| Wirken beide Stufen zusammen besser als eine? | **Nein.** Gegen Spektren derselben Verbindung aus anderen Laboren fügt Stufe 1 der Stufe 2 nichts hinzu | [Lauf 10b](#71-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026-neuester-stand) |
+| Was findet echte Fehler am besten? | **Prüfungen ohne Modell:** Präkursor gegen Verbindung und Addukt, Feld für die exakte Masse, starke Peaks weit über dem Präkursor, Intensität bei Massen, die kein Fragment haben kann. Von Hand bestätigt: 123 von 125 Präkursor-Befunden in MassBank, 718 von 949 Spektren in GNPS; von 26 in Lauf 10 vorgeschlagenen Spektren 24 | [Lauf 8](#73-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026), [Lauf 10b](#71-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026-neuester-stand) |
+
+**Was das für das Projekt bedeutet:**
+- **Das Ziel verschiebt sich vom Bereinigen zur Qualitätskontrolle.** Der ursprüngliche Plan war, mit dem Modell Rauschen zu entfernen. Das funktioniert, aber die Intensität allein leistet fast dasselbe, und die Bibliothekssuche wird nicht besser. Der eigentliche Nutzen liegt darin, fehlerhafte *Einträge* zu finden: falsche Präkursoren, falsche exakte Massen, Rauschspektren, Spektren unter einer anderen Verbindung.
+- **Das nützlichste Ergebnis ist `peakperplexity check`** (.NET, ohne Modell, etwa 4 Sekunden für ganz MassBank). Es schreibt einen Bericht je Beiträger für Kuratoren ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)). Unter seinen Befunden: 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse und 1.084 MassBank-Spektren mit mindestens 10 % ihrer Intensität bei unmöglichen Massen.
+- **Die Modelle sind eine optionale Ergänzung, nicht der Kern.**
+  - DreaMS (Stufe 1) markiert unplausible starke Peaks.
+  - FLARE (Stufe 2) weist auf Spektren hin, die unter einer anderen Verbindung gespeichert sind, deren Massen aber trotzdem passen. Das kann keine Prüfung ohne Strukturmodell sehen.
+  - Beide liefern geordnete Listen zum Anschauen, keine Urteile.
+- **Die Kompressionsidee ist halb bestätigt.** Ein gelerntes Modell misst Plausibilität viel besser als klassische Maße, reicht aber weder für eine genaue Qualitätsnote noch zum Bereinigen. Eine echte Likelihood (ein autoregressives statt eines maskierten Modells) wurde nicht getestet.
+- **Sinnvolle nächste Schritte:** die bestätigten Befunde an MassBank und GNPS melden, die NuGet-Pakete veröffentlichen, erklärte Intensität und FLARE in `check` einbauen.
+
 > **Status:** Proof of Concept, bisher 10 Läufe. Die Stufen 1 und 2 laufen als GitHub Actions auf öffentlichen MassBank-, GNPS- und MassSpecGym-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
 > - Eingefügte Rauschpeaks in kuratierten Spektren werden mit AUC 0,91 gefunden (spektrale Entropie: 0,59), einzelne Rauschpeaks mit 0,95.
 > - Bei **echtem** Rauschen (Peaks, die nur in einer von mehreren Wiederholungsmessungen vorkommen) erreicht die Intensität allein 0,81, Intensität + Bits 0,85.

@@ -6,6 +6,30 @@
 
 PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a model that has seen millions of real spectra. The goal is to check spectral libraries automatically for noisy, broken or mis-assigned entries.
 
+### Results at a glance
+
+**In short:** the idea works in principle, but differently than hoped. The model's "surprise" does recognize implausible peaks, yet for cleaning spectra it adds little over the peak intensity, and cleaned spectra are not found more often in library search. What has proved most useful are simple checks that need no model at all: they find real errors even in curated libraries, and almost all of their findings held up when checked by hand.
+
+| Question | Answer | Where |
+|---|---|---|
+| Does the model recognize added noise peaks? | **Yes**, much better than classical measures: AUC 0.91, spectral entropy 0.59 | [run 2](#710-run-2-7-december-2026) |
+| Does it recognize real noise (peaks that do not reproduce in repeated measurements)? | **Only a little better than intensity alone:** AUC 0.81 → 0.85 | [cleaning rule](#77-cleaning-rule-v1-intensity--bits-8-december-2026) |
+| Does cleaning improve library search? | **No.** Removing the weakest peaks does just as well | [run 9](#72-run-9-does-cleaning-help-library-search-10-december-2026) |
+| Does the model point to faulty spectra in whole libraries? | **As a pointer, yes:** where it flags ten or more strong peaks, the precursor fails to fit the stated compound 126 times as often | [run 8](#73-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026) |
+| Does stage 2 (FLARE: does the spectrum fit its structure?) find wrong structures? | **Grossly wrong ones partly** (37 % at 5 % false alarms), similar ones hardly (11 %); chimeric spectra hardly | [run 10a](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest) |
+| Do both stages together work better than one? | **No.** Against spectra of the same compound from other labs, stage 1 adds nothing to stage 2 | [run 10b](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest) |
+| What finds real errors best? | **Checks without a model:** precursor against compound and adduct, exact-mass field, strong peaks far above the precursor, intensity at masses no fragment can have. Confirmed by hand: 123 of 125 precursor findings in MassBank, 718 of 949 spectra in GNPS; of 26 spectra suggested in run 10, 24 | [run 8](#73-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026), [run 10b](#71-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026-latest) |
+
+**What this means for the project:**
+- **The aim shifts from cleaning to quality control.** The original plan was to remove noise with the model. That works, but intensity alone does almost as well, and library search does not improve. The real benefit is finding faulty *entries*: wrong precursors, wrong exact masses, noise spectra, spectra stored under another compound.
+- **The most useful product is `peakperplexity check`** (.NET, no model, about 4 seconds for all of MassBank). It writes a report per contributor for curators ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)). Among its findings: 6,166 MassBank records with the average molecular weight in the exact-mass field, and 1,084 MassBank spectra with at least 10 % of their intensity at impossible masses.
+- **The models are an optional extra, not the core.**
+  - DreaMS (stage 1) flags implausible strong peaks.
+  - FLARE (stage 2) points to spectra stored under another compound whose masses still fit, which no check without a structure model can see.
+  - Both give ranked lists to look at, not verdicts.
+- **The compression idea is half confirmed.** A learned model measures plausibility much better than classical measures, but it is not enough for a precise quality score or for cleaning. A true likelihood (an autoregressive model instead of a masked one) has not been tested.
+- **Sensible next steps:** report the confirmed findings to MassBank and GNPS, publish the NuGet packages, and bring explained intensity and FLARE into `check`.
+
 > **Status:** proof of concept, 10 runs so far. Stages 1 and 2 run as GitHub Actions on public MassBank, GNPS and MassSpecGym data; results are added to this README after every run ([section 7](#7-results)). Latest:
 > - Added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59), single noise peaks with 0.95.
 > - On **real** noise (peaks that appear in only one of several replicate measurements) intensity alone reaches 0.81; intensity + bits reach 0.85.
