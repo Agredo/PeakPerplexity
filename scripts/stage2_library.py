@@ -343,7 +343,8 @@ def write_summary(m, counts, out: Path, minutes: float, examples):
         L.append(f"| {s1} | {s2} | {f['spectra']:,} | {f['with_evidence']:,} | "
                  f"{pc(f['disagree'] / f['with_evidence']) if f['with_evidence'] else '–'} |")
     L += ["", "## Spectra to look at first", "",
-          "Stated structure ranked low by FLARE and no match among other contributors' spectra of the same compound.", "",
+          "Stated structure ranked low by FLARE (at least 10 candidates) and no match among other contributors' spectra of "
+          "the same compound.", "",
           "| Library | ID | Name | Contributor | FLARE percentile | Explained intensity | Best cosine, other contributors | Flagged strong peaks |",
           "|---|---|---|---|---|---|---|---|"]
     for r in examples:
@@ -456,7 +457,8 @@ def main():
         for r in sorted(rows, key=lambda r: r["sid"]):
             w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in r.items()})
     ex = sorted([r for r in rows if r.get("status") == "ok" and r.get("best_cos_other", 1) < DISAGREE
-                 and r["pct"] < thr_pct], key=lambda r: (r["pct"], r["best_cos_other"]))[:30]
+                 and r["pct"] < thr_pct and r["n_candidates"] >= 10],
+                key=lambda r: (r["pct"], r["best_cos_other"]))[:30]
     write_summary(m, counts, a.out, (time.time() - t0) / 60, ex)
     figure(rows, thr_pct, a.out)
     print((a.out / "summary.md").read_text())
