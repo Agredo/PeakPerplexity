@@ -29,9 +29,11 @@ CASES = [
 ]
 
 
-def energy(meta) -> float:
-    m = re.search(r"(\d+(?:\.\d+)?)", pp.collision_energy(meta) or "")
-    return float(m.group(1)) if m else float("nan")
+def energy(s) -> float:
+    """Collision energy in eV (normalized energies converted), as in stage2_library.py."""
+    from stage2_library import energy_ev
+    v = energy_ev(pp.collision_energy(s.meta), pp.instrument_class(s.meta), s.precursor_mz)
+    return float("nan") if v is None else v
 
 
 def explained_mask(s, formula, adduct):
@@ -74,8 +76,8 @@ def main():
                   and rows[oacc]["adduct"] == r["adduct"] and pp.instrument_class(o.meta) == pp.instrument_class(s.meta)]
         if not others:
             others = [o for oacc, o in specs.items() if rows[oacc]["key"] == r["key"] and rows[oacc]["source"] != r["source"]]
-        e = energy(s.meta)
-        other = min(others, key=lambda o: (abs(energy(o.meta) - e) if np.isfinite(energy(o.meta)) else 1e9,
+        e = energy(s)
+        other = min(others, key=lambda o: (abs(energy(o) - e) if np.isfinite(energy(o)) else 1e9,
                                            -pp.spectral_cosine(s, o)))
         ok = rows[other.sid.split(":", 1)[-1]]
         cos = pp.spectral_cosine(s, other)

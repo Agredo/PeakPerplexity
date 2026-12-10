@@ -141,8 +141,9 @@ internal static class CheckReport
             sb.AppendLine($"## Intensity at impossible masses ({impRows.Count:N0})").AppendLine();
             sb.AppendLine("At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: " +
                           "their mass defect (the part after the decimal point) is outside the range its atoms allow. Such " +
-                          "peaks are electronic noise, or ions of another compound isolated together with the precursor; " +
-                          "if the strongest peaks are among them, the spectrum may belong to another compound.").AppendLine();
+                          "peaks are electronic noise, ions of another compound isolated together with the precursor, or " +
+                          "m/z values that are off (poor calibration); if the strongest peaks or the precursor itself are " +
+                          "among them, the spectrum may belong to another compound.").AppendLine();
             sb.AppendLine("| Spectrum | Name | Source | Precursor | Share of the intensity |").AppendLine("|---|---|---|---|---|");
             foreach (var c in impRows.Take(Examples))
                 sb.AppendLine($"| `{Esc(c.Result.Id)}` | {Esc(Short(c.Result.Name))} | {Esc(c.Source)} | " +

@@ -9,8 +9,9 @@ For every high-resolution positive-mode library spectrum whose precursor fits it
 - Stage 1: strong peaks flagged by the cleaning rule (runs 7 and 8).
 
 Independent evidence, without any model: spectra of the same compound (InChIKey) and adduct from *other*
-contributors. A spectrum that matches none of them (best cosine < 0.3, at least two other-contributor spectra) while
-those agree elsewhere is suspicious; one that matches well (best cosine >= 0.7) is probably right. FLARE was trained on
+contributors at a similar collision energy (within a factor of 2, normalized energies converted to eV). A spectrum
+that matches none of them (best cosine < 0.3, at least two such spectra) is suspicious; one that matches well (best
+cosine >= 0.7) is probably right. Also the share of the intensity at impossible masses (scripts/review_list.py). FLARE was trained on
 MassSpecGym, which contains many MassBank and GNPS spectra, so results are also given for compounds outside the
 MassSpecGym training fold.
 
@@ -39,10 +40,35 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import flare_ref as fr  # noqa: E402
 import pp_data as pp  # noqa: E402
+import review_list as rl  # noqa: E402
 from stage2_benchmark import _init, _skeleton_and_fp, auc_ci, tpr_at  # noqa: E402
 
 EI = dict(ppm=10, min_da=0.003, hydrogen_shift=True, isotope=True)
 AGREE, DISAGREE = 0.7, 0.3
+ENERGY_FACTOR = 2.0  # compare only spectra whose collision energies differ by at most this factor
+
+
+def energy_ev(text: str, instrument: str, precursor_mz: float) -> float | None:
+    """Collision energy in eV, roughly: the mean of the numbers given (ramps, stepped energies); normalized energies
+    (%, 'nominal', NCE, HCD, CID, or no unit on an Orbitrap) converted with eV = NCE * m/z / 500. None if unknown or
+    written in a form that cannot be read reliably (e.g. scaled with m/z)."""
+    t = (text or "").lower()
+    if not t or "m/z" in t or "mz" in t:
+        return None
+    nums = [abs(float(x)) for x in re.findall(r"\d+(?:\.\d+)?", t)]
+    if not nums:
+        return None
+    v = sum(nums) / len(nums)
+    normalized = any(k in t for k in ("%", "nominal", "nce", "hcd", "cid")) or (
+        instrument == "Orbitrap/FT" and not re.search(r"\d\s*(ev|v)\b|ev", t))
+    return v * precursor_mz / 500.0 if normalized else v
+
+
+def similar_energy(a: float | None, b: float | None) -> bool:
+    if a is None or b is None:
+        return False
+    a, b = max(a, 1.0), max(b, 1.0)
+    return max(a, b) / min(a, b) <= ENERGY_FACTOR
 
 
 # --------------------------------------------------------------------------- data
@@ -126,10 +152,14 @@ def load(meta_path: Path, libraries: list[Path], runs: list[Path]):
                 counts["precursor does not fit formula and adduct"] += 1
                 continue
             counts["eligible"] += 1
+            ins = m.get("instrument_class", "")
             spectra.append({"sid": s.sid, "library": "MassBank" if path.suffix.lower() == ".msp" else "GNPS",
                             "source": source_of(s), "name": s.name, "key": pp.compound_key(m)[:14],
                             "formula": formula, "adduct": adduct, "smiles": smiles,
-                            "precursor_mz": s.precursor_mz, "instrument": m.get("instrument_class", ""),
+                            "precursor_mz": s.precursor_mz, "instrument": ins,
+                            "energy": pp.collision_energy(s.meta), "energy_ev": energy_ev(pp.collision_energy(s.meta), ins, s.precursor_mz),
+                            "impossible": rl.impossible_share(s.mz, s.intensity, rl.element_counts(m), m.get("adduct", ""),
+                                                              s.precursor_mz),
                             "mz": s.mz, "intensity": s.intensity, "stage1": stage1.get(s.sid)})
     return spectra, dict(counts)
 
@@ -171,7 +201,8 @@ def candidate_pools(cand_path: Path, msg_path: Path, max_candidates: int):
 # --------------------------------------------------------------------------- independent evidence
 
 def consensus(spectra):
-    """Best cosine of each spectrum to spectra of the same compound and adduct from other contributors."""
+    """Best cosine of each spectrum to spectra of the same compound and adduct from other contributors, at a similar
+    collision energy (within ENERGY_FACTOR)."""
     groups = defaultdict(list)
     for i, s in enumerate(spectra):
         if s["key"]:
@@ -187,7 +218,8 @@ def consensus(spectra):
                                mz=spectra[i]["mz"], intensity=spectra[i]["intensity"], source="",
                                meta={"instrument_type": "qtof"}) for i in idx}
         for i in idx:
-            others = [j for j in idx if spectra[j]["source"] != spectra[i]["source"]]
+            others = [j for j in idx if spectra[j]["source"] != spectra[i]["source"]
+                      and similar_energy(spectra[i]["energy_ev"], spectra[j]["energy_ev"])]
             if len(others) < 2:
                 continue
             spectra[i]["n_other"] = len(others)
@@ -217,7 +249,8 @@ def work(task):
     rows = []
     for it in items:
         r = {k: it[k] for k in ("sid", "library", "source", "name", "key", "formula", "adduct", "precursor_mz",
-                                "instrument", "stage1", "n_other", "best_cos_other") if k in it}
+                                "instrument", "energy", "energy_ev", "impossible", "stage1", "n_other",
+                                "best_cos_other") if k in it}
         v = flare_ref.explained_intensity(it["mz"], it["intensity"], formula, it["adduct"], it["precursor_mz"], **EI)
         r["explained"] = v[0] if v else float("nan")
         if it["smiles"] not in graphs:
@@ -277,7 +310,8 @@ def analyse(rows, thr_pct, thr_ei, rng):
         agree = [r for r in rr if r["best_cos_other"] >= AGREE]
         dis = [r for r in rr if r["best_cos_other"] < DISAGREE]
         d = {"agree": len(agree), "disagree": len(dis)}
-        for sig, key, sign in (("flare", "pct", -1), ("explained", "explained", -1), ("stage1", "stage1", 1)):
+        for sig, key, sign in (("flare", "pct", -1), ("explained", "explained", -1), ("stage1", "stage1", 1),
+                               ("impossible", "impossible", 1)):
             neg, pos = sign * _a(agree, key), sign * _a(dis, key)
             from pp_data import roc_auc
             d[sig] = {"auc": roc_auc(neg[np.isfinite(neg)], pos[np.isfinite(pos)])}
@@ -287,6 +321,8 @@ def analyse(rows, thr_pct, thr_ei, rng):
         d["explained"]["flagged_disagree"] = float((_a(dis, "explained") < thr_ei).mean()) if dis else float("nan")
         d["stage1"]["flagged_agree"] = float((_a(agree, "stage1") >= 1).mean()) if agree else float("nan")
         d["stage1"]["flagged_disagree"] = float((_a(dis, "stage1") >= 1).mean()) if dis else float("nan")
+        d["impossible"]["flagged_agree"] = float((_a(agree, "impossible") >= rl.IMPOSSIBLE_SHARE).mean()) if agree else float("nan")
+        d["impossible"]["flagged_disagree"] = float((_a(dis, "impossible") >= rl.IMPOSSIBLE_SHARE).mean()) if dis else float("nan")
         ev[name] = d
     m["evidence"] = ev
     # four fields: stage 1 (plausible?) x stage 2 (fits the structure?)
@@ -323,14 +359,17 @@ def write_summary(m, counts, out: Path, minutes: float, examples):
         L.append(f"| {lib} | {d['eligible']:,} | {d['scored']:,} | {fmt(d['median_candidates'], 0)} | "
                  f"{pc(d['ranked_first'])} | {pc(d['flagged_flare'])} | {pc(d['flagged_explained'])} |")
     L += ["", "## Independent evidence: spectra of the same compound from other contributors", "",
-          f"Agrees: best cosine ≥ {AGREE} to at least one of ≥ 2 other-contributor spectra of the same compound and "
-          f"adduct. Disagrees: best cosine < {DISAGREE}. Disagreeing spectra include wrong annotations and chimeric or "
-          "contaminated spectra, but also very different collision energies.", "",
+          f"Only spectra of the same compound and adduct from other contributors at a similar collision energy (within a "
+          f"factor of {ENERGY_FACTOR:g}; normalized energies converted with eV = NCE · m/z / 500) are compared. Agrees: best "
+          f"cosine ≥ {AGREE} to at least one of ≥ 2 such spectra. Disagrees: best cosine < {DISAGREE}. Disagreeing "
+          "spectra include wrong annotations and chimeric or contaminated spectra, but also other instruments and energy "
+          "scales.", "",
           "| Compounds | Agree | Disagree | Signal | AUC disagree vs. agree | Flagged, agree | Flagged, disagree |",
           "|---|---|---|---|---|---|---|"]
-    names = {"flare": "FLARE percentile", "explained": "explained intensity", "stage1": "stage 1 (flagged strong peaks)"}
+    names = {"flare": "FLARE percentile", "explained": "explained intensity", "stage1": "stage 1 (flagged strong peaks)",
+             "impossible": "intensity at impossible masses (≥ 10 %, no model)"}
     for grp, d in m["evidence"].items():
-        for sig in ("flare", "explained", "stage1"):
+        for sig in ("flare", "explained", "stage1", "impossible"):
             L.append(f"| {grp} | {d['agree']:,} | {d['disagree']:,} | {names[sig]} | {fmt(d[sig]['auc'])} | "
                      f"{pc(d[sig]['flagged_agree'])} | {pc(d[sig]['flagged_disagree'])} |")
     L += ["", "## Four fields: stage 1 × stage 2", "",
@@ -345,11 +384,13 @@ def write_summary(m, counts, out: Path, minutes: float, examples):
     L += ["", "## Spectra to look at first", "",
           "Stated structure ranked low by FLARE (at least 10 candidates) and no match among other contributors' spectra of "
           "the same compound.", "",
-          "| Library | ID | Name | Contributor | FLARE percentile | Explained intensity | Best cosine, other contributors | Flagged strong peaks |",
-          "|---|---|---|---|---|---|---|---|"]
+          "| Library | ID | Name | Contributor | Energy | FLARE percentile | Explained intensity | Intensity at impossible masses | Best cosine, other contributors | Flagged strong peaks |",
+          "|---|---|---|---|---|---|---|---|---|---|"]
     for r in examples:
         L.append(f"| {r['library']} | `{r['sid'].split(':', 1)[-1]}` | {r['name'][:50]} | {r['source']} | "
-                 f"{fmt(r['pct'])} | {pc(r['explained'])} | {fmt(r['best_cos_other'])} | {r.get('stage1', '–')} |")
+                 f"{r.get('energy') or '–'} | {fmt(r['pct'])} | {pc(r['explained'])} | "
+                 f"{pc(r['impossible']) if r.get('impossible') is not None else '–'} | {fmt(r['best_cos_other'])} | "
+                 f"{r.get('stage1', '–')} |")
     (out / "summary.md").write_text("\n".join(L) + "\n")
 
 
