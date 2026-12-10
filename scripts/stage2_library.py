@@ -360,8 +360,8 @@ def figure(rows, thr_pct, out: Path):
     from make_figures import BLUE, ORANGE, AQUA, TEXT, GRID
     ok = [r for r in rows if r.get("status") == "ok" and np.isfinite(r.get("best_cos_other", float("nan")))]
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), layout="constrained", sharey=True)
-    for ax, (title, sel) in zip(axes, (("outside the MassSpecGym training fold", lambda r: r.get("msg_fold") != "train"),
-                                       ("in the MassSpecGym training fold (seen by FLARE)", lambda r: r.get("msg_fold") == "train"))):
+    for ax, (title, sel) in zip(axes, (("outside the MassSpecGym training fold\n(unseen by FLARE)", lambda r: r.get("msg_fold") != "train"),
+                                       ("in the MassSpecGym training fold\n(seen by FLARE)", lambda r: r.get("msg_fold") == "train"))):
         rr = [r for r in ok if sel(r)]
         for lab, color, cond in (("agrees with other contributors (cosine ≥ 0.7)", BLUE, lambda c: c >= AGREE),
                                  ("in between", AQUA, lambda c: DISAGREE <= c < AGREE),
@@ -370,9 +370,9 @@ def figure(rows, thr_pct, out: Path):
             if v.size:
                 ax.step(v, np.arange(1, v.size + 1) / v.size, where="post", color=color, linewidth=2,
                         label=f"{lab}")
-        ax.axvline(thr_pct, color=TEXT, linewidth=0.9, linestyle=":")
-        ax.set_title(f"Compounds {title}\n{len(rr):,} spectra with other-contributor spectra", loc="left", fontsize=10,
-                     color=TEXT)
+        ax.axvline(thr_pct, color=TEXT, linewidth=0.9, linestyle=":",
+                   label="threshold (5 % false alarms on unseen spectra)")
+        ax.set_title(f"Compounds {title}, {len(rr):,} spectra", loc="left", fontsize=10, color=TEXT)
         ax.set_xlabel("FLARE percentile of the stated structure\namong candidates with the same formula")
         ax.grid(color=GRID, linewidth=0.8)
         ax.set_axisbelow(True)
@@ -380,9 +380,41 @@ def figure(rows, thr_pct, out: Path):
             ax.spines[side].set_visible(False)
     axes[0].set_ylabel("share of spectra at or below")
     h, lab = axes[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
+    fig.legend(h, lab, loc="outside lower center", ncol=2, frameon=False, fontsize=9)
     (out / "figures").mkdir(parents=True, exist_ok=True)
     fig.savefig(out / "figures" / "library_evidence.png", dpi=160)
+    plt.close(fig)
+
+
+def four_fields_figure(m, out: Path):
+    """Share of spectra that match no other contributor's spectrum, per field of stage 1 x stage 2."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from make_figures import BLUE, ORANGE, TEXT, GRID, TEXT2
+    cells = [("plausible | fits", "stage 1: plausible\nstage 2: fits"),
+             ("plausible | does not fit", "stage 1: plausible\nstage 2: does not fit"),
+             ("implausible | fits", "stage 1: implausible\nstage 2: fits"),
+             ("implausible | does not fit", "stage 1: implausible\nstage 2: does not fit")]
+    fig, ax = plt.subplots(figsize=(8.6, 3.8), layout="constrained")
+    vals = []
+    for k, (cell, label) in enumerate(cells):
+        f = m["four_fields"].get(cell, {"with_evidence": 0, "disagree": 0, "spectra": 0})
+        v = 100 * f["disagree"] / f["with_evidence"] if f["with_evidence"] else 0
+        vals.append(v)
+        ax.barh(k, v, height=0.55, color=BLUE if k == 0 else ORANGE)
+        ax.text(v + 0.6, k, f"{v:.1f} %  ({f['disagree']:,} of {f['with_evidence']:,}; {f['spectra']:,} spectra)",
+                va="center", fontsize=9, color=TEXT)
+    ax.set_yticks(range(len(cells)), [c[1] for c in cells], fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0, max(vals) * 1.6 + 1)
+    ax.set_xlabel("spectra that match none of the other contributors' spectra of the same compound (%)")
+    ax.set_title("Independent evidence by stage 1 × stage 2 (MassBank and GNPS)", loc="left", fontsize=10, color=TEXT)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.savefig(out / "figures" / "four_fields.png", dpi=160)
     plt.close(fig)
 
 
@@ -461,6 +493,7 @@ def main():
                 key=lambda r: (r["pct"], r["best_cos_other"]))[:30]
     write_summary(m, counts, a.out, (time.time() - t0) / 60, ex)
     figure(rows, thr_pct, a.out)
+    four_fields_figure(m, a.out)
     print((a.out / "summary.md").read_text())
 
 
