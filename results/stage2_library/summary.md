@@ -2,7 +2,7 @@
 
 High-resolution positive-mode spectra whose precursor fits the stated formula and adduct (within 0.01 Da + 10 ppm). FLARE percentile: rank of the stated structure among MassSpecGym's candidates with the same formula (at most 128, other skeletons only). Thresholds from the MassSpecGym test fold (run 10a), each flagging 5 % of correct, unseen spectra: FLARE percentile < 0.37, explained intensity < 83.3 %.
 
-Run time: 12 minutes.
+Run time: 11 minutes.
 
 ## Spectra
 
@@ -27,18 +27,18 @@ Only spectra of the same compound and adduct from other contributors at a simila
 
 | Compounds | Agree | Disagree | Signal | AUC disagree vs. agree | Flagged, agree | Flagged, disagree |
 |---|---|---|---|---|---|---|
-| all | 19,960 | 847 | FLARE percentile | 0.65 | 0.7 % | 3.3 % |
-| all | 19,960 | 847 | explained intensity | 0.68 | 2.8 % | 29.6 % |
-| all | 19,960 | 847 | stage 1 (flagged strong peaks) | 0.56 | 20.2 % | 31.5 % |
-| all | 19,960 | 847 | intensity at impossible masses (≥ 10 %, no model) | 0.64 | 0.1 % | 17.6 % |
-| outside MassSpecGym training fold | 1,926 | 43 | FLARE percentile | 0.64 | 2.4 % | 2.3 % |
-| outside MassSpecGym training fold | 1,926 | 43 | explained intensity | 0.56 | 1.6 % | 11.6 % |
-| outside MassSpecGym training fold | 1,926 | 43 | stage 1 (flagged strong peaks) | 0.52 | 26.9 % | 30.2 % |
-| outside MassSpecGym training fold | 1,926 | 43 | intensity at impossible masses (≥ 10 %, no model) | 0.56 | 0.0 % | 9.3 % |
-| in MassSpecGym training fold | 18,034 | 804 | FLARE percentile | 0.67 | 0.5 % | 3.4 % |
-| in MassSpecGym training fold | 18,034 | 804 | explained intensity | 0.68 | 3.0 % | 30.6 % |
-| in MassSpecGym training fold | 18,034 | 804 | stage 1 (flagged strong peaks) | 0.57 | 19.5 % | 31.6 % |
-| in MassSpecGym training fold | 18,034 | 804 | intensity at impossible masses (≥ 10 %, no model) | 0.64 | 0.1 % | 18.0 % |
+| all | 20,215 | 837 | FLARE percentile | 0.65 | 0.7 % | 3.1 % |
+| all | 20,215 | 837 | explained intensity | 0.68 | 2.8 % | 29.9 % |
+| all | 20,215 | 837 | stage 1 (flagged strong peaks) | 0.57 | 20.0 % | 31.8 % |
+| all | 20,215 | 837 | intensity at impossible masses (≥ 10 %, no model) | 0.64 | 0.1 % | 17.9 % |
+| outside MassSpecGym training fold | 1,926 | 41 | FLARE percentile | 0.63 | 2.4 % | 2.4 % |
+| outside MassSpecGym training fold | 1,926 | 41 | explained intensity | 0.55 | 1.6 % | 12.2 % |
+| outside MassSpecGym training fold | 1,926 | 41 | stage 1 (flagged strong peaks) | 0.53 | 26.9 % | 31.7 % |
+| outside MassSpecGym training fold | 1,926 | 41 | intensity at impossible masses (≥ 10 %, no model) | 0.56 | 0.0 % | 9.8 % |
+| in MassSpecGym training fold | 18,289 | 796 | FLARE percentile | 0.66 | 0.5 % | 3.1 % |
+| in MassSpecGym training fold | 18,289 | 796 | explained intensity | 0.68 | 2.9 % | 30.8 % |
+| in MassSpecGym training fold | 18,289 | 796 | stage 1 (flagged strong peaks) | 0.57 | 19.3 % | 31.8 % |
+| in MassSpecGym training fold | 18,289 | 796 | intensity at impossible masses (≥ 10 %, no model) | 0.64 | 0.1 % | 18.3 % |
 
 ## Four fields: stage 1 × stage 2
 
@@ -46,10 +46,10 @@ Stage 1: at least one strong peak flagged (runs 7 and 8). Stage 2: FLARE percent
 
 | Stage 1 | Stage 2 | Spectra | With independent evidence | Of these, disagree |
 |---|---|---|---|---|
-| plausible | fits | 41,762 | 18,692 | 3.0 % |
-| plausible | does not fit | 570 | 144 | 13.2 % |
-| implausible | fits | 13,036 | 5,029 | 5.1 % |
-| implausible | does not fit | 333 | 72 | 12.5 % |
+| plausible | fits | 41,762 | 18,916 | 2.9 % |
+| plausible | does not fit | 570 | 149 | 11.4 % |
+| implausible | fits | 13,036 | 5,052 | 5.1 % |
+| implausible | does not fit | 333 | 73 | 12.3 % |
 
 ## Spectra to look at first
 
@@ -65,7 +65,7 @@ Stated structure ranked low by FLARE (at least 10 candidates) and no match among
 | MassBank | `MSBNK-Athens_Univ-AU314101` | Simazine | MassBank/Athens_Univ | 40ev | 0.10 | 100.0 % | 0.0 % | 0.00 | 0 |
 | MassBank | `MSBNK-LCSB-LU119504` | Dodecylamine | MassBank/LCSB | 60 | 0.12 | 100.0 % | 0.0 % | 0.26 | 0 |
 | MassBank | `MSBNK-LCSB-LU119505` | Dodecylamine | MassBank/LCSB | 75 | 0.12 | 100.0 % | 0.0 % | 0.10 | 0 |
-| MassBank | `MSBNK-mFam-MC22_000414` | CORTISONE | MassBank/mFam | 30ev | 0.13 | 94.1 % | 0.0 % | 0.07 | 0 |
+| MassBank | `MSBNK-mFam-MC22_000414` | CORTISONE | MassBank/mFam | 30ev | 0.13 | 94.1 % | 0.0 % | 0.06 | 0 |
 | MassBank | `MSBNK-mFam-MC20_001906` | Ornithine | MassBank/mFam | 100 | 0.14 | 14.3 % | 66.1 % | 0.00 | 3 |
 | MassBank | `MSBNK-mFam-MC20_001590` | L-Arginine | MassBank/mFam | 100 | 0.14 | 18.5 % | 71.8 % | 0.00 | 2 |
 | MassBank | `MSBNK-LCSB-LU119506` | Dodecylamine | MassBank/LCSB | 90 | 0.14 | 100.0 % | 0.0 % | 0.03 | 0 |
@@ -75,10 +75,8 @@ Stated structure ranked low by FLARE (at least 10 candidates) and no match among
 | MassBank | `MSBNK-MPI_for_Chemical_Ecology-CE000015` | Tyramine | MassBank/MPI_for_Chemical_Ecology | 35ev | 0.20 | 85.8 % | 12.7 % | 0.00 | 0 |
 | MassBank | `MSBNK-MPI_for_Chemical_Ecology-CE000016` | Tyramine | MassBank/MPI_for_Chemical_Ecology | 45ev | 0.20 | 90.2 % | 8.7 % | 0.00 | 0 |
 | MassBank | `MSBNK-MPI_for_Chemical_Ecology-CE000017` | Tyramine | MassBank/MPI_for_Chemical_Ecology | 55ev | 0.20 | 90.1 % | 8.3 % | 0.00 | 0 |
-| MassBank | `MSBNK-HBM4EU-HB002807` | Amiloride | MassBank/HBM4EU | ce75 | 0.20 | 100.0 % | 0.0 % | 0.25 | 0 |
 | MassBank | `MSBNK-Eawag-EQ01098709` | Isotretinoine | MassBank/Eawag | 80%(nominal) | 0.22 | 100.0 % | 0.0 % | 0.22 | 0 |
-| MassBank | `MSBNK-KWR-KW107501` | Valsartan | MassBank/KWR | 35evit-ms | 0.25 | 100.0 % | 0.0 % | 0.01 | 0 |
-| MassBank | `MSBNK-mFam-MC07_000108` | Thiamethoxam | MassBank/mFam | 20-40ev | 0.26 | 100.0 % | 0.0 % | 0.06 | 0 |
+| MassBank | `MSBNK-mFam-MC07_000108` | Thiamethoxam | MassBank/mFam | 20-40ev | 0.26 | 100.0 % | 0.0 % | 0.08 | 0 |
 | MassBank | `MSBNK-mFam-MC23_000647` | METHYL 4-AMINOBUTYRATE | MassBank/mFam | 20 | 0.29 | 44.2 % | 11.4 % | 0.26 | 2 |
 | MassBank | `MSBNK-mFam-MC23_000609` | HIPPURATE | MassBank/mFam | 10 | 0.30 | 46.9 % | 3.7 % | 0.11 | 0 |
 | MassBank | `MSBNK-BAFG-CSL2311095885` | Tramadol | MassBank/BAFG | 60 | 0.33 | 98.7 % | 0.0 % | 0.00 | 0 |
