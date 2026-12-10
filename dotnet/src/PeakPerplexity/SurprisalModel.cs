@@ -46,6 +46,10 @@ public sealed class SurprisalModel : IDisposable
     public SurprisalModel(string onnxPath, int intraOpThreads = 0, int maxBatch = 64)
     {
         var options = new SessionOptions { GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL };
+        // Newer ONNX Runtime versions fuse the INT8 weights (DequantizeLinear + MatMul) into MatMulNBits, which also
+        // rounds the activations to 8 bits: up to 0.5 bits off the reference. Without the fusion the INT8 model
+        // computes in float32 as verified (to 1e-5 bits), and is slightly faster. No effect on INT4 (MatMulNBits).
+        options.AddSessionConfigEntry("session.disable_quant_qdq", "1");
         if (intraOpThreads > 0) options.IntraOpNumThreads = intraOpThreads;
         _session = new InferenceSession(onnxPath, options);
         _maxBatch = maxBatch;
