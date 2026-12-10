@@ -219,7 +219,7 @@ Peaks of at least 5 % more than 10 Da above the precursor cannot be fragments of
 
 ## Intensity at impossible masses (1,631)
 
-At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: their mass defect (the part after the decimal point) is outside the range its atoms allow. Such peaks are electronic noise, or ions of another compound isolated together with the precursor; if the strongest peaks are among them, the spectrum may belong to another compound.
+At least 10 % of the intensity lies at masses that no fragment of the stated compound can have: their mass defect (the part after the decimal point) is outside the range its atoms allow. Such peaks are electronic noise, ions of another compound isolated together with the precursor, or m/z values that are off (poor calibration); if the strongest peaks or the precursor itself are among them, the spectrum may belong to another compound.
 
 | Spectrum | Name | Source | Precursor | Share of the intensity |
 |---|---|---|---|---|
