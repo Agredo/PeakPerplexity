@@ -1,0 +1,217 @@
+name: UltraMS (run 11)
+
+# Exports UltraMS (masked-peak heads) to ONNX (INT8, INT4), checks it against PyTorch, then scores the run 4/5 spectra
+# (positive mode, the same spectra DreaMS scored) and new negative-mode MassBank spectra with the INT8 model and
+# compares UltraMS bits with DreaMS bits.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "onnx/export_ultrams.py"
+      - "scripts/ultrams_ref.py"
+      - "scripts/ultrams_jobs.py"
+      - "scripts/score_ultrams.py"
+      - "requirements-ultrams.txt"
+      - ".github/workflows/ultrams.yml"
+  workflow_dispatch:
+
+# Cost note: standard GitHub-hosted runners are free for public repositories. Only quantized models (INT8, INT4) are
+# produced; they are kept as a workflow artifact for 14 days, intermediate artifacts for one day. Results are committed.
+permissions:
+  contents: read
+
+concurrency:
+  group: ultrams
+  cancel-in-progress: true
+
+env:
+  DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
+  ULTRAMS_REPO: dsadd4/UltraMS-Unsupervised
+  NUM_SHARDS: "20"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ultrams.txt
+
+      - name: Install CPU torch, UltraMS and ONNX tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-ultrams.txt
+          pip install --no-deps ultrams==0.3.2
+
+      - name: Cache UltraMS checkpoint
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: ultrams-unsupervised-v1
+
+      - name: Download model.pt and spectra
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi, hf_hub_download
+          repo = os.environ["ULTRAMS_REPO"]
+          rev = HfApi().model_info(repo).sha
+          p = hf_hub_download(repo_id=repo, filename="model.pt", revision=rev)
+          print(repo, rev, p, os.path.getsize(p))
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"CKPT={p}\nULTRAMS_REV={rev}\n")
+          PY
+          mkdir -p data/examples data/massbank
+          curl -fsSL -o data/examples/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+
+      - name: Export, quantize, verify
+        run: |
+          python onnx/export_ultrams.py --ckpt "$CKPT" --revision "$ULTRAMS_REV" \
+            --massbank data/massbank/MassBank_NISTformat.msp --examples data/examples/example_5_spectra.mgf \
+            --models-out models --report-out onnx/results_ultrams \
+            --vectors-out dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_vectors.json
+          ls -la models
+          cat onnx/results_ultrams/verification.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-models
+          retention-days: 14
+          path: models/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-report
+          retention-days: 1
+          path: |
+            onnx/results_ultrams/
+            dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_vectors.json
+
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+
+      - name: Download MassBank
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/massbank
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+
+      - name: Build job list (run 4/5 spectra + negative mode)
+        run: |
+          cd scripts
+          python ultrams_jobs.py --runs ../results/run4 ../results/run5 \
+            --massbank ../data/massbank/MassBank_NISTformat.msp --n-negative 300 --negative-replicate-windows 1500 \
+            --out ../jobs_ultrams.jsonl.gz | tee ../prepare_ultrams.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-jobs
+          retention-days: 1
+          path: |
+            jobs_ultrams.jsonl.gz
+            prepare_ultrams.log
+
+  score:
+    needs: [export, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy onnxruntime==1.22.1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ultrams-models
+          path: models
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ultrams-jobs
+
+      - name: Score shard ${{ matrix.shard }}
+        run: |
+          cd scripts
+          python score_ultrams.py --model ../models/peakperplexity-ultrams-int8.onnx --jobs ../jobs_ultrams.jsonl.gz \
+            --shard ${{ matrix.shard }} --num-shards "$NUM_SHARDS" --out ../shard/${{ matrix.shard }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-shard-${{ matrix.shard }}
+          retention-days: 1
+          path: shard/
+
+  summarize:
+    needs: [export, score]
+    if: always() && needs.export.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy matplotlib
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ultrams-report
+          path: .
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ultrams-shard-*
+          path: shards
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ultrams-jobs
+          path: jobinfo
+
+      - name: Merge and compare with DreaMS
+        run: |
+          mkdir -p results/run11
+          cp jobinfo/prepare_ultrams.log results/run11/prepare.log
+          if ls shards/*/scores.csv >/dev/null 2>&1; then
+            cd scripts
+            python ultrams_compare.py --shards ../shards --out ../results/run11 --dreams ../results/run4 ../results/run5 \
+              --verification ../onnx/results_ultrams/verification.json
+            cd ..
+            gzip -f results/run11/peaks.csv
+            cat results/run11/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add onnx/results_ultrams results/run11 dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_vectors.json
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: UltraMS export and run 11 (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push
