@@ -12,14 +12,15 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 
 | Question | Answer | Where |
 |---|---|---|
-| Does the model recognize added noise peaks? | **Yes**, much better than classical measures: AUC 0.91, spectral entropy 0.59 | [run 2](#711-run-2-7-december-2026) |
-| Does it recognize real noise (peaks that do not reproduce in repeated measurements)? | **Only a little better than intensity alone:** AUC 0.81 → 0.85 | [cleaning rule](#78-cleaning-rule-v1-intensity--bits-8-december-2026) |
-| Does cleaning improve library search? | **No.** Removing the weakest peaks does just as well | [run 9](#73-run-9-does-cleaning-help-library-search-10-december-2026) |
-| Does the model point to faulty spectra in whole libraries? | **As a pointer, yes:** where it flags ten or more strong peaks, the precursor fails to fit the stated compound 126 times as often | [run 8](#74-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026) |
-| Does stage 2 (FLARE: does the spectrum fit its structure?) find wrong structures? | **Grossly wrong ones partly** (37 % at 5 % false alarms), similar ones hardly (11 %); chimeric spectra hardly | [run 10a](#72-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
-| Do both stages together work better than one? | **No.** Against spectra of the same compound from other labs, stage 1 adds nothing to stage 2 | [run 10b](#72-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
-| Is the newer masked model UltraMS better than DreaMS? | **It predicts peaks far better, but does not find noise better:** real peaks cost 3 instead of 9 bits; added noise peaks AUC 0.94 vs. 0.95, real noise with intensity 0.84 vs. 0.85. New: it also works in negative mode (0.90 and 0.86), which DreaMS cannot score. ONNX models (FP16, INT8, INT4) as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) | [run 11](#71-run-11-ultrams-instead-of-dreams-15-december-2026-latest) |
-| What finds real errors best? | **Checks without a model:** precursor against compound and adduct, exact-mass field, strong peaks far above the precursor, intensity at masses no fragment can have. Confirmed by hand: 123 of 125 precursor findings in MassBank, 718 of 949 spectra in GNPS; of 26 spectra suggested in run 10, 24 | [run 8](#74-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026), [run 10b](#72-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
+| Does the model recognize added noise peaks? | **Yes**, much better than classical measures: AUC 0.91, spectral entropy 0.59 | [run 2](#712-run-2-7-december-2026) |
+| Does it recognize real noise (peaks that do not reproduce in repeated measurements)? | **Only a little better than intensity alone:** AUC 0.81 → 0.85 | [cleaning rule](#79-cleaning-rule-v1-intensity--bits-8-december-2026) |
+| Does cleaning improve library search? | **No.** Removing the weakest peaks does just as well | [run 9](#74-run-9-does-cleaning-help-library-search-10-december-2026) |
+| Does the model point to faulty spectra in whole libraries? | **As a pointer, yes:** where it flags ten or more strong peaks, the precursor fails to fit the stated compound 126 times as often | [run 8](#75-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026) |
+| Does stage 2 (FLARE: does the spectrum fit its structure?) find wrong structures? | **Grossly wrong ones partly** (37 % at 5 % false alarms), similar ones hardly (11 %); chimeric spectra hardly | [run 10a](#73-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
+| Do both stages together work better than one? | **No.** Against spectra of the same compound from other labs, stage 1 adds nothing to stage 2 | [run 10b](#73-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
+| Is the newer masked model UltraMS better than DreaMS? | **It predicts peaks far better, but does not find noise better:** real peaks cost 3 instead of 9 bits; added noise peaks AUC 0.94 vs. 0.95, real noise with intensity 0.84 vs. 0.85. New: it also works in negative mode (0.90 and 0.86), which DreaMS cannot score. ONNX models (FP16, INT8, INT4) as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) | [run 11](#72-run-11-ultrams-instead-of-dreams-15-december-2026) |
+| Do the two other UltraMS models (MoNA, Search) help? | **For library search, with a big caveat:** in open search (no precursor filter) Search finds the right compound clearly more often than cosine (78 % instead of 61 % within MassBank); with a precursor filter MoNA helps between libraries (+9 points). But both were trained on public libraries that contain these spectra; for bits they bring nothing | [run 12](#71-run-12-the-two-ultrams-embedding-models-15-december-2026-latest) |
+| What finds real errors best? | **Checks without a model:** precursor against compound and adduct, exact-mass field, strong peaks far above the precursor, intensity at masses no fragment can have. Confirmed by hand: 123 of 125 precursor findings in MassBank, 718 of 949 spectra in GNPS; of 26 spectra suggested in run 10, 24 | [run 8](#75-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026), [run 10b](#73-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026) |
 
 **What this means for the project:**
 - **The aim shifts from cleaning to quality control.** The original plan was to remove noise with the model. That works, but intensity alone does almost as well, and library search does not improve. The real benefit is finding faulty *entries*: wrong precursors, wrong exact masses, noise spectra, spectra stored under another compound.
@@ -32,17 +33,18 @@ PeakPerplexity measures how *plausible* a tandem mass spectrum (MS/MS) is for a 
 - **The compression idea is half confirmed.** A learned model measures plausibility much better than classical measures, but it is not enough for a precise quality score or for cleaning. A true likelihood (an autoregressive model instead of a masked one) has not been tested. A far better masked model (UltraMS, run 11) does not find noise better either, so the limit seems to lie in the task more than in the model: weak real peaks and noise look alike.
 - **Sensible next steps:** report the confirmed findings to MassBank and GNPS, publish the NuGet packages, and bring explained intensity and FLARE into `check`.
 
-> **Status:** proof of concept, 11 runs so far. Stages 1 and 2 run as GitHub Actions on public MassBank, GNPS and MassSpecGym data; results are added to this README after every run ([section 7](#7-results)). Latest:
+> **Status:** proof of concept, 12 runs so far. Stages 1 and 2 run as GitHub Actions on public MassBank, GNPS and MassSpecGym data; results are added to this README after every run ([section 7](#7-results)). Latest:
 > - Added noise peaks in curated spectra are found with AUC 0.91 (spectral entropy: 0.59), single noise peaks with 0.95.
 > - On **real** noise (peaks that appear in only one of several replicate measurements) intensity alone reaches 0.81; intensity + bits reach 0.85.
-> - From this, a cleaning rule ([section 7.8](#78-cleaning-rule-v1-intensity--bits-8-december-2026)): it removes about half of the non-reproducible peaks (old rule: 18 %) at 6.5 % of the reproducible ones. Fitted mostly on QTOF data.
-> - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.7](#77-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
-> - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.5](#75-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
-> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.4](#74-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
-> - **Run 9: for library search the model adds nothing over intensity** ([section 7.3](#73-run-9-does-cleaning-help-library-search-10-december-2026)). With cosine and entropy similarity, the right compound comes first equally often with and without `clean` (within half a percentage point), in MassBank, in GNPS and across both, with and without a precursor filter. Where every peak counts (binary similarity) and raw GNPS spectra are involved, cleaning the library side helps, by up to 4.4 points in open search, but removing the same number of the weakest peaks helps just as much. The model's value lies in the flags on strong peaks and, above all, in the checks without the model.
-> - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.6](#76-run-6-eight-times-faster-9-december-2026)).
-> - **Run 10: stage 2, does the spectrum fit its stated structure?** ([section 7.2](#72-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026)) [FLARE](https://github.com/Agredo/FLARE.Net) ranks the stated structure among candidates with the same formula. On molecules it has never seen, it catches 37 % of random wrong structures at 5 % false alarms, but only 11 % of similar ones. On MassBank and GNPS, checked against spectra of the same compound from other contributors at a similar energy, FLARE's flags are 4 times as common among spectra that match none of them, but stage 1 adds nothing to stage 2. A new check without a model, intensity at masses that no fragment of the compound can have, is 160 times as common there and is now part of `check`. Of 26 suggested spectra checked by hand, 24 show a real or very likely problem, 13 of them very likely another compound whose precursor still fits.
-> - **Run 11: UltraMS instead of DreaMS?** ([section 7.1](#71-run-11-ultrams-instead-of-dreams-15-december-2026-latest)) [UltraMS](https://github.com/Dsadd4/UltraMS) is a newer, larger masked model, trained on 160 million spectra of both ion modes. Exported to ONNX (FP16 412 MB, INT8 210 MB, INT4 137 MB, [release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)) and checked on the same 7,913 spectra as DreaMS: it predicts real peaks far better (3.1 instead of 9.0 bits per peak), but it does not find noise better (added noise peaks AUC 0.94 vs. 0.95, real noise together with intensity 0.84 vs. 0.85, noisy spectra clearly worse). New: it also works in negative mode (added noise 0.90, real noise 0.86 with intensity), which DreaMS cannot score. In .NET with the same numbers as Python.
+> - From this, a cleaning rule ([section 7.9](#79-cleaning-rule-v1-intensity--bits-8-december-2026)): it removes about half of the non-reproducible peaks (old rule: 18 %) at 6.5 % of the reproducible ones. Fitted mostly on QTOF data.
+> - Checked on 274 replicate groups it had never seen, from MassBank and, for the first time, GNPS ([section 7.8](#78-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): its ranking holds (AUC 0.83, as good as a rule fitted on those data), but in raw GNPS spectra weak peaks are real more often, so a higher threshold fits there. Strong peaks (≥ 5 %) are now only flagged, never removed.
+> - Run 7 scored the whole GNPS core library (12,194 spectra, [section 7.6](#76-run-7-the-whole-gnps-core-library-9-december-2026)): with the setting for raw libraries `clean` removes a quarter of the peaks (2.4 % of the intensity), and 3,991 spectra contain strong but implausible peaks; the extreme cases look like wrong or contaminated spectra.
+> - Run 8 scored the whole MassBank library (63,117 spectra, [section 7.5](#75-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)). Two checks that do not use the model confirm the flags: where the model flags ten or more strong peaks, the precursor m/z fails to fit the stated compound 126 times as often as in unflagged MassBank spectra, and strong peaks far above the precursor are 62 times as common. From this, a [review list](results/review/review_list.csv) of 415 spectra for curators and a [list of 7,125 metadata findings](results/review/metadata_issues.csv), e.g. 6,166 MassBank records with the average molecular weight in the exact-mass field.
+> - **Run 9: for library search the model adds nothing over intensity** ([section 7.4](#74-run-9-does-cleaning-help-library-search-10-december-2026)). With cosine and entropy similarity, the right compound comes first equally often with and without `clean` (within half a percentage point), in MassBank, in GNPS and across both, with and without a precursor filter. Where every peak counts (binary similarity) and raw GNPS spectra are involved, cleaning the library side helps, by up to 4.4 points in open search, but removing the same number of the weakest peaks helps just as much. The model's value lies in the flags on strong peaks and, above all, in the checks without the model.
+> - Since run 6 scoring is about 8 times faster (several hidden peaks per pass) at the same quality ([section 7.7](#77-run-6-eight-times-faster-9-december-2026)).
+> - **Run 10: stage 2, does the spectrum fit its stated structure?** ([section 7.3](#73-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026)) [FLARE](https://github.com/Agredo/FLARE.Net) ranks the stated structure among candidates with the same formula. On molecules it has never seen, it catches 37 % of random wrong structures at 5 % false alarms, but only 11 % of similar ones. On MassBank and GNPS, checked against spectra of the same compound from other contributors at a similar energy, FLARE's flags are 4 times as common among spectra that match none of them, but stage 1 adds nothing to stage 2. A new check without a model, intensity at masses that no fragment of the compound can have, is 160 times as common there and is now part of `check`. Of 26 suggested spectra checked by hand, 24 show a real or very likely problem, 13 of them very likely another compound whose precursor still fits.
+> - **Run 11: UltraMS instead of DreaMS?** ([section 7.2](#72-run-11-ultrams-instead-of-dreams-15-december-2026)) [UltraMS](https://github.com/Dsadd4/UltraMS) is a newer, larger masked model, trained on 160 million spectra of both ion modes. Exported to ONNX (FP16 412 MB, INT8 210 MB, INT4 137 MB, [release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)) and checked on the same 7,913 spectra as DreaMS: it predicts real peaks far better (3.1 instead of 9.0 bits per peak), but it does not find noise better (added noise peaks AUC 0.94 vs. 0.95, real noise together with intensity 0.84 vs. 0.85, noisy spectra clearly worse). New: it also works in negative mode (added noise 0.90, real noise 0.86 with intensity), which DreaMS cannot score. In .NET with the same numbers as Python.
+> - **Run 12: the two UltraMS embedding models** ([section 7.1](#71-run-12-the-two-ultrams-embedding-models-15-december-2026-latest)). MoNA contrastive and Search give one vector per spectrum for similarity search; exported to ONNX (FP16, INT8, INT4) and in .NET. In the library search of run 9, Search finds the right compound in open search far more often than cosine (+14 to +18 points), MoNA helps with a precursor filter between MassBank and GNPS (+4 to +9 points). Both were trained on public libraries that contain these spectra, so the gain may partly be memory; a fair test needs unseen spectra.
 > - Chimeric spectra are found neither by the model nor by stage 2 (run 10); for wrong precursors a simple mass check against the stated compound helps (run 8).
 > - **New:** the checks without the model are also in .NET, since run 10 including the intensity at impossible masses. `peakperplexity check` reads any MGF or MSP library and needs no model; all of MassBank (about 80,000 spectra) takes 3 to 4 seconds. Its results match the Python reference for 100 % of the MassBank and 99.9 % of the GNPS spectra. With `--report` it writes a report for curators ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); with `--model` it adds the model's flags and the review list. Library and tool build as NuGet packages, not yet published ([section 9.2](#92-onnx-models-and-net)).
 > - The model runs in **.NET** via ONNX (8-bit and 4-bit, 73–117 MB) with the same numbers as Python ([section 9.2](#92-onnx-models-and-net)); the models are available as a [release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2). Since run 11 UltraMS too (137–412 MB, [release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)).
@@ -331,7 +333,7 @@ Combining both axes gives a simple classification:
 | **spectrum plausible** | ✅ fine | ⚠️ suspected wrong annotation |
 | **spectrum implausible** | ⚠️ noise, structure probably still right | ❌ candidate for removal |
 
-This combination of "spectrum alone" and "spectrum given structure" is the original part of this project. Run 10 tests it ([section 7.2](#72-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026)):
+This combination of "spectrum alone" and "spectrum given structure" is the original part of this project. Run 10 tests it ([section 7.3](#73-run-10-stage-2-does-the-spectrum-fit-its-stated-structure-10-december-2026)):
 
 - **As implemented:** FLARE's scores are only comparable within one spectrum, so stage 2 uses the *percentile* of the stated structure among candidate structures with the same formula. Explained intensity (the share of the intensity that subformulas of the stated formula explain) serves as a second signal without a model.
 - **Result:** against spectra of the same compound from other contributors at a similar energy, stage 2 (FLARE) flags spectra that match none of them 4 times as often as spectra that agree, but stage 1 adds nothing to it (12.3 % mismatching spectra with both flags, 11.4 % with stage 2 alone, 2.9 % with neither). Grossly wrong structures are found, similar ones and chimeric spectra hardly. The strongest signals are two checks without a model: explained intensity and intensity at impossible masses.
@@ -351,7 +353,39 @@ Results are added here after every run. Raw numbers per run are in `results/run*
 
 **How to read the example spectra:** each vertical line is a peak, its height is the relative intensity. The color shows how surprised the model is by this peak: light blue = expected, dark blue = surprising, gray = base peak (not scored, like in DreaMS training). Numbers above peaks are their bits; above the "no knowledge" mark on the color bar (14.3 bits exact in run 1, 12.0 bits tolerant from run 2 on) the model is worse than blind guessing. ▼ marks peaks we added on purpose. The gray band is the region below m/z 50. Example spectra for added errors are always the *typical* case: the spectrum whose separation is closest to the median over all spectra.
 
-### 7.1 Run 11: UltraMS instead of DreaMS? (15 December 2026, latest)
+### 7.1 Run 12: the two UltraMS embedding models (15 December 2026, latest)
+
+Besides the Unsupervised model of [run 11](#72-run-11-ultrams-instead-of-dreams-15-december-2026), UltraMS comes with two checkpoints trained further for spectrum similarity: **MoNA contrastive** (spectra of the same molecule in the MoNA library pulled together; 1,024 numbers per spectrum, at most 100 peaks) and **Search** (spectrum-to-spectrum training for the authors' UltraAtlas search; 512 numbers, 150 peaks). Both turn a spectrum into one vector; two spectra are compared by the cosine of their vectors. Run 12 exports them to ONNX and asks what they bring to PeakPerplexity: as peak models (bits), and for finding a spectrum's compound in a library, the setting of [run 9](#74-run-9-does-cleaning-help-library-search-10-december-2026). Embedding all 75,311 spectra of runs 7 and 8 took 20 free runners 10 to 20 minutes. Details: [`results/run12/summary.md`](results/run12/summary.md), ONNX checks in [`onnx/results_ultrams_embed/`](onnx/results_ultrams_embed/); scripts: [`export_ultrams_embed.py`](onnx/export_ultrams_embed.py), [`embed_library.py`](scripts/embed_library.py), [`embed_search.py`](scripts/embed_search.py).
+
+**As peak models: nothing new.** Both checkpoints still contain working heads for hidden peaks, but they are slightly worse than the Unsupervised model: 2.8 and 2.9 instead of 2.5 bits per peak, added noise peaks AUC 0.935 and 0.927 instead of 0.944.
+
+**For library search: one model per task.** Share of queries with the right compound first (same queries as run 9):
+
+| Experiment | Cosine (peaks) | Entropy (peaks) | MoNA | Search | Unsupervised (for comparison) |
+|---|---|---|---|---|---|
+| MassBank across labs, precursor ± 0.02 Da (6,000 queries) | 88.9 % | **90.0 %** | 88.3 % | 85.3 % | 74.2 % |
+| GNPS against MassBank, precursor (228) | 65.4 % | 63.6 % | **74.1 %** | 65.8 % | 55.3 % |
+| MassBank against GNPS, precursor (1,392) | 90.3 % | 91.5 % | **93.9 %** | 88.6 % | 84.7 % |
+| MassBank across labs, open search (3,000) | 60.5 %* | – | 55.4 % | **78.1 %** | 36.1 % |
+| GNPS against MassBank, open search (267) | 34.1 %* | – | 39.3 % | **50.9 %** | 8.6 % |
+| MassBank against GNPS, open search (1,483) | 67.6 %* | – | 62.9 % | **82.1 %** | 16.7 % |
+
+*\* binned cosine (0.02 Da), as in run 9.*
+
+- **Open search** (every library spectrum is a candidate, as when the precursor is wrong or for related compounds): Search finds the right compound 14 to 18 points more often than cosine. It also tells the right compound from the best wrong one better (AUC 0.76 instead of 0.60 within MassBank, 0.81 instead of 0.65 from MassBank to GNPS).
+- **With a precursor filter** MoNA helps between libraries (+8.8 points GNPS against MassBank, +3.6 the other way), within MassBank it is as good as cosine; entropy similarity stays slightly ahead there. Search is not better with a precursor filter (−3.6 to +0.4 points).
+- **The Unsupervised vector is not made for this** (6 to 51 points behind cosine): only the fine-tuned models carry the compound identity.
+- **Big caveat: the models may have seen these spectra.** MoNA contains MassBank, and the Search model was trained on public libraries that merge MassBank, GNPS and others. Part of the gain may be memory. For quality control this matters twice: a model that learned a library's labels tends to pull a mislabelled spectrum towards its stated, wrong compound, and so can hide exactly the errors PeakPerplexity looks for. A fair test needs spectra the models have not seen, e.g. records added to MassBank after their training.
+
+![Share of queries with the right compound first, per experiment: cosine and entropy similarity on the peaks against the three UltraMS embeddings](results/run12/figures/search_embeddings.png)
+
+**ONNX and .NET.** Both models as FP16 (410 MB), INT8 (210 MB) and INT4 (137 MB). Against PyTorch: FP16 cosine 1.00000, INT8 at least 0.9998 with the same nearest neighbour for every check spectrum, INT4 at least 0.98. One embedding takes 0.08 to 0.09 s per spectrum (INT8, GitHub runner). In .NET, `UltraMsEmbedder` computes the same vectors as Python (largest difference 0.000005).
+
+**What this means:**
+- **For stage 1 (bits) the Unsupervised model stays the right UltraMS model.**
+- **Search is the strongest tool for open search, MoNA for search with a precursor between libraries.** Both are candidates for a check "does this spectrum resemble the other spectra of its compound?", but only after a test on spectra they have not seen.
+
+### 7.2 Run 11: UltraMS instead of DreaMS? (15 December 2026)
 
 DreaMS turned out to find added noise well, but real noise hardly better than intensity alone. Is that a limit of the model? [UltraMS](#56-a-second-model-ultrams-run-11) is newer, twice as large, trained on 160 million spectra of both ion modes, and according to its authors it guesses hidden peaks correctly far more often. If the model were the limit, UltraMS should find noise better. Run 11 tests this on exactly the spectra DreaMS scored in runs 4 and 5 (7,913 spectra, paired peak by peak), plus 3,139 new MassBank spectra in negative mode. Nothing was retrained; export and checks took 7 minutes, scoring 20 free runners for about 10 minutes each. Details: [`results/run11/summary.md`](results/run11/summary.md), ONNX check [`onnx/results_ultrams/verification.md`](onnx/results_ultrams/verification.md); scripts: [`ultrams_ref.py`](scripts/ultrams_ref.py), [`export_ultrams.py`](onnx/export_ultrams.py), [`ultrams_compare.py`](scripts/ultrams_compare.py).
 
@@ -394,7 +428,7 @@ DreaMS turned out to find added noise well, but real noise hardly better than in
 - **UltraMS is worth keeping for what DreaMS cannot do:** negative mode and m/z up to 2,000. For positive mode DreaMS stays the default: as good or better, twice as fast, half the size, and the cleaning rule is fitted on it.
 - **Still open:** a cleaning rule fitted on UltraMS bits (needed for `clean` in negative mode).
 
-### 7.2 Run 10: stage 2, does the spectrum fit its stated structure? (10 December 2026)
+### 7.3 Run 10: stage 2, does the spectrum fit its stated structure? (10 December 2026)
 
 Stage 1 asks whether a spectrum is plausible on its own. Stage 2 asks whether it fits the structure stored with it: the second axis of the four-field table in [section 6](#6-the-peakperplexity-approach). Run 10 tests stage 2 and its combination with stage 1. Nothing was retrained; both parts ran on free runners (15 and 19 minutes). Details: [`results/stage2/summary.md`](results/stage2/summary.md) (10a), [`results/stage2_library/summary.md`](results/stage2_library/summary.md) (10b), [hand check](results/stage2_library/hand_check.md); scripts: [`flare_ref.py`](scripts/flare_ref.py), [`stage2_benchmark.py`](scripts/stage2_benchmark.py), [`stage2_library.py`](scripts/stage2_library.py).
 
@@ -490,7 +524,7 @@ Stage 1 asks whether a spectrum is plausible on its own. Stage 2 asks whether it
 - The thresholds come from MassSpecGym (Orbitrap and QTOF, [M+H]+ and [M+Na]+).
 - Stage 2 and explained intensity are not yet in .NET: FLARE.Net exists, but `check` would need a compact file of candidates per formula.
 
-### 7.3 Run 9: does cleaning help library search? (10 December 2026)
+### 7.4 Run 9: does cleaning help library search? (10 December 2026)
 
 The decisive practical question for `clean`: is the right compound found more often when spectra are cleaned? Run 9 needs no new model run. It reuses the bits from runs 7 and 8 and took about 15 minutes on a free runner per part. Details: [`results/search/summary.md`](results/search/summary.md); script: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
 
@@ -541,7 +575,7 @@ The decisive practical question for `clean`: is the right compound found more of
 - Queries of the same compound at several collision energies are not independent.
 - Thresholds as recommended in run 5; molecular networking itself (modified cosine between different compounds) was not tested.
 
-### 7.4 Run 8: the whole MassBank library and a review list (9 December 2026)
+### 7.5 Run 8: the whole MassBank library and a review list (9 December 2026)
 
 Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 of 118,839 records; positive mode, charge 1, precursor m/z ≤ 1,000), 1,992,415 peaks, three passes per window, 20 parallel jobs, 28 minutes in total (0.35 s per spectrum). Then a new script puts both libraries side by side with two checks that **do not use the model at all**, to see whether the flags point to real errors. Details: [`results/run8/library/summary.md`](results/run8/library/summary.md) and [`results/review/summary.md`](results/review/summary.md); scripts: [`scripts/library_report.py`](scripts/library_report.py), [`scripts/review_list.py`](scripts/review_list.py).
 
@@ -632,7 +666,7 @@ Run 8 does for MassBank what run 7 did for GNPS: every usable spectrum (63,117 o
 
 **In .NET:** both checks without the model are available as `peakperplexity check` ([section 9.2](#92-onnx-models-and-net)), with a report per library for curators: [MassBank](results/review/check_massbank.md) and [GNPS](results/review/check_gnps.md), findings grouped by source.
 
-### 7.5 Run 7: the whole GNPS core library (9 December 2026)
+### 7.6 Run 7: the whole GNPS core library (9 December 2026)
 
 The first run on a whole library: every usable spectrum of the GNPS core library (12,194 of 16,032; positive mode, charge 1, precursor m/z ≤ 1,000), 1,306,703 peaks, scored with three passes per window. 20 parallel jobs on GitHub, 0.77 s per spectrum, no time-out. Details: [`results/run7/library/summary.md`](results/run7/library/summary.md); one row per spectrum, with what `clean` would remove and flag: [`results/run7/library/spectra.csv`](results/run7/library/spectra.csv). Script: [`scripts/library_report.py`](scripts/library_report.py).
 
@@ -652,9 +686,9 @@ The first run on a whole library: every usable spectrum of the GNPS core library
 
 **Limits.** Whether every flagged spectrum is really faulty has not been checked one by one; *flagged* means *look here*, not *wrong*. The thresholds come from MassBank and the small GNPS ground truth of run 5.
 
-**Next:** the same for MassBank (63,117 usable spectra), and a closer look at the spectra with the most flagged peaks. Both done in run 8 ([section 7.4](#74-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)).
+**Next:** the same for MassBank (63,117 usable spectra), and a closer look at the spectra with the most flagged peaks. Both done in run 8 ([section 7.5](#75-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026)).
 
-### 7.6 Run 6: eight times faster (9 December 2026)
+### 7.7 Run 6: eight times faster (9 December 2026)
 
 So far every peak needed its own pass through the model: hide the peak, let the model guess, next peak. A spectrum with 30 peaks took 30 passes (4.2 s per spectrum on a GitHub runner). DreaMS was trained differently: it hid about 30 % of the peaks at once. Run 6 tests whether scoring can do the same, hiding several peaks per pass and taking all their bits from that one pass. Details: [`results/run6/speed_check/summary.md`](results/run6/speed_check/summary.md), script: [`scripts/speed_check.py`](scripts/speed_check.py).
 
@@ -688,7 +722,7 @@ So far every peak needed its own pass through the model: hide the peak, let the 
 
 **Next:** score a whole library (first the GNPS core library, then MassBank) and look at what PeakPerplexity finds there.
 
-### 7.7 Run 5: does the cleaning rule hold on new data? (9 December 2026)
+### 7.8 Run 5: does the cleaning rule hold on new data? (9 December 2026)
 
 Rule v1 was fitted on the replicate groups of run 4. Run 5 tests it, unchanged, on replicate groups it has never seen: the 243 remaining MassBank groups (the instrument classes took turns in the budget: 173 QTOF, 61 Orbitrap, 9 triple quadrupole) and, for the first time, replicate groups from GNPS. The synthetic benchmark was left out. Details: [`results/run5/rule_check/summary.md`](results/run5/rule_check/summary.md), [`results/run5/summary.md`](results/run5/summary.md), script: [`scripts/rule_check.py`](scripts/rule_check.py).
 
@@ -732,9 +766,9 @@ Rule v1 was fitted on the replicate groups of run 4. Run 5 tests it, unchanged, 
 
 **Next:** a larger ground truth for raw spectra (other libraries with technical replicates, especially Orbitrap); faster scoring.
 
-### 7.8 Cleaning rule v1: intensity + bits (8 December 2026)
+### 7.9 Cleaning rule v1: intensity + bits (8 December 2026)
 
-*Update after run 5 ([section 7.7](#77-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): the rule holds on new data; since `clean` v1.1, peaks with at least 5 % intensity are only flagged, never removed.*
+*Update after run 5 ([section 7.8](#78-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026)): the rule holds on new data; since `clean` v1.1, peaks with at least 5 % intensity are only flagged, never removed.*
 
 Run 4 showed that intensity and bits together separate real noise best. This step turns that into a rule for `clean`, using only the numbers from run 4 (no new scoring run). Details: [`results/cleaning_rule/summary.md`](results/cleaning_rule/summary.md), script: [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py).
 
@@ -785,7 +819,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - A ground truth beyond MassBank QTOF: replicate groups from GNPS and from Orbitrap data, to check the rule and to refit it per instrument if needed.
 - Faster scoring (several masked peaks per pass).
 
-### 7.9 Run 4 (8 December 2026)
+### 7.10 Run 4 (8 December 2026)
 
 **What was new**
 - **Stricter replicate groups:** the replicates of a group must resemble each other (cosine ≥ 0.7; members below that are removed one by one). 268 groups, 1,092 spectra, 24,541 reproducible and 8,107 singleton peaks (m/z ≥ 50).
@@ -841,7 +875,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - A cleaning rule from intensity + bits, fitted on the replicate data, in Python and .NET.
 - Faster scoring: mask several peaks per pass, as in training, and check the result against the current one-peak-per-pass reference.
 
-### 7.10 Run 3 (8 December 2026)
+### 7.11 Run 3 (8 December 2026)
 
 **What was new**
 - **Real ground truth.** MassBank replicate groups: spectra of the same compound (full InChIKey) with the same adduct, instrument type, collision energy and contributor, exact duplicates removed. A peak counts as **reproducible** if it appears in at least half of the other replicates, as a **singleton** if it appears in none (tolerance 0.01 Da + 10 ppm, 0.3 Da for low-resolution instruments). 183 groups, 710 spectra, 14,272 reproducible and 7,054 singleton peaks (m/z ≥ 50).
@@ -897,7 +931,7 @@ In words: a peak that is ten times weaker has 15 times the odds of being noise; 
 - Cap the number of peaks per spectrum and balance the runners, so that no runner hits the time limit.
 - Then the ONNX export for .NET.
 
-### 7.11 Run 2 (7 December 2026)
+### 7.12 Run 2 (7 December 2026)
 
 **What changed against run 1**
 - **More data:** 500 clean MassBank spectra (NIST format only) instead of 120, each with five corrupted copies, plus the 5 DreaMS examples: 3,005 spectra and 117,601 scored peaks, computed on 6 GitHub runners in parallel (2.6 s per spectrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -969,7 +1003,7 @@ Clean spectra from triple quadrupoles (LC-ESI-QQ, nominal mass) cost 8.8 bits pe
 - **Combined score:** e.g. the mean of the three most surprising peaks, between "mean" and "max".
 - **GNPS** as a second data set.
 
-### 7.12 Run 1 (7 December 2026): first stage-1 test
+### 7.13 Run 1 (7 December 2026): first stage-1 test
 
 **Setup.** 120 clean MassBank spectra (60 for calibration, 60 for evaluation) plus 60 corrupted copies per error type, and the 5 DreaMS example spectra. Scored on a GitHub CPU runner, 3.1 s per spectrum. Details: [`results/run1/summary.md`](results/run1/summary.md). The sample is small; the AUC values are rough (about ± 0.1).
 
@@ -1075,7 +1109,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 - **Novelty vs. error** (planned): compare correct spectra of rare compound classes and instruments with the corrupted ones.
 - **Baselines:** spectral entropy, matchms filters, peak count, simple noise estimators.
 - **Metrics:** ROC-AUC and PR-AUC; manual review of the most suspicious GNPS and MassBank entries (done in run 8).
-- **Practical benefit** (since run 9): is the right compound found more often in library search after cleaning? With the usual similarity measures no; with peak-counting measures and raw GNPS spectra involved yes, but an intensity threshold does as well ([section 7.3](#73-run-9-does-cleaning-help-library-search-10-december-2026)).
+- **Practical benefit** (since run 9): is the right compound found more often in library search after cleaning? With the usual similarity measures no; with peak-counting measures and raw GNPS spectra involved yes, but an intensity threshold does as well ([section 7.4](#74-run-9-does-cleaning-help-library-search-10-december-2026)).
 
 ---
 
@@ -1113,7 +1147,7 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`.github/workflows/dotnet.yml`](.github/workflows/dotnet.yml) | GitHub Action: .NET tests and the command-line tool against the released models (a few minutes, no export) |
 | [`onnx/export_onnx.py`](onnx/export_onnx.py) | Exports DreaMS with the masked-peak head to ONNX, quantizes it, compares it with PyTorch and writes test vectors for .NET |
 | [`onnx/results/`](onnx/results/) | Verification report ([`verification.md`](onnx/results/verification.md)) and .NET report ([`dotnet.md`](onnx/results/dotnet.md)) |
-| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 11 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring with DreaMS or UltraMS, cleaning rule, library checks without the model in `Checks/`) |
+| [`dotnet/src/PeakPerplexity/`](dotnet/src/PeakPerplexity/) | **PeakPerplexity.Net**: .NET 11 library (MGF/MSP reader, preprocessing, ONNX Runtime scoring with DreaMS or UltraMS, UltraMS embeddings (`UltraMsEmbedder`), cleaning rule, library checks without the model in `Checks/`) |
 | [`dotnet/src/PeakPerplexity.Cli/`](dotnet/src/PeakPerplexity.Cli/) | Command-line tool `peakperplexity` (`check`, `score`, `clean`); `check --report` writes the Markdown report for curators ([`CheckReport.cs`](dotnet/src/PeakPerplexity.Cli/CheckReport.cs)); packed as the .NET tool `PeakPerplexity.Tool` |
 | [`dotnet/README.md`](dotnet/README.md) | Readme of the two NuGet packages: installation, commands, library example |
 | [`dotnet/tests/`](dotnet/tests/) | xUnit tests against test vectors from Python |
@@ -1121,6 +1155,9 @@ Peaks below m/z 50 cost on average 25 bits, more than blind guessing (14.3), and
 | [`scripts/ultrams_ref.py`](scripts/ultrams_ref.py) | Run 11: UltraMS bits (leaves, windows, passes, chain rule), the same pipeline on PyTorch and on ONNX Runtime |
 | [`onnx/export_ultrams.py`](onnx/export_ultrams.py) | Run 11: exports UltraMS with its masked-peak heads to ONNX (INT8, INT4), compares with PyTorch, writes test vectors for .NET; report in [`onnx/results_ultrams/`](onnx/results_ultrams/) |
 | [`scripts/ultrams_jobs.py`](scripts/ultrams_jobs.py), [`score_ultrams.py`](scripts/score_ultrams.py), [`ultrams_compare.py`](scripts/ultrams_compare.py) | Run 11: rebuild the spectra of runs 4 and 5 plus negative-mode MassBank spectra, score them with the INT8 model, compare with DreaMS |
+| [`onnx/export_ultrams_embed.py`](onnx/export_ultrams_embed.py) | Run 12: exports the UltraMS embedding models (MoNA, Search; Unsupervised for comparison) to ONNX (FP16, INT8, INT4), compares with PyTorch, checks their masked-peak heads; report in [`onnx/results_ultrams_embed/`](onnx/results_ultrams_embed/) |
+| [`scripts/embed_library.py`](scripts/embed_library.py), [`embed_search.py`](scripts/embed_search.py) | Run 12: embed the library spectra of runs 7 and 8, library search as in run 9 with the embeddings |
+| [`.github/workflows/ultrams-embed.yml`](.github/workflows/ultrams-embed.yml) | GitHub Action for run 12: export the three models, embed on 20 free runners, search, commit the results |
 | [`.github/workflows/ultrams.yml`](.github/workflows/ultrams.yml) | GitHub Action for run 11: download UltraMS from Hugging Face, export and check, score on 20 free runners, commit the results |
 
 ### 9.2 ONNX models and .NET
@@ -1139,9 +1176,9 @@ DreaMS with its masked-peak head is exported to ONNX (input: up to 61 peaks incl
 
 - **Only the weights are quantized**, the computation stays in float32. Quantizing the activations too (dynamic INT8) would be twice as fast, but the scores fall apart (AUC 0.61).
 - **Recommendation:** INT8 as the default (closest to PyTorch), INT4 when size matters: the noise detection is unchanged, single peaks deviate by half a bit on average. FP8 is as large as INT8 but less precise.
-- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 48 tests (9 of them for UltraMS) run in every workflow run.
+- **The .NET port computes the same numbers as Python:** windows, masks and precursor token are identical, the bits agree with Python ONNX Runtime to within 0.0001 bits (exactly on the same machine), and the cleaning rule agrees with Python to within 10⁻⁹. 58 tests (19 of them for UltraMS) run in every workflow run.
 - **ONNX Runtime 1.31** (the same version as FLARE.Net) since 10 December 2026. Newer ONNX Runtime versions (checked: 1.31 and 1.32) fuse the INT8 weights with the following matrix multiplication and then also round the activations to 8 bits: up to 0.5 bits off. PeakPerplexity.Net turns this fusion off (`session.disable_quant_qdq = 1`), which keeps the bits within 0.00002 of the reference and is even slightly faster. Anyone loading the INT8 model with a recent ONNX Runtime elsewhere should do the same. The INT4 model is not affected.
-- **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.6](#76-run-6-eight-times-faster-9-december-2026)).
+- **Speed:** with one hidden peak per pass about 3.5 s per spectrum on a GitHub runner; with models v2 and `--passes 3` (default) about 5 to 8 times faster ([section 7.7](#77-run-6-eight-times-faster-9-december-2026)).
 
 ```bash
 # bits per spectrum (and optionally per peak) as CSV; three passes per window (default, models v2)
@@ -1162,7 +1199,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --strong off
 ```
 
-Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.7](#77-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
+Peaks at or above 5 % relative intensity are never removed, only flagged (`--strong`, since v1.1). Which `--max-noise` suits which data is in [section 7.8](#78-run-5-does-the-cleaning-rule-hold-on-new-data-9-december-2026). The per-peak CSV of `score` also contains the noise probability and the decision (`noise`, `bits`, `review` or `keep`).
 
 **Checks without the model (`check`).** The checks from runs 8 and 10 need neither the model nor a cheminformatics library:
 
@@ -1191,7 +1228,7 @@ peakperplexity check library.msp --out findings.csv --report report.md
 peakperplexity check library.msp --out findings.csv --report report.md --model peakperplexity-dreams-int8.onnx --max-noise 0.9
 ```
 
-- **The report** has a summary table, a table by source (MassBank contributor, otherwise the submitter or PI of a record), up to 25 examples per kind of precursor finding, exact-mass findings by source, the spectra with strong peaks far above the precursor, and a short description of each check. Reports for the two whole libraries, written by [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79,649 spectra checked; 358 precursor findings, 8,043 exact-mass findings, 600 spectra with strong peaks far above the precursor) and [GNPS](results/review/check_gnps.md) (13,681 checked; 1,202 precursor findings, 780 with strong peaks far above). Every finding means *look here*, not *wrong*; how many held up when checked by hand is in [section 7.4](#74-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026).
+- **The report** has a summary table, a table by source (MassBank contributor, otherwise the submitter or PI of a record), up to 25 examples per kind of precursor finding, exact-mass findings by source, the spectra with strong peaks far above the precursor, and a short description of each check. Reports for the two whole libraries, written by [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79,649 spectra checked; 358 precursor findings, 8,043 exact-mass findings, 600 spectra with strong peaks far above the precursor) and [GNPS](results/review/check_gnps.md) (13,681 checked; 1,202 precursor findings, 780 with strong peaks far above). Every finding means *look here*, not *wrong*; how many held up when checked by hand is in [section 7.5](#75-run-8-the-whole-massbank-library-and-a-review-list-9-december-2026).
 - **With `--model`** the CSV gets three more columns: the number of strong peaks the model flags (`flagged_strong_peaks`), the number of agreeing signals and whether the spectrum is on the review list (at least one flagged peak and two signals, or ten or more flagged peaks, as in run 8). The model is optional; without it `check` stays a pure metadata and peak check.
 
 **NuGet packages.** Library and tool are packed in every .NET workflow run: `PeakPerplexity.Net` (the library, about 50 KB) and `PeakPerplexity.Tool` (the command-line tool as a .NET tool, about 106 MB because it carries ONNX Runtime for Windows, Linux and macOS). The workflow installs the packed tool and runs `check` with it as a test. The packages are kept as a workflow artifact for 30 days and are **not yet published** on nuget.org; the models are never part of a package. Once published:
@@ -1218,6 +1255,16 @@ peakperplexity check library.msp --out findings.csv --report report.md
 peakperplexity score negative_mode.msp --model peakperplexity-ultrams-int8.onnx --out scores.csv --peaks peaks.csv
 ```
 
+**UltraMS embedding models (run 12).** MoNA contrastive and Search as `peakperplexity-ultrams-{mona|search}-{fp16|int8|int4}.onnx` (inputs: peaks, attention mask, precursor m/z; output: `embedding`). In .NET:
+
+```csharp
+using var search = new UltraMsEmbedder("peakperplexity-ultrams-search-int8.onnx");
+float[]? a = search.Embed(spectrumA), b = search.Embed(spectrumB);   // unit length
+double similarity = UltraMsEmbedder.Cosine(a!, b!);
+```
+
+So far a workflow artifact of [`ultrams-embed`](.github/workflows/ultrams-embed.yml) (kept 14 days), not a release; derived from the UltraMS weights (Apache 2.0).
+
 **Getting the UltraMS models:** FP16, INT8 and INT4 from the release [`ultrams-onnx-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1), with SHA-256 checksums, a description of inputs and outputs, and the Apache 2.0 license text. **Recommendation:** INT8 as the default, FP16 when the bits should match PyTorch as closely as possible (0.001 bits), INT4 when size matters. To build them yourself: the [`ultrams`](.github/workflows/ultrams.yml) workflow, or locally `python onnx/export_ultrams.py --ckpt model.pt --massbank <msp> --examples <mgf>`. They are derived from the UltraMS weights (Li et al., Apache 2.0) and distributed under the same license.
 
 **Getting the models:** INT8 and INT4 can be downloaded from the release [`onnx-models-v2`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2), with SHA-256 checksums and a description of inputs and outputs (several hidden peaks per pass, run 6). The older release [`onnx-models-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v1) hides one peak per pass and still works with `--passes 1`. FP8 is not published (as large as INT8, less precise). To build them yourself: the `onnx-dotnet` workflow, or locally `python onnx/export_onnx.py --ckpt ssl_model.ckpt --massbank <msp> --examples <mgf>`. The models are derived from the DreaMS weights (Bushuiev et al., CC BY 4.0) and are distributed under the same license.
@@ -1242,7 +1289,8 @@ peakperplexity score negative_mode.msp --model peakperplexity-ultrams-int8.onnx 
 16. Novelty vs. error: rare compound classes.
 17. ✅ Run 10: FLARE as stage 2 and the combination with stage 1, on MassSpecGym (unseen molecules) and on MassBank and GNPS against the spectra of other contributors. Grossly wrong structures are found, similar ones and chimeric spectra hardly; against spectra of other contributors at a similar energy FLARE enriches mismatching spectra 4-fold, and stage 1 adds nothing to it. New check without a model: intensity at impossible masses (in `check`). Still open: stage 2 and explained intensity in .NET (compact candidate file per formula).
 18. ✅ Run 11: UltraMS as a second stage-1 model, as ONNX (INT8, INT4) and in .NET. It predicts peaks far better but finds noise no better than DreaMS; new is negative mode. Models published as the release [`ultrams-onnx-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) (FP16, INT8, INT4). Still open: a cleaning rule on UltraMS bits.
-19. Only if all this holds up: autoregressive head or hybrid training (stage 3).
+19. ✅ Run 12: the UltraMS embedding models (MoNA, Search) as ONNX and in .NET. Search is much better than cosine in open search, MoNA between libraries with a precursor filter; both may have seen the test spectra. Still open: a test on spectra they have not seen, and with it a check "does this spectrum resemble the other spectra of its compound?".
+20. Only if all this holds up: autoregressive head or hybrid training (stage 3).
 
 ---
 

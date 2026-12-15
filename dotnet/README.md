@@ -29,6 +29,9 @@ DreaMS weights (Bushuiev et al., CC BY 4.0) and distributed under the same licen
 tool recognizes the model by its inputs. With UltraMS, `score` also takes negative-mode spectra and m/z up to 2,000.
 `clean` and `check --model` need DreaMS, because the cleaning rule is fitted on DreaMS bits.
 
+The library also has `UltraMsEmbedder` for the UltraMS embedding models (MoNA contrastive, Search): one unit-length
+vector per spectrum, compared by cosine, e.g. for open library search. These models are not released yet.
+
 ## What the results mean
 
 - **`check` (no model)** found most of the errors that held up when checked by hand: precursor values that do not fit
