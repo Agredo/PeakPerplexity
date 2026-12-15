@@ -1,6 +1,6 @@
 # Library check: gnps.mgf
 
-Written by `peakperplexity check` on 2026-12-10. Every finding below means *look here*, not *wrong*: it says that two pieces of information in a record do not fit together, or that peaks cannot come from the stated precursor. How the checks work: end of this report.
+Written by `peakperplexity check` on 2026-12-15. Every finding below means *look here*, not *wrong*: it says that two pieces of information in a record do not fit together, or that peaks cannot come from the stated precursor. How the checks work: end of this report.
 
 ## Summary
 
