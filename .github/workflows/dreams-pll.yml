@@ -14,6 +14,10 @@ on:
       - "!scripts/stage2_benchmark.py"
       - "!scripts/stage2_library.py"
       - "!scripts/stage2_examples.py"
+      - "!scripts/ultrams_ref.py"
+      - "!scripts/ultrams_jobs.py"
+      - "!scripts/score_ultrams.py"
+      - "!scripts/ultrams_compare.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
