@@ -8,7 +8,7 @@ namespace PeakPerplexity.Tests;
 /// <summary>
 /// UltraMS port against the Python reference: test vectors from onnx/export_ultrams.py (leaf cases, windows, bits of
 /// PyTorch and of every ONNX variant, mode i7). The model tests need peakperplexity-ultrams-{variant}.onnx in
-/// PEAKPERPLEXITY_MODEL_DIR (CI: the latest run-11 export) and are skipped otherwise.
+/// PEAKPERPLEXITY_MODEL_DIR (CI: the release ultrams-onnx-v1) and are skipped otherwise.
 /// </summary>
 public class UltraMsTests
 {
@@ -146,7 +146,7 @@ public class UltraMsTests
         _out.WriteLine($"{n} UltraMS spectra: windows identical to Python");
     }
 
-    public static IEnumerable<object[]> Variants() => new[] { "int8", "int4" }.Select(v => new object[] { v });
+    public static IEnumerable<object[]> Variants() => new[] { "fp16", "int8", "int4" }.Select(v => new object[] { v });
 
     [Theory]
     [MemberData(nameof(Variants))]

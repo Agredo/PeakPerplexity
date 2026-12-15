@@ -92,5 +92,6 @@ Blind guessing: 14.29 bits (20,000 leaves of 0.1 Da up to m/z 2000). DreaMS also
 
 ## 6. ONNX models
 
+- fp16: 411.6 MB, mean abs. difference to PyTorch 0.001 bits (99th percentile 0.003), noise detection AUC 0.944 (PyTorch 0.944).
 - int8: 210.3 MB, mean abs. difference to PyTorch 0.044 bits (99th percentile 0.214), noise detection AUC 0.945 (PyTorch 0.944).
 - int4: 137.3 MB, mean abs. difference to PyTorch 0.260 bits (99th percentile 1.226), noise detection AUC 0.945 (PyTorch 0.944).

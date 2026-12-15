@@ -21,6 +21,7 @@ concurrency:
 
 env:
   MODELS_TAG: onnx-models-v2
+  ULTRAMS_TAG: ultrams-onnx-v1
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
 
 jobs:
@@ -41,14 +42,16 @@ jobs:
           gh release download "$MODELS_TAG" -p "*.onnx" -D models
           ls -la models
 
-      - name: Download the UltraMS models (latest run-11 export, a workflow artifact kept 14 days)
+      - name: Download the UltraMS models (release, else the latest run-11 export)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for RUN in $(gh run list --workflow ultrams.yml -L 5 --json databaseId,status \
-                       -q '.[] | select(.status=="completed") | .databaseId'); do
-            gh run download "$RUN" -n ultrams-models -D models && echo "UltraMS models from run $RUN" && break || true
-          done
+          if ! gh release download "$ULTRAMS_TAG" -p "*.onnx" -D models; then
+            for RUN in $(gh run list --workflow ultrams.yml -L 5 --json databaseId,status \
+                         -q '.[] | select(.status=="completed") | .databaseId'); do
+              gh run download "$RUN" -n ultrams-models -D models && echo "UltraMS models from run $RUN" && break || true
+            done
+          fi
           ls -la models
 
       - name: Test the .NET port against the Python reference
@@ -80,7 +83,8 @@ jobs:
             --all --out onnx/results/cli_example_check.csv --report onnx/results/cli_example_check.md \
             --model models/peakperplexity-dreams-int8.onnx | tee -a cli.log
           if [ -f models/peakperplexity-ultrams-int8.onnx ]; then
-            for v in int8 int4; do
+            for v in fp16 int8 int4; do
+              [ -f "models/peakperplexity-ultrams-$v.onnx" ] || continue
               dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- score data/example_5_spectra.mgf \
                 --model models/peakperplexity-ultrams-$v.onnx --out onnx/results/cli_example_scores_ultrams_$v.csv \
                 --peaks onnx/results/cli_example_peaks_ultrams_$v.csv | tee -a cli.log
@@ -111,14 +115,14 @@ jobs:
           {
             echo "# .NET port (PeakPerplexity.Net)"
             echo
-            echo "- Models: release \`${MODELS_TAG}\` (DreaMS INT8, INT4); UltraMS INT8, INT4 from the latest run-11 export"
+            echo "- Models: release \`${MODELS_TAG}\` (DreaMS INT8, INT4), release \`${ULTRAMS_TAG}\` (UltraMS FP16, INT8, INT4)"
             echo "- Tests: ${{ steps.tests.outcome }}"
             echo
             echo '```'
             grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed |UltraMS" dotnet-test.log | sed 's/^ *//' | sort -u
             echo '```'
             echo
-            echo "Command-line tool on the DreaMS examples (DreaMS INT8; UltraMS INT8 and INT4 if available):"
+            echo "Command-line tool on the DreaMS examples (DreaMS INT8; UltraMS FP16, INT8 and INT4):"
             echo
             echo '```'
             cat cli.log 2>/dev/null
