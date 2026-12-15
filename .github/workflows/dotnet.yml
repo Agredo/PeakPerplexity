@@ -22,6 +22,7 @@ concurrency:
 env:
   MODELS_TAG: onnx-models-v2
   ULTRAMS_TAG: ultrams-onnx-v1
+  ULTRAMS_EMBED_TAG: ultrams-embed-onnx-v1
   DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
 
 jobs:
@@ -50,6 +51,21 @@ jobs:
             for RUN in $(gh run list --workflow ultrams.yml -L 5 --json databaseId,status \
                          -q '.[] | select(.status=="completed") | .databaseId'); do
               gh run download "$RUN" -n ultrams-models -D models && echo "UltraMS models from run $RUN" && break || true
+            done
+          fi
+          ls -la models
+
+      - name: Download the UltraMS embedding models (release, else the latest run-12 export)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release download "$ULTRAMS_EMBED_TAG" -p "*.onnx" -D models; then
+            for RUN in $(gh run list --workflow ultrams-embed.yml -L 5 --json databaseId,status \
+                         -q '.[] | select(.status=="completed") | .databaseId'); do
+              if gh run download "$RUN" -p "ultrams-*-models" -D embed_models; then
+                find embed_models -name "*.onnx" -exec mv {} models/ \;
+                echo "UltraMS embedding models from run $RUN"; break
+              fi
             done
           fi
           ls -la models
@@ -119,7 +135,7 @@ jobs:
             echo "- Tests: ${{ steps.tests.outcome }}"
             echo
             echo '```'
-            grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed |UltraMS" dotnet-test.log | sed 's/^ *//' | sort -u
+            grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Failed |UltraMS" dotnet-test.log | sed 's/^ *//' | sort -u
             echo '```'
             echo
             echo "Command-line tool on the DreaMS examples (DreaMS INT8; UltraMS FP16, INT8 and INT4):"

@@ -44,7 +44,10 @@ public static class PeakModel
         var session = new InferenceSession(onnxPath, Options(intraOpThreads));
         if (UltraMsModel.Fits(session)) return new UltraMsModel(session);
         if (session.InputMetadata.ContainsKey("mask_pos")) return new SurprisalModel(session);
+        var embedding = UltraMsEmbedder.Fits(session);
         session.Dispose();
+        if (embedding)
+            throw new ArgumentException($"{onnxPath} is an UltraMS embedding model (one vector per spectrum); use UltraMsEmbedder.");
         throw new ArgumentException($"{onnxPath} is neither a DreaMS nor an UltraMS model from PeakPerplexity.");
     }
 }
