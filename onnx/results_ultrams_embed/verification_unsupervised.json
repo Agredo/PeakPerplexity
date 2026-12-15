@@ -1,0 +1,80 @@
+{
+  "results": {
+    "pytorch": {
+      "size_mb": null,
+      "seconds_per_spectrum": 0.1923304100036621,
+      "padding_max_abs_diff": 9.709037840366364e-08
+    },
+    "fp32 (not kept)": {
+      "size_mb": 815.0,
+      "seconds_per_spectrum": 0.20135936737060547,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999998807907104,
+      "max_abs_diff": 1.3783574104309082e-07,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0
+    },
+    "fp16": {
+      "size_mb": 408.0,
+      "seconds_per_spectrum": 0.19926013755798339,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999998807907104,
+      "max_abs_diff": 4.784390330314636e-05,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "d09ada346f94c8a76f06047c4d4097337f8bd619b5f1a8c7b1de4b9381860b8a"
+    },
+    "int8": {
+      "size_mb": 208.5,
+      "seconds_per_spectrum": 0.20201525497436523,
+      "cosine_to_pytorch_mean": 0.9999186992645264,
+      "cosine_to_pytorch_min": 0.9998623132705688,
+      "max_abs_diff": 0.0018269773572683334,
+      "same_nearest_neighbour": 0.992,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "af4048b6936d31ae2f3f059a835b895d79f81e32e9cfd837546ff43f640ebb76"
+    },
+    "int4": {
+      "size_mb": 136.2,
+      "seconds_per_spectrum": 0.2091940746307373,
+      "cosine_to_pytorch_mean": 0.9911854267120361,
+      "cosine_to_pytorch_min": 0.9861388206481934,
+      "max_abs_diff": 0.022810284048318863,
+      "same_nearest_neighbour": 0.944,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "fcba192ff7079a22e906de98dd8b70f1cb6e60818283820afe6d3cabeed1c87e"
+    }
+  },
+  "errors": {},
+  "heads": {
+    "quality": {
+      "positive": {
+        "spectra": 35,
+        "peaks": 1225,
+        "mean_bits": 2.48810770762307,
+        "median_bits": 1.6675660330212478,
+        "mean_bits_tol": 2.0040221860812673,
+        "top1_leaf": 0.5306122448979592,
+        "top1_10da": 0.8318367346938775
+      },
+      "negative": {
+        "spectra": 30,
+        "peaks": 1018,
+        "mean_bits": 3.742153350388326,
+        "median_bits": 3.1326826025880155,
+        "mean_bits_tol": 3.0300906886560703,
+        "top1_leaf": 0.4066797642436149,
+        "top1_10da": 0.7298624754420432
+      }
+    },
+    "noise_auc_exact": 0.9444311666053015
+  },
+  "kind": "unsupervised",
+  "family": "base",
+  "max_peaks": 150,
+  "embedding_dim": 1024,
+  "checkpoint": {
+    "revision": "ecf8d5280f63cf068f8bd938761ab45d860b4e99",
+    "sha256": "33fee6cde5e9847b011cb0ff1ca7c3c621db95990c0b2730597f6f434e795d36"
+  }
+}

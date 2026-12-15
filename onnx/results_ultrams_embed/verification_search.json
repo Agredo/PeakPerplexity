@@ -1,0 +1,80 @@
+{
+  "results": {
+    "pytorch": {
+      "size_mb": null,
+      "seconds_per_spectrum": 0.18066103172302245,
+      "padding_max_abs_diff": 8.195638656616211e-08
+    },
+    "fp32 (not kept)": {
+      "size_mb": 821.3,
+      "seconds_per_spectrum": 0.19052933311462403,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999998807907104,
+      "max_abs_diff": 1.4156103134155273e-07,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0
+    },
+    "fp16": {
+      "size_mb": 411.2,
+      "seconds_per_spectrum": 0.19239159393310548,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999998807907104,
+      "max_abs_diff": 4.933401942253113e-05,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "ee311444025f2613e75c31d8990c04b965baeaa1ec068e930a712dab9191bae1"
+    },
+    "int8": {
+      "size_mb": 210.1,
+      "seconds_per_spectrum": 0.19314397621154786,
+      "cosine_to_pytorch_mean": 0.9999605417251587,
+      "cosine_to_pytorch_min": 0.9998568892478943,
+      "max_abs_diff": 0.002675211988389492,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "58905acd15b1e6ab7b29832499449fe4ba8cbf2068e7afb061cf4db915f4460a"
+    },
+    "int4": {
+      "size_mb": 137.2,
+      "seconds_per_spectrum": 0.19700430870056151,
+      "cosine_to_pytorch_mean": 0.9956376552581787,
+      "cosine_to_pytorch_min": 0.984495222568512,
+      "max_abs_diff": 0.026329446583986282,
+      "same_nearest_neighbour": 0.992,
+      "padding_max_abs_diff": 1.4901161193847656e-07,
+      "sha256": "088aea9cb57b1b24d79b3cab524b39f14afa13ef1d2f83c5987f6984ff1eed90"
+    }
+  },
+  "errors": {},
+  "heads": {
+    "quality": {
+      "positive": {
+        "spectra": 35,
+        "peaks": 1225,
+        "mean_bits": 2.9212684903005917,
+        "median_bits": 1.9416851907042436,
+        "mean_bits_tol": 2.335516832449195,
+        "top1_leaf": 0.48081632653061224,
+        "top1_10da": 0.809795918367347
+      },
+      "negative": {
+        "spectra": 30,
+        "peaks": 1018,
+        "mean_bits": 4.140449574265841,
+        "median_bits": 3.2813162486213745,
+        "mean_bits_tol": 3.297065480828318,
+        "top1_leaf": 0.4017681728880157,
+        "top1_10da": 0.724950884086444
+      }
+    },
+    "noise_auc_exact": 0.9274965387903099
+  },
+  "kind": "search",
+  "family": "atlas",
+  "max_peaks": 150,
+  "embedding_dim": 512,
+  "checkpoint": {
+    "revision": "669ac09d77c10bc3971928f26b144bf2a2fbb024",
+    "sha256": "b5975a2431a0a29e01930de8cf9250aa50876ee1bc877ae9806c112cb91d0c5c"
+  }
+}

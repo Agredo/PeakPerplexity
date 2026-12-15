@@ -1,0 +1,80 @@
+{
+  "results": {
+    "pytorch": {
+      "size_mb": null,
+      "seconds_per_spectrum": 0.27079312896728513,
+      "padding_max_abs_diff": 1.996755599975586e-06
+    },
+    "fp32 (not kept)": {
+      "size_mb": 819.2,
+      "seconds_per_spectrum": 0.24017890167236328,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999998211860657,
+      "max_abs_diff": 4.32133674621582e-06,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0
+    },
+    "fp16": {
+      "size_mb": 410.1,
+      "seconds_per_spectrum": 0.2468845043182373,
+      "cosine_to_pytorch_mean": 1.0,
+      "cosine_to_pytorch_min": 0.9999997615814209,
+      "max_abs_diff": 0.0016944259405136108,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "d82e705d2791bc9e082b3f03543548638b05928f864e239c0c70dfee597c9b50"
+    },
+    "int8": {
+      "size_mb": 209.5,
+      "seconds_per_spectrum": 0.24180114364624022,
+      "cosine_to_pytorch_mean": 0.9998940229415894,
+      "cosine_to_pytorch_min": 0.9997767210006714,
+      "max_abs_diff": 0.05734902620315552,
+      "same_nearest_neighbour": 1.0,
+      "padding_max_abs_diff": 0.0,
+      "sha256": "813529c7b01199b41ada72f378e782781189025ba2c4171a2673b690b1866b00"
+    },
+    "int4": {
+      "size_mb": 136.9,
+      "seconds_per_spectrum": 0.252583890914917,
+      "cosine_to_pytorch_mean": 0.9874364733695984,
+      "cosine_to_pytorch_min": 0.9802752733230591,
+      "max_abs_diff": 0.5655539035797119,
+      "same_nearest_neighbour": 0.976,
+      "padding_max_abs_diff": 3.0994415283203125e-06,
+      "sha256": "26d7984e74f27427a2b3420640b21291e650d7085605a98bc32f7802b3151f9a"
+    }
+  },
+  "errors": {},
+  "heads": {
+    "quality": {
+      "positive": {
+        "spectra": 35,
+        "peaks": 1225,
+        "mean_bits": 2.7718955291541714,
+        "median_bits": 1.7586581730839899,
+        "mean_bits_tol": 2.2473196474779327,
+        "top1_leaf": 0.5118367346938776,
+        "top1_10da": 0.8220408163265306
+      },
+      "negative": {
+        "spectra": 30,
+        "peaks": 1018,
+        "mean_bits": 3.9842218382990473,
+        "median_bits": 3.205992798006966,
+        "mean_bits_tol": 3.172056445057324,
+        "top1_leaf": 0.3948919449901768,
+        "top1_10da": 0.7220039292730844
+      }
+    },
+    "noise_auc_exact": 0.9354686251838263
+  },
+  "kind": "mona",
+  "family": "mona",
+  "max_peaks": 100,
+  "embedding_dim": 1024,
+  "checkpoint": {
+    "revision": "a545b340baf4f28580be903547045ac4efb0007d",
+    "sha256": "ed9cdc6856f935428ea62f2a6041bf6954bc194d2ccc3dcbba330d0ec45d2c83"
+  }
+}
