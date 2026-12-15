@@ -350,7 +350,7 @@
       "ultrams_bits_0-0.01": 0.6286427634557195,
       "ultrams_bits_0.01-0.05": 0.7047368632564593,
       "cv_intensity_both": 0.8580993192658759,
-      "bits_correlation": 0.4830453414438361
+      "bits_correlation": 0.48304534144383593
     },
     "run5|MassBank replicates": {
       "n_real": 24288,
@@ -367,7 +367,7 @@
       "ultrams_bits_0-0.01": 0.6592743551047391,
       "ultrams_bits_0.01-0.05": 0.699566646742379,
       "cv_intensity_both": 0.839879974399771,
-      "bits_correlation": 0.4702333270813098
+      "bits_correlation": 0.4702333270813093
     },
     "run5|GNPS replicates": {
       "n_real": 9398,
@@ -384,7 +384,7 @@
       "ultrams_bits_0-0.01": 0.8187049367896937,
       "ultrams_bits_0.01-0.05": 0.7375403983587049,
       "cv_intensity_both": 0.8740506744130185,
-      "bits_correlation": 0.4867064602813542
+      "bits_correlation": 0.4867064602813543
     },
     "negative|MassBank negative replicates": {
       "n_real": 18237,

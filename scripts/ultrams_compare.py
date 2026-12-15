@@ -325,6 +325,32 @@ def figures(out: Path, met: dict, pairs: dict, rep_curves: dict):
         plt.close(fig)
         met["example"] = {"sid": key[2], "dataset": key[1]}
 
+    # ---- 4: bits of original and added peaks, both models (MassBank, noisy copies)
+    orig, added = {"d": [], "u": []}, {"d": [], "u": []}
+    for (run, ds, sid), p in pairs.items():
+        if ds == "MassBank" and p["condition"] == "noise":
+            for c in ("d", "u"):
+                orig[c].append(p[c][p["both"] & ~p["injected"]])
+                added[c].append(p[c][p["both"] & p["injected"]])
+    if orig["d"]:
+        fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.6), sharey=True)
+        bins = np.linspace(0, 26, 53)
+        for ax, c, name in ((axes[0], "d", "DreaMS"), (axes[1], "u", "UltraMS")):
+            o, a_ = np.concatenate(orig[c]), np.concatenate(added[c])
+            ax.hist(o, bins=bins, density=True, color=TEXT2, alpha=0.55, label=f"original peaks (mean {o.mean():.1f} bits)")
+            ax.hist(a_, bins=bins, density=True, color=ORANGE, alpha=0.65, label=f"added noise peaks (mean {a_.mean():.1f} bits)")
+            ax.axvline(14.29, color=TEXT, linewidth=1, linestyle=(0, (2, 1.5)))
+            ax.text(14.6, 0.62, "blind\nguessing", fontsize=8, color=TEXT2, va="top", transform=ax.get_xaxis_transform())
+            ax.set_title(f"{name}: AUC {auc(o, a_):.2f}")
+            ax.set_xlabel("bits of the hidden peak (exact)")
+            ax.legend(loc="upper right", frameon=False, fontsize=8)
+            for sp in ("top", "right"):
+                ax.spines[sp].set_visible(False)
+        axes[0].set_ylabel("share of peaks")
+        fig.tight_layout()
+        fig.savefig(fdir / "bits_distribution.png", dpi=160)
+        plt.close(fig)
+
     # ---- 3: ROC curves on the run-4 replicates
     c = rep_curves.get("run4|MassBank replicates")
     if c:
@@ -379,6 +405,8 @@ def main():
             w.writeheader()
             w.writerows(scores)
         timing = float(np.mean(timings)) if timings else None
+    elif (a.out / "metrics.json").exists():  # re-run without the shards: keep the timing of the CI run
+        timing = json.loads((a.out / "metrics.json").read_text()).get("seconds_per_spectrum")
 
     u = read_peaks(a.out / "peaks.csv", lambda r: r["run"])
     d = {}

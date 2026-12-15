@@ -8,7 +8,7 @@ var inv = CultureInfo.InvariantCulture;
 if (args.Length < 2 || args[0] is "-h" or "--help")
 {
     Console.WriteLine("""
-        PeakPerplexity: per-peak surprisal of MS/MS spectra with the DreaMS model (ONNX)
+        PeakPerplexity: per-peak surprisal of MS/MS spectra with a masked-peak model (DreaMS or UltraMS, ONNX)
 
         Usage:
           peakperplexity check <library.mgf|msp> [--out findings.csv] [--report report.md] [--all]
@@ -17,9 +17,12 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
           peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--passes 3]
                                [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
 
-        --passes  how many passes per model window: 3 (default) hides every third peak (by m/z) at once, about
+        --model   a DreaMS or an UltraMS model (peakperplexity-dreams-*.onnx, peakperplexity-ultrams-*.onnx); which one
+                  is detected from its inputs. UltraMS also scores negative-mode spectra and m/z up to 2000.
+        --passes  how many passes per model window: DreaMS 3 (default) hides every third peak (by m/z) at once, about
                   8 times faster than 1 at the same quality (run 6); 1 hides one peak per pass (reference).
-                  Models v1 (onnx-models-v1) support only 1 and are used that way automatically.
+                  Models v1 (onnx-models-v1) support only 1 and are used that way automatically. UltraMS: 7 (default),
+                  about the 15 % of peaks it hid in pre-training.
 
         score  writes one row per spectrum (bits per peak, max, top-3, perplexity, peaks that clean would remove)
                and optionally one row per peak (bits, noise probability, decision: noise/bits/review/keep).
@@ -37,7 +40,9 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
                (--all: every spectrum). Positive-mode MS2 spectra only; any precursor m/z. --report writes a summary
                for curators (Markdown). With --model also counts the strong peaks clean would flag (--max-noise,
                default 0.9) and marks the review list: spectra with two agreeing signals or ten or more flagged peaks.
-        Spectra outside the DreaMS domain (negative mode, charge > 1, m/z > 1000, < 5 peaks) are skipped by score and clean.
+        Spectra outside the model's domain are skipped by score and clean (DreaMS: negative mode, charge > 1, m/z > 1000,
+        < 5 peaks; UltraMS: charge > 1, m/z > 2000, < 5 peaks). clean and check --model need the DreaMS model: the noise
+        rule is fitted on DreaMS bits; with UltraMS, score writes the bits without noise probabilities.
         """);
     return 1;
 }
@@ -48,12 +53,18 @@ string? Opt(string name) { var i = Array.IndexOf(args, name); return i >= 0 && i
 if (command == "check")
 {
     CultureInfo.CurrentCulture = inv;
-    SurprisalModel? checkModel = null;
+    IPeakModel? checkModel = null;
     Func<Spectrum, int?>? flag = null;
     var flagDescription = "";
     if (Opt("--model") is { } checkModelPath)
     {
-        var m = checkModel = new SurprisalModel(checkModelPath);
+        var m = checkModel = PeakModel.Open(checkModelPath);
+        if (m is not SurprisalModel)
+        {
+            Console.Error.WriteLine("check --model needs the DreaMS model: the noise rule is fitted on DreaMS bits.");
+            m.Dispose();
+            return 1;
+        }
         var p = int.Parse(Opt("--passes") ?? "3", inv);
         if (p > 1 && !m.SupportsGroups) p = 1;
         var maxNoise = double.Parse(Opt("--max-noise") ?? "0.9", inv);
@@ -85,8 +96,10 @@ var rule = NoiseRule.V1 with
     StrongIntensity = Limit("--strong", "0.05", double.PositiveInfinity),
 };
 
-using var model = new SurprisalModel(modelPath);
-var passes = int.Parse(Opt("--passes") ?? "3", inv);
+using var model = PeakModel.Open(modelPath);
+var isDreams = model is SurprisalModel;
+var limits = model.Limits;
+var passes = int.Parse(Opt("--passes") ?? model.DefaultPasses.ToString(inv), inv);
 if (passes > 1 && !model.SupportsGroups)
 {
     Console.Error.WriteLine("Note: this model (v1) hides one peak per pass; using --passes 1. Models v2 are about 8 times faster.");
@@ -105,28 +118,36 @@ if (command == "score")
     pw?.WriteLine("id,mz,rel_intensity,window,bits_exact,bits_tolerant,rank,low_mass,noise_probability,clean");
     foreach (var raw in SpectrumReader.Read(input))
     {
-        var reason = Domain.Check(raw);
+        var reason = Domain.Check(raw, limits);
         if (reason is not null)
         {
             skipped++;
             w.WriteLine(string.Create(inv, $"{Csv(raw.Id)},{Csv(raw.Name)},{raw.PrecursorMz},{raw.PeakCount},0,0,,,,,,,{Csv(reason)}"));
             continue;
         }
-        var s = Domain.Clean(raw);
+        var s = Domain.Clean(raw, limits.MaxMz);
         var r = model.Score(s, passes);
         ok++;
+        // the noise rule is fitted on DreaMS bits; with UltraMS the rule columns stay empty
+        var removed = isDreams ? r.Peaks.Count(rule.ShouldRemove).ToString(inv) : "";
         w.WriteLine(string.Create(inv,
-            $"{Csv(s.Id)},{Csv(s.Name)},{s.PrecursorMz},{s.PeakCount},{r.Peaks.Count},{r.WindowCount},{r.BitsPerPeak:F3},{r.BitsPerPeakExact:F3},{r.MaxBits:F3},{r.Top3Bits:F3},{r.Perplexity:F1},{r.Peaks.Count(rule.ShouldRemove)},"));
+            $"{Csv(s.Id)},{Csv(s.Name)},{s.PrecursorMz},{s.PeakCount},{r.Peaks.Count},{r.WindowCount},{r.BitsPerPeak:F3},{r.BitsPerPeakExact:F3},{r.MaxBits:F3},{r.Top3Bits:F3},{r.Perplexity:F1},{removed},"));
         if (pw is not null)
             foreach (var p in r.Peaks)
                 pw.WriteLine(string.Create(inv,
-                    $"{Csv(s.Id)},{p.Mz},{p.RelativeIntensity:F5},{p.Window},{p.BitsExact:F3},{p.BitsTolerant:F3},{p.Rank},{(p.LowMass ? 1 : 0)},{rule.Probability(p):F4},{rule.Reason(p) ?? "keep"}"));
+                    $"{Csv(s.Id)},{p.Mz},{p.RelativeIntensity:F5},{p.Window},{p.BitsExact:F3},{p.BitsTolerant:F3},{p.Rank},{(p.LowMass ? 1 : 0)},") +
+                    (isDreams ? string.Create(inv, $"{rule.Probability(p):F4},{rule.Reason(p) ?? "keep"}") : ","));
     }
-    Console.WriteLine($"{ok} spectra scored ({passes} pass{(passes == 1 ? "" : "es")} per window), {skipped} skipped, " +
+    Console.WriteLine($"{ok} spectra scored with {model.Name} ({passes} pass{(passes == 1 ? "" : "es")} per window), {skipped} skipped, " +
                       $"{sw.Elapsed.TotalSeconds:F1} s -> {outPath}");
 }
 else if (command == "clean")
 {
+    if (!isDreams)
+    {
+        Console.Error.WriteLine("clean needs the DreaMS model: the noise rule is fitted on DreaMS bits.");
+        return 1;
+    }
     var outPath = Opt("--out") ?? throw new ArgumentException("--out is required for clean");
     var cleaned = new List<Spectrum>();
     int byNoise = 0, byBits = 0, total = 0;

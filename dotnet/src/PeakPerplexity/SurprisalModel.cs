@@ -28,7 +28,7 @@ public sealed record SpectrumScore(Spectrum Spectrum, IReadOnlyList<PeakScore> P
 /// DreaMS masked-peak model exported to ONNX (see onnx/export_onnx.py). For every scorable peak the m/z is hidden
 /// and the model predicts a distribution over 20,000 m/z bins of 0.05 Da; the surprisal is −log2 p(true bin).
 /// </summary>
-public sealed class SurprisalModel : IDisposable
+public sealed class SurprisalModel : IPeakModel
 {
     public const int Classes = 20000;
     public const float BinSize = 0.05f;
@@ -43,18 +43,25 @@ public sealed class SurprisalModel : IDisposable
     private readonly InferenceSession _session;
     private readonly int _maxBatch;
 
+    // Newer ONNX Runtime versions fuse the INT8 weights (DequantizeLinear + MatMul) into MatMulNBits, which also
+    // rounds the activations to 8 bits: up to 0.5 bits off the reference. Without the fusion (PeakModel.Options) the
+    // INT8 model computes in float32 as verified (to 1e-5 bits), and is slightly faster. No effect on INT4.
     public SurprisalModel(string onnxPath, int intraOpThreads = 0, int maxBatch = 64)
+        : this(new InferenceSession(onnxPath, PeakModel.Options(intraOpThreads)), maxBatch)
     {
-        var options = new SessionOptions { GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL };
-        // Newer ONNX Runtime versions fuse the INT8 weights (DequantizeLinear + MatMul) into MatMulNBits, which also
-        // rounds the activations to 8 bits: up to 0.5 bits off the reference. Without the fusion the INT8 model
-        // computes in float32 as verified (to 1e-5 bits), and is slightly faster. No effect on INT4 (MatMulNBits).
-        options.AddSessionConfigEntry("session.disable_quant_qdq", "1");
-        if (intraOpThreads > 0) options.IntraOpNumThreads = intraOpThreads;
-        _session = new InferenceSession(onnxPath, options);
+    }
+
+    internal SurprisalModel(InferenceSession session, int maxBatch = 64)
+    {
+        _session = session;
         _maxBatch = maxBatch;
         SupportsGroups = _session.InputMetadata["mask_pos"].Dimensions.Length == 2;
     }
+
+    public string Name => "DreaMS";
+    public int DefaultPasses => SupportsGroups ? 3 : 1;
+    public DomainLimits Limits => DomainLimits.DreaMS;
+    double IPeakModel.UniformBitsExact => UniformBitsExact;
 
     /// <summary>
     /// True for models v2 (mask_pos [batch, masks]): several hidden peaks per pass. Models v1 (mask_pos [batch])

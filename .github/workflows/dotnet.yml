@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read   # to download the UltraMS models from the latest run-11 export (workflow artifact, not released)
 
 concurrency:
   group: dotnet
@@ -38,6 +39,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release download "$MODELS_TAG" -p "*.onnx" -D models
+          ls -la models
+
+      - name: Download the UltraMS models (latest run-11 export, a workflow artifact kept 14 days)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for RUN in $(gh run list --workflow ultrams.yml -L 5 --json databaseId,status \
+                       -q '.[] | select(.status=="completed") | .databaseId'); do
+            gh run download "$RUN" -n ultrams-models -D models && echo "UltraMS models from run $RUN" && break || true
+          done
           ls -la models
 
       - name: Test the .NET port against the Python reference
@@ -68,6 +79,13 @@ jobs:
           dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- check data/example_5_spectra.mgf \
             --all --out onnx/results/cli_example_check.csv --report onnx/results/cli_example_check.md \
             --model models/peakperplexity-dreams-int8.onnx | tee -a cli.log
+          if [ -f models/peakperplexity-ultrams-int8.onnx ]; then
+            for v in int8 int4; do
+              dotnet run --project dotnet/src/PeakPerplexity.Cli -c Release --no-build -- score data/example_5_spectra.mgf \
+                --model models/peakperplexity-ultrams-$v.onnx --out onnx/results/cli_example_scores_ultrams_$v.csv \
+                --peaks onnx/results/cli_example_peaks_ultrams_$v.csv | tee -a cli.log
+            done
+          fi
 
       - name: Pack the library and the command-line tool (NuGet), install the tool from the package
         if: always()
@@ -93,14 +111,14 @@ jobs:
           {
             echo "# .NET port (PeakPerplexity.Net)"
             echo
-            echo "- Models: release \`${MODELS_TAG}\` (INT8, INT4)"
+            echo "- Models: release \`${MODELS_TAG}\` (DreaMS INT8, INT4); UltraMS INT8, INT4 from the latest run-11 export"
             echo "- Tests: ${{ steps.tests.outcome }}"
             echo
             echo '```'
-            grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed " dotnet-test.log | sed 's/^ *//' | sort -u
+            grep -E "identical to RDKit|identical to Python|windows identical|max \|.NET|skipped|Passed!|Failed!|Total tests|Passed |Failed |UltraMS" dotnet-test.log | sed 's/^ *//' | sort -u
             echo '```'
             echo
-            echo "Command-line tool on the DreaMS examples (INT8 model):"
+            echo "Command-line tool on the DreaMS examples (DreaMS INT8; UltraMS INT8 and INT4 if available):"
             echo
             echo '```'
             cat cli.log 2>/dev/null
