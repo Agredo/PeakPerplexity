@@ -1,0 +1,231 @@
+name: UltraMS embeddings (run 12)
+
+# The two UltraMS embedding models (MoNA contrastive, Search) and, for comparison, the Unsupervised model as an
+# embedding: export to ONNX (FP16, INT8, INT4), check against PyTorch, embed the MassBank and GNPS spectra of runs 7 and 8
+# with the INT8 models on 20 runners, then library search as in run 9 (cosine and entropy vs. embeddings).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "onnx/export_ultrams_embed.py"
+      - "scripts/embed_library.py"
+      - ".github/workflows/ultrams-embed.yml"
+  workflow_dispatch:
+
+# Cost note: standard GitHub-hosted runners are free for public repositories. Models are kept as workflow artifacts
+# for 14 days (published only by release-onnx.yml); intermediate artifacts for one day. Results are committed.
+permissions:
+  contents: read
+
+concurrency:
+  group: ultrams-embed
+  cancel-in-progress: true
+
+env:
+  DREAMS_COMMIT: dbec3a0b514a99e5056cfccde4559fda8cfe8129
+  NUM_SHARDS: "20"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: mona
+            repo: dsadd4/UltraMS-MoNA-Contrastive
+          - kind: search
+            repo: dsadd4/UltraMS-Search
+          - kind: unsupervised
+            repo: dsadd4/UltraMS-Unsupervised
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ultrams.txt
+
+      - name: Install CPU torch, UltraMS and ONNX tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-ultrams.txt
+          pip install --no-deps ultrams==0.3.2
+
+      - name: Cache the checkpoint
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: ultrams-${{ matrix.kind }}-v1
+
+      - name: Download model.pt and spectra
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ matrix.repo }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi, hf_hub_download
+          repo = os.environ["REPO"]
+          rev = HfApi().model_info(repo).sha
+          p = hf_hub_download(repo_id=repo, filename="model.pt", revision=rev)
+          print(repo, rev, p, os.path.getsize(p))
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"CKPT={p}\nREV={rev}\n")
+          PY
+          mkdir -p data/examples data/massbank
+          curl -fsSL -o data/examples/example_5_spectra.mgf \
+            "https://raw.githubusercontent.com/pluskal-lab/DreaMS/${DREAMS_COMMIT}/data/examples/example_5_spectra.mgf"
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+
+      - name: Export, reduce, verify
+        run: |
+          python onnx/export_ultrams_embed.py --ckpt "$CKPT" --kind ${{ matrix.kind }} --revision "$REV" \
+            --massbank data/massbank/MassBank_NISTformat.msp --examples data/examples/example_5_spectra.mgf \
+            --models-out models --report-out onnx/results_ultrams_embed \
+            --vectors-out dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_${{ matrix.kind }}_vectors.json
+          ls -la models
+          cat onnx/results_ultrams_embed/verification_${{ matrix.kind }}.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir int8 && cp models/*-int8.onnx int8/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-${{ matrix.kind }}-models
+          retention-days: 14
+          path: models/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-${{ matrix.kind }}-int8
+          retention-days: 1
+          path: int8/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrams-${{ matrix.kind }}-report
+          retention-days: 1
+          path: |
+            onnx/results_ultrams_embed/
+            dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_${{ matrix.kind }}_vectors.json
+
+  meta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy rdkit==2025.3.6
+
+      - name: Download MassBank and GNPS, write their metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/massbank data/gnps
+          gh release download --repo MassBank/MassBank-data --pattern 'MassBank_NISTformat.msp' -D data/massbank
+          curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://external.gnps2.org/gnpslibrary/GNPS-LIBRARY.mgf" \
+            || curl -fsSL --retry 3 -o data/gnps/gnps.mgf "https://zenodo.org/records/11193898/files/ALL_GNPS_cleaned.mgf?download=1"
+          python scripts/prepare_jobs.py --massbank data/massbank/MassBank_NISTformat.msp --gnps data/gnps/gnps.mgf \
+            --n-massbank 0 --n-gnps 0 --n-gnps-curated 0 --replicate-windows 0 --gnps-replicate-windows 0 \
+            --out jobinfo/jobs.jsonl.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: library-meta
+          retention-days: 1
+          path: jobinfo/library_meta.csv.gz
+
+  embed:
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy onnxruntime==1.22.1
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ultrams-*-int8
+          path: models
+          merge-multiple: true
+
+      - name: Embed shard ${{ matrix.shard }}
+        run: |
+          ls -la models
+          python scripts/embed_library.py --runs results/run8 results/run7 \
+            --model mona=models/peakperplexity-ultrams-mona-int8.onnx \
+            --model search=models/peakperplexity-ultrams-search-int8.onnx \
+            --model unsupervised=models/peakperplexity-ultrams-unsupervised-int8.onnx \
+            --shard ${{ matrix.shard }} --num-shards "$NUM_SHARDS" --out shard/${{ matrix.shard }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: embed-shard-${{ matrix.shard }}
+          retention-days: 1
+          path: shard/
+
+  summarize:
+    needs: [export, meta, embed]
+    if: always() && needs.export.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy scipy matplotlib
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ultrams-*-report
+          path: .
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        if: needs.embed.result != 'skipped'
+        continue-on-error: true
+        with:
+          pattern: embed-shard-*
+          path: shards
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        if: needs.meta.result == 'success'
+        continue-on-error: true
+        with:
+          name: library-meta
+          path: jobinfo
+
+      - name: Library search with embeddings
+        run: |
+          if ls shards/*/search.npz >/dev/null 2>&1 && [ -f jobinfo/library_meta.csv.gz ]; then
+            python scripts/embed_search.py --massbank results/run8 --gnps results/run7 --meta jobinfo/library_meta.csv.gz \
+              --shards shards --out results/run12 \
+              --verification onnx/results_ultrams_embed/verification_mona.json \
+                             onnx/results_ultrams_embed/verification_search.json \
+                             onnx/results_ultrams_embed/verification_unsupervised.json
+            cat results/run12/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add onnx/results_ultrams_embed dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_*_vectors.json
+          [ -d results/run12 ] && git add results/run12
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: UltraMS embedding models and run 12 (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push
