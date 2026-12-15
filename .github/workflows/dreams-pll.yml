@@ -18,6 +18,8 @@ on:
       - "!scripts/ultrams_jobs.py"
       - "!scripts/score_ultrams.py"
       - "!scripts/ultrams_compare.py"
+      - "!scripts/embed_library.py"
+      - "!scripts/embed_search.py"
       - "requirements-ci.txt"
       - ".github/workflows/dreams-pll.yml"
   workflow_dispatch:
