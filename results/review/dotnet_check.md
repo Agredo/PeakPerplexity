@@ -47,6 +47,7 @@ First differences (Python / .NET):
 Output of `peakperplexity check` on the whole libraries (all positive-mode MS2 spectra):
 
 ```
+/home/runner/work/PeakPerplexity/PeakPerplexity/dotnet/src/PeakPerplexity/UltraMsEmbedder.cs(19,71): warning CS1573: Parameter 'intraOpThreads' has no matching param tag in the XML comment for 'UltraMsEmbedder.UltraMsEmbedder(string, int?, int)' (but other parameters do) [/home/runner/work/PeakPerplexity/PeakPerplexity/dotnet/src/PeakPerplexity/PeakPerplexity.csproj]
 118839 spectra read, 79649 checked (positive mode, MS2), 39190 skipped; precursor m/z checkable for 74906 (94.0 %).
       10  labelled compound, label missing from formula or structure
       10  permanent cation labelled with an adduct (fits [M]+)
@@ -57,7 +58,7 @@ Output of `peakperplexity check` on the whole libraries (all positive-mode MS2 s
     8033  exact mass field holds the average molecular weight
      600  spectra with strong peaks more than 10 Da above the precursor
     1084  spectra with at least 10 % of the intensity at masses no fragment of the compound can have (71057 could be judged)
-79649 rows, 4.9 s -> check_massbank.csv
+79649 rows, 3.6 s -> check_massbank.csv
 report -> results/review/check_massbank.md
 16032 spectra read, 13681 checked (positive mode, MS2), 2351 skipped; precursor m/z checkable for 9831 (71.9 %).
       18  M+1 isotope peak as precursor
@@ -67,6 +68,6 @@ report -> results/review/check_massbank.md
       53  (not counted) Cl/Br compound with the M+2/M+4 isotope peak as precursor
      780  spectra with strong peaks more than 10 Da above the precursor
     1631  spectra with at least 10 % of the intensity at masses no fragment of the compound can have (9269 could be judged)
-13681 rows, 3.8 s -> check_gnps.csv
+13681 rows, 3.7 s -> check_gnps.csv
 report -> results/review/check_gnps.md
 ```
