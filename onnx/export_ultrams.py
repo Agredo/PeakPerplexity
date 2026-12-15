@@ -6,10 +6,10 @@ Graph (see scripts/ultrams_ref.py for the meaning):
            leaf [B, M] int64 (true leaf of each hidden peak, 0..19999; only used to condition levels 1 and 2)
   outputs  lp0 [B, M, 200], lp1 [B, M, 3, 10], lp2 [B, M, 3, 10]  (log-probabilities)
 
-Only quantized variants are kept (to save space): INT8 (weight-only, one scale per output column, DequantizeLinear)
-and INT4 (weight-only, MatMulNBits, block size 32). The m/z codebooks stay float32 in both: they turn the condition
-(an interval centre) into the vector the finer levels see, and they are small. The float32 export exists only
-temporarily for the comparison.
+Kept variants: FP16 (weight-only, Cast to float32, half the size of float32, the closest to PyTorch), INT8
+(weight-only, one scale per output column, DequantizeLinear) and INT4 (weight-only, MatMulNBits, block size 32). The
+m/z codebooks stay float32 in INT8 and INT4: they turn the condition (an interval centre) into the vector the finer
+levels see, and they are small. The float32 export exists only temporarily for the comparison.
 
 Checks: every variant against PyTorch with several hidden peaks per pass (mode i7, the scoring mode) on the DreaMS
 examples, MassBank spectra of both ion modes and noisy copies; one hidden peak per pass ("1") on a subset; a batch with
@@ -122,6 +122,32 @@ def quantize_int8(src: Path, dst: Path) -> int:
     graph.node.extend(deq + nodes)
     onnx.save(model, str(dst))
     return len(names)
+
+
+def quantize_fp16(src: Path, dst: Path) -> int:
+    """Weight-only FP16 (replaces the float32 model, half the size): every float32 initializer with at least 4,096
+    values is stored as float16 and turned back into float32 by a Cast node. ONNX Runtime folds the Casts when the
+    session starts, so the computation stays float32; only the weights are rounded (about 5e-4 relative)."""
+    from onnx import TensorProto, helper, numpy_helper
+    model = onnx.load(str(src))
+    graph = model.graph
+    casts, n = [], 0
+    for init in list(graph.initializer):
+        if init.data_type != TensorProto.FLOAT or int(np.prod(init.dims)) < 4096:
+            continue
+        w = numpy_helper.to_array(init)
+        if not np.all(np.abs(w) < 65000):   # outside the float16 range: keep float32
+            continue
+        name = init.name
+        graph.initializer.remove(init)
+        graph.initializer.append(numpy_helper.from_array(w.astype(np.float16), name + "_fp16"))
+        casts.append(helper.make_node("Cast", [name + "_fp16"], [name], to=TensorProto.FLOAT, name=name + "_cast"))
+        n += 1
+    nodes = list(graph.node)
+    del graph.node[:]
+    graph.node.extend(casts + nodes)
+    onnx.save(model, str(dst))
+    return n
 
 
 def quantize_int4(src: Path, dst: Path, block_size: int = 32):
@@ -306,7 +332,8 @@ def main():
           f"{codebook_matmuls(fp32)}", flush=True)
 
     variants, errors = {"fp32 (not kept)": fp32}, {}
-    for name, fn, fname in [("int8", quantize_int8, "peakperplexity-ultrams-int8.onnx"),
+    for name, fn, fname in [("fp16", quantize_fp16, "peakperplexity-ultrams-fp16.onnx"),
+                            ("int8", quantize_int8, "peakperplexity-ultrams-int8.onnx"),
                             ("int4", quantize_int4, "peakperplexity-ultrams-int4.onnx")]:
         dst = a.models_out / fname
         try:
@@ -393,8 +420,8 @@ def main():
           f"- Reference: PyTorch, {len(spectra)} spectra ({len(examples)} DreaMS examples, {len(sample)} MassBank "
           f"({a.n_spectra} positive, {a.n_spectra} negative mode), {len(noisy)} copies with added noise peaks), "
           f"{ref_e.size} scored peaks, mode {MODE} (7 interleaved groups, each pass hides about 14 % of the peaks).",
-          "- Only the quantized variants are kept; float32 was exported temporarily for comparison. The m/z codebooks "
-          "stay float32.", "",
+          "- Kept: FP16, INT8 and INT4 (weights only; the computation runs in float32). float32 was exported "
+          "temporarily for comparison. In INT8 and INT4 the m/z codebooks stay float32.", "",
           "| Variant | Size | Time per spectrum (CPU) | Mean abs. diff. (bits) | 99th pct. diff. | Max diff. | Pearson r | "
           "Noise detection AUC | Padding check (max diff.) | Mean abs. diff., one peak per pass |",
           "|---|---|---|---|---|---|---|---|---|---|"]

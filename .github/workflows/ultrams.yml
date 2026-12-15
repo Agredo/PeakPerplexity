@@ -15,8 +15,9 @@ on:
       - ".github/workflows/ultrams.yml"
   workflow_dispatch:
 
-# Cost note: standard GitHub-hosted runners are free for public repositories. Only quantized models (INT8, INT4) are
-# produced; they are kept as a workflow artifact for 14 days, intermediate artifacts for one day. Results are committed.
+# Cost note: standard GitHub-hosted runners are free for public repositories. Models: FP16, INT8 and INT4 (weights
+# only), kept as a workflow artifact for 14 days and published by release-onnx.yml; intermediate artifacts for one day.
+# Results are committed.
 permissions:
   contents: read
 
@@ -30,6 +31,27 @@ env:
   NUM_SHARDS: "20"
 
 jobs:
+  # Scoring (20 runners) only when the scoring code changed; a change to the export alone re-runs export and checks.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      score: ${{ steps.diff.outputs.score }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "score=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -qE '^scripts/(ultrams_ref|ultrams_jobs|score_ultrams)\.py$'; then
+            echo "score=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "score=false" >> "$GITHUB_OUTPUT"
+          fi
+
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -98,6 +120,8 @@ jobs:
             dotnet/tests/PeakPerplexity.Tests/testdata/ultrams_vectors.json
 
   prepare:
+    needs: changes
+    if: needs.changes.outputs.score == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -129,7 +153,8 @@ jobs:
             prepare_ultrams.log
 
   score:
-    needs: [export, prepare]
+    needs: [changes, export, prepare]
+    if: needs.changes.outputs.score == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -183,21 +208,25 @@ jobs:
           path: .
 
       - uses: actions/download-artifact@v4
+        if: needs.score.result != 'skipped'
+        continue-on-error: true
         with:
           pattern: ultrams-shard-*
           path: shards
           merge-multiple: true
 
       - uses: actions/download-artifact@v4
+        if: needs.score.result != 'skipped'
+        continue-on-error: true
         with:
           name: ultrams-jobs
           path: jobinfo
 
       - name: Merge and compare with DreaMS
         run: |
-          mkdir -p results/run11
-          cp jobinfo/prepare_ultrams.log results/run11/prepare.log
           if ls shards/*/scores.csv >/dev/null 2>&1; then
+            mkdir -p results/run11
+            cp jobinfo/prepare_ultrams.log results/run11/prepare.log || true
             cd scripts
             python ultrams_compare.py --shards ../shards --out ../results/run11 --dreams ../results/run4 ../results/run5 \
               --verification ../onnx/results_ultrams/verification.json
