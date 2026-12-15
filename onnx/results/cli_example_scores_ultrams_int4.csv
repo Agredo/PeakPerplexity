@@ -1,0 +1,6 @@
+id,name,precursor_mz,n_peaks,n_scored,windows,bits_per_peak,bits_per_peak_exact,max_bits,top3_bits,perplexity,n_removed_by_clean,skipped
+1,DMAPT,294.20637,61,61,1,1.742,2.039,8.798,6.755,3.3,,
+2,Mirk-IN-1,498.07304,52,52,1,3.037,4.083,7.765,7.406,8.2,,
+3,1373215-15-6,485.21947,15,15,1,6.047,7.159,11.339,9.868,66.1,,
+4,IPSU,406.22375,9,9,1,5.470,5.682,7.711,6.900,44.3,,
+5,Vadimezan,283.09648,36,36,1,1.805,2.037,6.168,5.271,3.5,,
