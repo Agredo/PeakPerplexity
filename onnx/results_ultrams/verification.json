@@ -1,0 +1,103 @@
+{
+  "results": {
+    "pytorch": {
+      "size_mb": null,
+      "seconds_per_spectrum": 0.7604693908691407,
+      "seconds_per_spectrum_mode1": 2.351439186504909,
+      "noise_auc_exact": 0.9444311666053015,
+      "padding_max_abs_diff": 0.0
+    },
+    "fp32 (not kept)": {
+      "size_mb": 822.2,
+      "seconds_per_spectrum": 0.3658615188598633,
+      "mean_abs_diff_bits": 1.926074192173194e-06,
+      "p99_abs_diff_bits": 9.398636891306794e-06,
+      "max_abs_diff_bits": 2.9924981250317728e-05,
+      "pearson_r": 0.9999999999996645,
+      "mean_abs_diff_tolerant_bits": 1.7564854193761031e-06,
+      "noise_auc_exact": 0.9444311666053015,
+      "padding_max_abs_diff": 0.0
+    },
+    "int8": {
+      "size_mb": 210.3,
+      "seconds_per_spectrum": 0.3659801254272461,
+      "mean_abs_diff_bits": 0.043887834573827944,
+      "p99_abs_diff_bits": 0.21435289564336313,
+      "max_abs_diff_bits": 0.5199521601549701,
+      "pearson_r": 0.999821710739458,
+      "mean_abs_diff_tolerant_bits": 0.03508563305430775,
+      "noise_auc_exact": 0.9446464829157274,
+      "padding_max_abs_diff": 0.0,
+      "seconds_per_spectrum_mode1": 1.1737834044865199,
+      "mean_abs_diff_bits_mode1": 0.055845606597371214,
+      "sha256": "1c039157ded9c59ac9c812c486a9d599857af1e3d4726d0909cdbbed0ad50721"
+    },
+    "int4": {
+      "size_mb": 137.3,
+      "seconds_per_spectrum": 0.3570475387573242,
+      "mean_abs_diff_bits": 0.2595019920076013,
+      "p99_abs_diff_bits": 1.2259506412846064,
+      "max_abs_diff_bits": 3.401317912396202,
+      "pearson_r": 0.9941251618811252,
+      "mean_abs_diff_tolerant_bits": 0.21749613665794376,
+      "noise_auc_exact": 0.9445474374129315,
+      "padding_max_abs_diff": 0.0,
+      "seconds_per_spectrum_mode1": 1.1358202014650618,
+      "mean_abs_diff_bits_mode1": 0.2801210463085269,
+      "sha256": "4442d935c0478463ea347df72bbec22c9308e7267e16c41f5a605e03cd227261"
+    }
+  },
+  "errors": {},
+  "quality": {
+    "positive": {
+      "spectra": 35,
+      "peaks": 1225,
+      "mean_bits": 2.488107700120972,
+      "median_bits": 1.6675654740776327,
+      "mean_bits_tol": 2.004022157657812,
+      "top1_leaf": 0.5306122448979592,
+      "top1_10da": 0.8318367346938775
+    },
+    "negative": {
+      "spectra": 30,
+      "peaks": 1018,
+      "mean_bits": 3.742153260552907,
+      "median_bits": 3.1326833550121127,
+      "mean_bits_tol": 3.0300906150370492,
+      "top1_leaf": 0.4066797642436149,
+      "top1_10da": 0.7298624754420432
+    }
+  },
+  "mode_comparison": {
+    "spectra": 14,
+    "peaks": 375,
+    "mean_bits_mode1": 3.7839618566808424,
+    "mean_bits_i7": 3.79418785731552,
+    "pearson_r": 0.993180410931796
+  },
+  "checkpoint": {
+    "revision": "ecf8d5280f63cf068f8bd938761ab45d860b4e99",
+    "sha256": "33fee6cde5e9847b011cb0ff1ca7c3c621db95990c0b2730597f6f434e795d36",
+    "config": {
+      "d_model": 1024,
+      "num_heads": 16,
+      "num_layers": 16,
+      "dim_feedforward": 4096,
+      "dropout": 0.1,
+      "max_peaks": 150,
+      "mz_range": [
+        0,
+        2000
+      ],
+      "mz_bin_size": 0.1,
+      "int_bin_size": 0.1,
+      "mask_ratio": 0.15,
+      "mz_codebook_dim": 512,
+      "int_codebook_dim": 512,
+      "coarse_num": 2000,
+      "teacher_forcing_ratio": 0.0,
+      "difficulty_weight_alpha": 2.0,
+      "int_loss_weight": 0.1
+    }
+  }
+}
