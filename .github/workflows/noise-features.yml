@@ -1,0 +1,46 @@
+name: Noise features without the model
+
+# Run 13: can intensity above the spectrum's floor and chemistry from m/z alone (mass defect, possible losses,
+# neutral-loss and isotope links) find real noise as well as the DreaMS bits? Uses the peaks and bits already stored
+# in results/run4 and results/run5, so no model and no download is needed. Free runner, a few minutes.
+# Runs on every branch that changes the script, and commits the results to that branch.
+on:
+  push:
+    paths:
+      - "scripts/noise_features.py"
+      - ".github/workflows/noise-features.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noise-features-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  noise-features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy==2.2.6 scikit-learn==1.7.2 matplotlib
+
+      - name: Run 13
+        run: |
+          cd scripts
+          python noise_features.py --results ../results --out ../results/run13
+          cat ../results/run13/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/run13
+          git diff --cached --quiet && exit 0
+          git commit -m "CI: run 13, noise features without the model (${GITHUB_SHA::7}) [skip ci]"
+          git pull --rebase -X theirs
+          git push
