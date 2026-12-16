@@ -1,0 +1,751 @@
+{
+  "band_tolerance_da": 0.002,
+  "low_mass": 50.0,
+  "replicates": {
+    "train": {
+      "n_reproducible": 24541,
+      "n_singleton": 8107,
+      "n_groups": 268
+    },
+    "tests": {
+      "MassBank, new groups (run 5)": {
+        "n_reproducible": 24288,
+        "n_singleton": 6849,
+        "n_groups": 243
+      },
+      "GNPS (run 5)": {
+        "n_reproducible": 9398,
+        "n_singleton": 3729,
+        "n_groups": 31
+      }
+    },
+    "variants": {
+      "intensity": {
+        "label": "intensity alone",
+        "kind": "logistic",
+        "features": [
+          "li"
+        ],
+        "cv_run4": {
+          "auc": 0.8045936669736943,
+          "recall_at_5": 0.30980030604182573
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.7856633157019162,
+          "recall_at_5": 0.2034653856372475
+        },
+        "GNPS (run 5)": {
+          "auc": 0.7708284503455571,
+          "recall_at_5": 0.1508400450203918
+        }
+      },
+      "rule_v1": {
+        "label": "intensity + DreaMS bits (rule v1, refitted)",
+        "kind": "logistic",
+        "features": [
+          "li",
+          "bits"
+        ],
+        "cv_run4": {
+          "auc": 0.8523732361157639,
+          "recall_at_5": 0.4672505242383126
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.834683793264108,
+          "recall_at_5": 0.3905679661264418
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8322281159539887,
+          "recall_at_5": 0.3429873960847412
+        }
+      },
+      "floor": {
+        "label": "intensity + intensity above the floor",
+        "kind": "logistic",
+        "features": [
+          "li",
+          "li_floor"
+        ],
+        "cv_run4": {
+          "auc": 0.83887318572469,
+          "recall_at_5": 0.2901258171950167
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8308106056277798,
+          "recall_at_5": 0.2376113301211856
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8508323350494629,
+          "recall_at_5": 0.310878698489318
+        }
+      },
+      "rule_v2": {
+        "label": "rule v2 candidate: intensity, floor, chemistry (logistic, no model)",
+        "kind": "logistic",
+        "features": [
+          "li",
+          "li_floor",
+          "log_n_peaks",
+          "abs_md_dev",
+          "loss_out_capped",
+          "loss_impossible",
+          "bad_diff_share0",
+          "iso_parent",
+          "links",
+          "good_link_int"
+        ],
+        "cv_run4": {
+          "auc": 0.880408765273332,
+          "recall_at_5": 0.4756383372394227
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8721854392060929,
+          "recall_at_5": 0.4383121623594685
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8762480973825131,
+          "recall_at_5": 0.3775811209439528
+        }
+      },
+      "rule_v2_bits": {
+        "label": "rule v2 candidate + DreaMS bits (logistic)",
+        "kind": "logistic",
+        "features": [
+          "li",
+          "li_floor",
+          "log_n_peaks",
+          "abs_md_dev",
+          "loss_out_capped",
+          "loss_impossible",
+          "bad_diff_share0",
+          "iso_parent",
+          "links",
+          "good_link_int",
+          "bits"
+        ],
+        "cv_run4": {
+          "auc": 0.8869430784229915,
+          "recall_at_5": 0.5079560873319353
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8778292708743918,
+          "recall_at_5": 0.46853555263542124
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8800630055943275,
+          "recall_at_5": 0.3917940466613033
+        }
+      },
+      "gb_chem": {
+        "label": "gradient boosting: intensity context + chemistry (no model)",
+        "kind": "gb",
+        "features": [
+          "li",
+          "li_floor",
+          "li_median",
+          "log_n_peaks",
+          "rank_share",
+          "mz_share",
+          "above_precursor",
+          "md_dev",
+          "loss_out",
+          "iso_parent",
+          "iso_child",
+          "links_up",
+          "links_down",
+          "loss_common",
+          "bad_diff_share",
+          "good_link_int",
+          "bad_link_int",
+          "n_heavier"
+        ],
+        "cv_run4": {
+          "auc": 0.9030559025971682,
+          "recall_at_5": 0.5556926113235475
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8900870541000091,
+          "recall_at_5": 0.4733537742736166
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8577831700610601,
+          "recall_at_5": 0.3518369536068651
+        }
+      },
+      "gb_bits": {
+        "label": "gradient boosting: intensity context + DreaMS bits",
+        "kind": "gb",
+        "features": [
+          "li",
+          "li_floor",
+          "li_median",
+          "log_n_peaks",
+          "rank_share",
+          "bits"
+        ],
+        "cv_run4": {
+          "auc": 0.8940967084498329,
+          "recall_at_5": 0.5454545454545454
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8794917925084897,
+          "recall_at_5": 0.45700102204701415
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8503319090560397,
+          "recall_at_5": 0.3333065164923572
+        }
+      },
+      "gb_all": {
+        "label": "gradient boosting: intensity context + chemistry + DreaMS bits",
+        "kind": "gb",
+        "features": [
+          "li",
+          "li_floor",
+          "li_median",
+          "log_n_peaks",
+          "rank_share",
+          "mz_share",
+          "above_precursor",
+          "md_dev",
+          "loss_out",
+          "iso_parent",
+          "iso_child",
+          "links_up",
+          "links_down",
+          "loss_common",
+          "bad_diff_share",
+          "good_link_int",
+          "bad_link_int",
+          "n_heavier",
+          "bits"
+        ],
+        "cv_run4": {
+          "auc": 0.907577568464395,
+          "recall_at_5": 0.574811890958431
+        },
+        "MassBank, new groups (run 5)": {
+          "auc": 0.8927572132415587,
+          "recall_at_5": 0.49087458023069064
+        },
+        "GNPS (run 5)": {
+          "auc": 0.8609540517769909,
+          "recall_at_5": 0.3813354786806114
+        }
+      }
+    },
+    "differences": {
+      "MassBank, new groups (run 5)": {
+        "rule_v2 - rule_v1": {
+          "diff": 0.03750164594198491,
+          "ci95": [
+            0.029279759103212222,
+            0.047080434015834734
+          ]
+        },
+        "gb_chem - gb_bits": {
+          "diff": 0.010595261591519356,
+          "ci95": [
+            0.006873475996098169,
+            0.014003514701218262
+          ]
+        },
+        "gb_all - gb_chem": {
+          "diff": 0.002670159141549555,
+          "ci95": [
+            0.0008906455380699341,
+            0.004368949999159526
+          ]
+        },
+        "rule_v2_bits - rule_v2": {
+          "diff": 0.005643831668298849,
+          "ci95": [
+            0.002831882293932614,
+            0.008172616000067516
+          ]
+        },
+        "floor - rule_v1": {
+          "diff": -0.003873187636328268,
+          "ci95": [
+            -0.015431445212238054,
+            0.008075042205184782
+          ]
+        }
+      },
+      "GNPS (run 5)": {
+        "rule_v2 - rule_v1": {
+          "diff": 0.04401998142852437,
+          "ci95": [
+            0.016401963677006515,
+            0.07249032850215195
+          ]
+        },
+        "gb_chem - gb_bits": {
+          "diff": 0.00745126100502036,
+          "ci95": [
+            -0.009366968619365772,
+            0.021135061661584298
+          ]
+        },
+        "gb_all - gb_chem": {
+          "diff": 0.003170881715930829,
+          "ci95": [
+            -0.0016540089483011722,
+            0.00905954485041182
+          ]
+        },
+        "rule_v2_bits - rule_v2": {
+          "diff": 0.003814908211814405,
+          "ci95": [
+            -0.0012372514618599778,
+            0.011376118055959318
+          ]
+        },
+        "floor - rule_v1": {
+          "diff": 0.01860421909547416,
+          "ci95": [
+            -0.005125291739950341,
+            0.04808493781938566
+          ]
+        }
+      }
+    },
+    "by_intensity": {
+      "MassBank, new groups (run 5)": [
+        {
+          "range": "< 1 %",
+          "n_reproducible": 6256,
+          "n_singleton": 4596,
+          "auc_bits": 0.7045661404390342,
+          "auc_rule_v1": 0.7281304812480106,
+          "auc_rule_v2": 0.7805430720363977,
+          "auc_gb_chem": 0.799148848437093,
+          "auc_gb_all": 0.8066023719057382
+        },
+        {
+          "range": "1\u20135 %",
+          "n_reproducible": 11564,
+          "n_singleton": 2151,
+          "auc_bits": 0.6935101215863979,
+          "auc_rule_v1": 0.7385074931563528,
+          "auc_rule_v2": 0.8312106489287439,
+          "auc_gb_chem": 0.8665833352228441,
+          "auc_gb_all": 0.8680873455686793
+        },
+        {
+          "range": "\u2265 5 %",
+          "n_reproducible": 6468,
+          "n_singleton": 102,
+          "auc_bits": 0.6348804673384505,
+          "auc_rule_v1": 0.7097134308268762,
+          "auc_rule_v2": 0.8342291462039362,
+          "auc_gb_chem": 0.8768007202881153,
+          "auc_gb_all": 0.8696251227763832
+        }
+      ],
+      "GNPS (run 5)": [
+        {
+          "range": "< 1 %",
+          "n_reproducible": 5146,
+          "n_singleton": 3390,
+          "auc_bits": 0.7754841518514823,
+          "auc_rule_v1": 0.7754104915236166,
+          "auc_rule_v2": 0.8297455881189617,
+          "auc_gb_chem": 0.8051273893747987,
+          "auc_gb_all": 0.8113142836834062
+        },
+        {
+          "range": "1\u20135 %",
+          "n_reproducible": 2521,
+          "n_singleton": 305,
+          "auc_bits": 0.6956229963389496,
+          "auc_rule_v1": 0.7280145141467411,
+          "auc_rule_v2": 0.8323160858623627,
+          "auc_gb_chem": 0.7881272718996495,
+          "auc_gb_all": 0.7896164025464784
+        },
+        {
+          "range": "\u2265 5 %",
+          "n_reproducible": 1731,
+          "n_singleton": 34,
+          "auc_bits": 0.6423437659292487,
+          "auc_rule_v1": 0.6082509260203214,
+          "auc_rule_v2": 0.8051449349237095,
+          "auc_gb_chem": 0.7768375981241716,
+          "auc_gb_all": 0.7988581914568254
+        }
+      ]
+    },
+    "by_instrument": {
+      "MassBank, new groups (run 5)": [
+        {
+          "class": "QTOF/TOF",
+          "n_reproducible": 21484,
+          "n_singleton": 6387,
+          "auc_intensity": 0.7909799908041425,
+          "auc_rule_v1": 0.8407063545776996,
+          "auc_rule_v2": 0.8744068830815201,
+          "auc_gb_chem": 0.8917547904759181,
+          "auc_gb_all": 0.8949036304980529
+        },
+        {
+          "class": "Orbitrap/FT",
+          "n_reproducible": 2576,
+          "n_singleton": 433,
+          "auc_intensity": 0.8070109771491687,
+          "auc_rule_v1": 0.8153169064593405,
+          "auc_rule_v2": 0.8459998493824681,
+          "auc_gb_chem": 0.8583365907363045,
+          "auc_gb_all": 0.8575229871042702
+        }
+      ],
+      "GNPS (run 5)": [
+        {
+          "class": "QTOF/TOF",
+          "n_reproducible": 9223,
+          "n_singleton": 3632,
+          "auc_intensity": 0.7740977981449364,
+          "auc_rule_v1": 0.8350909888895841,
+          "auc_rule_v2": 0.8801597507380753,
+          "auc_gb_chem": 0.8620042739349673,
+          "auc_gb_all": 0.864545743952702
+        },
+        {
+          "class": "Orbitrap/FT",
+          "n_reproducible": 175,
+          "n_singleton": 97,
+          "auc_intensity": 0.5890132547864507,
+          "auc_rule_v1": 0.6777025036818851,
+          "auc_rule_v2": 0.6445949926362298,
+          "auc_gb_chem": 0.6537260677466863,
+          "auc_gb_all": 0.6715758468335788
+        }
+      ]
+    },
+    "calibration_rule_v2": {
+      "MassBank, new groups (run 5)": [
+        {
+          "bin": "0.0\u20130.1",
+          "n": 13887,
+          "predicted": 0.026831971745292317,
+          "observed": 0.0262115647728091
+        },
+        {
+          "bin": "0.1\u20130.2",
+          "n": 3984,
+          "predicted": 0.14731514718008423,
+          "observed": 0.13403614457831325
+        },
+        {
+          "bin": "0.2\u20130.3",
+          "n": 3022,
+          "predicted": 0.24790111433564038,
+          "observed": 0.22600926538716082
+        },
+        {
+          "bin": "0.3\u20130.4",
+          "n": 2549,
+          "predicted": 0.3477245684849222,
+          "observed": 0.30874852883483717
+        },
+        {
+          "bin": "0.4\u20130.5",
+          "n": 2169,
+          "predicted": 0.4488699506201487,
+          "observed": 0.38911940986629784
+        },
+        {
+          "bin": "0.5\u20130.6",
+          "n": 1714,
+          "predicted": 0.5485981040149471,
+          "observed": 0.48424737456242706
+        },
+        {
+          "bin": "0.6\u20130.7",
+          "n": 1206,
+          "predicted": 0.6474600146542907,
+          "observed": 0.6077943615257048
+        },
+        {
+          "bin": "0.7\u20130.8",
+          "n": 761,
+          "predicted": 0.7471531642848721,
+          "observed": 0.633377135348226
+        },
+        {
+          "bin": "0.8\u20130.9",
+          "n": 694,
+          "predicted": 0.8544997943223972,
+          "observed": 0.7550432276657061
+        },
+        {
+          "bin": "0.9\u20131.0",
+          "n": 1151,
+          "predicted": 0.9572962696826501,
+          "observed": 0.9278887923544744
+        }
+      ],
+      "GNPS (run 5)": [
+        {
+          "bin": "0.0\u20130.1",
+          "n": 4266,
+          "predicted": 0.025651844007581612,
+          "observed": 0.015471167369901548
+        },
+        {
+          "bin": "0.1\u20130.2",
+          "n": 1048,
+          "predicted": 0.14635026582755578,
+          "observed": 0.07347328244274809
+        },
+        {
+          "bin": "0.2\u20130.3",
+          "n": 772,
+          "predicted": 0.2471200375309335,
+          "observed": 0.11010362694300518
+        },
+        {
+          "bin": "0.3\u20130.4",
+          "n": 620,
+          "predicted": 0.34907836115453184,
+          "observed": 0.18225806451612903
+        },
+        {
+          "bin": "0.4\u20130.5",
+          "n": 592,
+          "predicted": 0.44993090178299694,
+          "observed": 0.21621621621621623
+        },
+        {
+          "bin": "0.5\u20130.6",
+          "n": 541,
+          "predicted": 0.5501112457199621,
+          "observed": 0.28650646950092423
+        },
+        {
+          "bin": "0.6\u20130.7",
+          "n": 569,
+          "predicted": 0.651272477932252,
+          "observed": 0.34797891036906853
+        },
+        {
+          "bin": "0.7\u20130.8",
+          "n": 662,
+          "predicted": 0.7511714232712499,
+          "observed": 0.40181268882175225
+        },
+        {
+          "bin": "0.8\u20130.9",
+          "n": 1015,
+          "predicted": 0.8534979155817546,
+          "observed": 0.5004926108374385
+        },
+        {
+          "bin": "0.9\u20131.0",
+          "n": 3042,
+          "predicted": 0.9642275246825877,
+          "observed": 0.7011834319526628
+        }
+      ]
+    },
+    "importance_gb_chem": [
+      [
+        "li_floor",
+        0.1391995358916506
+      ],
+      [
+        "li",
+        0.045902578717786614
+      ],
+      [
+        "log_n_peaks",
+        0.025021045374103917
+      ],
+      [
+        "md_dev",
+        0.01562511121229641
+      ],
+      [
+        "li_median",
+        0.008502773181804443
+      ],
+      [
+        "links_down",
+        0.00696438350667868
+      ],
+      [
+        "links_up",
+        0.006659061669274213
+      ],
+      [
+        "mz_share",
+        0.006493285213956941
+      ],
+      [
+        "good_link_int",
+        0.004939176532379704
+      ],
+      [
+        "rank_share",
+        0.004086813432592355
+      ],
+      [
+        "iso_parent",
+        0.0036484235779238685
+      ],
+      [
+        "bad_link_int",
+        0.0033598436997140935
+      ],
+      [
+        "iso_child",
+        0.0028191635802950663
+      ],
+      [
+        "bad_diff_share",
+        0.002390488269992367
+      ],
+      [
+        "loss_out",
+        0.0010962947477403118
+      ],
+      [
+        "n_heavier",
+        0.0009365057219949587
+      ],
+      [
+        "loss_common",
+        2.137580487252914e-05
+      ],
+      [
+        "above_precursor",
+        0.0
+      ]
+    ]
+  },
+  "synthetic": {
+    "MassBank": {
+      "noise": {
+        "n_added": 3595,
+        "n_original": 15183,
+        "auc_bits": 0.950641588475948,
+        "auc_position": 0.4011302810395603,
+        "auc_abs_md_dev": 0.9105386239661022,
+        "auc_loss_out": 0.8408085336639863,
+        "auc_bad_diff_share": 0.8282644550576614,
+        "auc_links": 0.8655757111409557,
+        "auc_chem": 0.9641658094840535,
+        "auc_chem_no_position": 0.9581433447499156,
+        "auc_chem_bits": 0.9750826106022061
+      },
+      "noise_weak": {
+        "n_added": 3601,
+        "n_original": 15183,
+        "auc_bits": 0.9412368036182766,
+        "auc_position": 0.40603014051491365,
+        "auc_abs_md_dev": 0.9072057910981169,
+        "auc_loss_out": 0.8421829538191868,
+        "auc_bad_diff_share": 0.8310965381834354,
+        "auc_links": 0.8656281635819363,
+        "auc_chem": 0.9616100403733162,
+        "auc_chem_no_position": 0.958783568045518,
+        "auc_chem_bits": 0.97115553114175
+      },
+      "chimeric": {
+        "n_added": 11687,
+        "n_original": 15183,
+        "auc_bits": 0.5148782751236376,
+        "auc_position": 0.5674223209059057,
+        "auc_abs_md_dev": 0.6098133052563748,
+        "auc_loss_out": 0.5679669245664657,
+        "auc_bad_diff_share": 0.5221169984369298,
+        "auc_links": 0.5257798302144487,
+        "auc_chem": 0.6894730160668802,
+        "auc_chem_no_position": 0.6557638999240779,
+        "auc_chem_bits": 0.6874598538203558
+      }
+    },
+    "GNPS": {
+      "noise": {
+        "n_added": 3436,
+        "n_original": 27035,
+        "auc_bits": 0.8525384461525642,
+        "auc_position": 0.4887142803932212,
+        "auc_abs_md_dev": 0.742068499571439,
+        "auc_loss_out": 0.7182791870926599,
+        "auc_bad_diff_share": 0.7637664698867269,
+        "auc_links": 0.7558343074008534,
+        "auc_chem": 0.877434422415818,
+        "auc_chem_no_position": 0.8520873482892977,
+        "auc_chem_bits": 0.9053734455378736
+      },
+      "noise_weak": {
+        "n_added": 3363,
+        "n_original": 26839,
+        "auc_bits": 0.8784587043785292,
+        "auc_position": 0.48877701670970974,
+        "auc_abs_md_dev": 0.7413951632844819,
+        "auc_loss_out": 0.721283813746172,
+        "auc_bad_diff_share": 0.764458865004179,
+        "auc_links": 0.755369694535505,
+        "auc_chem": 0.8757892917644168,
+        "auc_chem_no_position": 0.8591719101834279,
+        "auc_chem_bits": 0.923703425666049
+      },
+      "chimeric": {
+        "n_added": 18004,
+        "n_original": 26871,
+        "auc_bits": 0.5263779545315997,
+        "auc_position": 0.6805033995191141,
+        "auc_abs_md_dev": 0.5753845138106707,
+        "auc_loss_out": 0.5143528190275342,
+        "auc_bad_diff_share": 0.567254955090798,
+        "auc_links": 0.5289656778953705,
+        "auc_chem": 0.7299267075570213,
+        "auc_chem_no_position": 0.6766011978978683,
+        "auc_chem_bits": 0.7386461258519281
+      }
+    },
+    "GNPS gold": {
+      "noise": {
+        "n_added": 2476,
+        "n_original": 21915,
+        "auc_bits": 0.7784843371566674,
+        "auc_position": 0.434949653106049,
+        "auc_abs_md_dev": 0.6888881332892506,
+        "auc_loss_out": 0.6877422756523311,
+        "auc_bad_diff_share": 0.6831240414481417,
+        "auc_links": 0.6745331592136898,
+        "auc_chem": 0.8063230697101483,
+        "auc_chem_no_position": 0.7888638895984154,
+        "auc_chem_bits": 0.8444274895257304
+      },
+      "noise_weak": {
+        "n_added": 2497,
+        "n_original": 22111,
+        "auc_bits": 0.8562931933679285,
+        "auc_position": 0.4466133273364789,
+        "auc_abs_md_dev": 0.6932324306783807,
+        "auc_loss_out": 0.6863237830129547,
+        "auc_bad_diff_share": 0.6787269955731963,
+        "auc_links": 0.6775930492467223,
+        "auc_chem": 0.8066363820927749,
+        "auc_chem_no_position": 0.7905130224832959,
+        "auc_chem_bits": 0.8986168685766052
+      },
+      "chimeric": {
+        "n_added": 14136,
+        "n_original": 22079,
+        "auc_bits": 0.5315112094392331,
+        "auc_position": 0.6856765105562053,
+        "auc_abs_md_dev": 0.5487609408341344,
+        "auc_loss_out": 0.48902408354185684,
+        "auc_bad_diff_share": 0.5306245777593466,
+        "auc_links": 0.5325550795846976,
+        "auc_chem": 0.7146662558739463,
+        "auc_chem_no_position": 0.6443980611449963,
+        "auc_chem_bits": 0.7208087992561977
+      }
+    }
+  }
+}
