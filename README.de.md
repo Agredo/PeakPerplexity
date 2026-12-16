@@ -8,43 +8,46 @@ PeakPerplexity misst, wie *plausibel* ein Tandem-Massenspektrum (MS/MS) für ein
 
 ### Ergebnisse auf einen Blick
 
-**Kurz gesagt:** Die Idee funktioniert im Prinzip, aber anders als erhofft. Die „Überraschung“ des Modells erkennt unplausible Peaks durchaus, doch beim Bereinigen von Spektren bringt sie kaum mehr als die Peak-Intensität, und bereinigte Spektren werden in der Bibliothekssuche nicht öfter gefunden. Am nützlichsten haben sich einfache Prüfungen erwiesen, die gar kein Modell brauchen: Sie finden echte Fehler selbst in kuratierten Bibliotheken, und fast alle ihre Befunde haben sich bei der Prüfung von Hand bestätigt.
+**Kurz gesagt:** Die Idee funktioniert im Prinzip, aber anders als erhofft. Die „Überraschung“ des Modells erkennt unplausible Peaks durchaus, doch beim Bereinigen von Spektren bringt sie kaum mehr als die Peak-Intensität, und bereinigte Spektren werden in der Bibliothekssuche nicht öfter gefunden. Seit Lauf 13 findet eine Regel ganz ohne Modell (Intensität über dem schwächsten Peak des Spektrums plus Chemie aus m/z) echtes Rauschen sogar besser als Intensität + Bits. Am nützlichsten haben sich einfache Prüfungen erwiesen, die gar kein Modell brauchen: Sie finden echte Fehler selbst in kuratierten Bibliotheken, und fast alle ihre Befunde haben sich bei der Prüfung von Hand bestätigt.
 
 | Frage | Antwort | Wo |
 |---|---|---|
-| Erkennt das Modell eingefügte Rauschpeaks? | **Ja**, viel besser als klassische Maße: AUC 0,91, spektrale Entropie 0,59 | [Lauf 2](#712-lauf-2-7-dezember-2026) |
-| Erkennt es echtes Rauschen (Peaks, die sich in Wiederholungsmessungen nicht wiederfinden)? | **Nur wenig besser als die Intensität allein:** AUC 0,81 → 0,85 | [Bereinigungsregel](#79-bereinigungsregel-v1-intensität--bits-8-dezember-2026) |
-| Verbessert die Bereinigung die Bibliothekssuche? | **Nein.** Die schwächsten Peaks zu entfernen leistet dasselbe | [Lauf 9](#74-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026) |
-| Weist das Modell auf fehlerhafte Spektren in ganzen Bibliotheken hin? | **Als Hinweis, ja:** Wo es zehn und mehr starke Peaks markiert, passt der Präkursor 126-mal so oft nicht zur angegebenen Verbindung | [Lauf 8](#75-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026) |
-| Findet Stufe 2 (FLARE: passt das Spektrum zu seiner Struktur?) falsche Strukturen? | **Grob falsche teilweise** (37 % bei 5 % Fehlalarmen), ähnliche kaum (11 %); chimäre Spektren kaum | [Lauf 10a](#73-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
-| Wirken beide Stufen zusammen besser als eine? | **Nein.** Gegen Spektren derselben Verbindung aus anderen Laboren fügt Stufe 1 der Stufe 2 nichts hinzu | [Lauf 10b](#73-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
-| Ist das neuere maskierte Modell UltraMS besser als DreaMS? | **Es sagt Peaks viel besser vorher, findet Rauschen aber nicht besser:** Echte Peaks kosten 3 statt 9 Bits; eingefügte Rauschpeaks AUC 0,94 statt 0,95, echtes Rauschen zusammen mit der Intensität 0,84 statt 0,85. Neu: Es funktioniert auch im Negativmodus (0,90 und 0,86), den DreaMS nicht bewerten kann. ONNX-Modelle (FP16, INT8, INT4) als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) | [Lauf 11](#72-lauf-11-ultrams-statt-dreams-15-dezember-2026) |
-| Helfen die beiden anderen UltraMS-Modelle (MoNA, Search)? | **Bei der Bibliothekssuche, mit großem Vorbehalt:** In der offenen Suche (ohne Präkursor-Filter) findet Search die richtige Verbindung deutlich öfter als der Cosinus (78 % statt 61 % innerhalb von MassBank); mit Präkursor-Filter hilft MoNA zwischen den Bibliotheken (+9 Punkte). Beide wurden aber auf öffentlichen Bibliotheken trainiert, die diese Spektren enthalten; für Bits bringen sie nichts | [Lauf 12](#71-lauf-12-die-beiden-ultrams-embedding-modelle-15-dezember-2026-neuester-stand) |
-| Was findet echte Fehler am besten? | **Prüfungen ohne Modell:** Präkursor gegen Verbindung und Addukt, Feld für die exakte Masse, starke Peaks weit über dem Präkursor, Intensität bei Massen, die kein Fragment haben kann. Von Hand bestätigt: 123 von 125 Präkursor-Befunden in MassBank, 718 von 949 Spektren in GNPS; von 26 in Lauf 10 vorgeschlagenen Spektren 24 | [Lauf 8](#75-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026), [Lauf 10b](#73-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
+| Erkennt das Modell eingefügte Rauschpeaks? | **Ja**, viel besser als klassische Maße: AUC 0,91, spektrale Entropie 0,59 | [Lauf 2](#713-lauf-2-7-dezember-2026) |
+| Erkennt es echtes Rauschen (Peaks, die sich in Wiederholungsmessungen nicht wiederfinden)? | **Nur wenig besser als die Intensität allein:** AUC 0,81 → 0,85 | [Bereinigungsregel](#710-bereinigungsregel-v1-intensität--bits-8-dezember-2026) |
+| Verbessert die Bereinigung die Bibliothekssuche? | **Nein.** Die schwächsten Peaks zu entfernen leistet dasselbe | [Lauf 9](#75-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026) |
+| Weist das Modell auf fehlerhafte Spektren in ganzen Bibliotheken hin? | **Als Hinweis, ja:** Wo es zehn und mehr starke Peaks markiert, passt der Präkursor 126-mal so oft nicht zur angegebenen Verbindung | [Lauf 8](#76-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026) |
+| Findet Stufe 2 (FLARE: passt das Spektrum zu seiner Struktur?) falsche Strukturen? | **Grob falsche teilweise** (37 % bei 5 % Fehlalarmen), ähnliche kaum (11 %); chimäre Spektren kaum | [Lauf 10a](#74-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
+| Wirken beide Stufen zusammen besser als eine? | **Nein.** Gegen Spektren derselben Verbindung aus anderen Laboren fügt Stufe 1 der Stufe 2 nichts hinzu | [Lauf 10b](#74-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
+| Ist das neuere maskierte Modell UltraMS besser als DreaMS? | **Es sagt Peaks viel besser vorher, findet Rauschen aber nicht besser:** Echte Peaks kosten 3 statt 9 Bits; eingefügte Rauschpeaks AUC 0,94 statt 0,95, echtes Rauschen zusammen mit der Intensität 0,84 statt 0,85. Neu: Es funktioniert auch im Negativmodus (0,90 und 0,86), den DreaMS nicht bewerten kann. ONNX-Modelle (FP16, INT8, INT4) als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) | [Lauf 11](#73-lauf-11-ultrams-statt-dreams-15-dezember-2026) |
+| Helfen die beiden anderen UltraMS-Modelle (MoNA, Search)? | **Bei der Bibliothekssuche, mit großem Vorbehalt:** In der offenen Suche (ohne Präkursor-Filter) findet Search die richtige Verbindung deutlich öfter als der Cosinus (78 % statt 61 % innerhalb von MassBank); mit Präkursor-Filter hilft MoNA zwischen den Bibliotheken (+9 Punkte). Beide wurden aber auf öffentlichen Bibliotheken trainiert, die diese Spektren enthalten; für Bits bringen sie nichts | [Lauf 12](#72-lauf-12-die-beiden-ultrams-embedding-modelle-15-dezember-2026) |
+| Findet das Modell echtes Rauschen besser als Zahlen ohne Modell? | **Nein.** Die Intensität über dem schwächsten Peak des Spektrums plus Chemie allein aus m/z (Massendefekt, mögliche Verluste, Verbindungen zwischen Peaks) schlagen Intensität + Bits: AUC 0,87 statt 0,83 (MassBank), 0,88 statt 0,83 (GNPS); die Bits bringen obendrauf höchstens 0,006. Die Chemie gibt auch ein erstes Signal für chimäre Spektren (0,64–0,68, Bits 0,51–0,53), aber nur für eine zufällige zweite Verbindung | [Lauf 13](#71-lauf-13-rauschen-ohne-modell-16-dezember-2026-neuester-stand) |
+| Was findet echte Fehler am besten? | **Prüfungen ohne Modell:** Präkursor gegen Verbindung und Addukt, Feld für die exakte Masse, starke Peaks weit über dem Präkursor, Intensität bei Massen, die kein Fragment haben kann. Von Hand bestätigt: 123 von 125 Präkursor-Befunden in MassBank, 718 von 949 Spektren in GNPS; von 26 in Lauf 10 vorgeschlagenen Spektren 24 | [Lauf 8](#76-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026), [Lauf 10b](#74-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026) |
 
 **Was das für das Projekt bedeutet:**
-- **Das Ziel verschiebt sich vom Bereinigen zur Qualitätskontrolle.** Der ursprüngliche Plan war, mit dem Modell Rauschen zu entfernen. Das funktioniert, aber die Intensität allein leistet fast dasselbe, und die Bibliothekssuche wird nicht besser. Der eigentliche Nutzen liegt darin, fehlerhafte *Einträge* zu finden: falsche Präkursoren, falsche exakte Massen, Rauschspektren, Spektren unter einer anderen Verbindung.
+- **Das Ziel verschiebt sich vom Bereinigen zur Qualitätskontrolle.** Der ursprüngliche Plan war, mit dem Modell Rauschen zu entfernen. Das funktioniert, aber die Intensität allein leistet fast dasselbe, eine Regel ohne Modell leistet mehr (Lauf 13), und die Bibliothekssuche wird nicht besser. Der eigentliche Nutzen liegt darin, fehlerhafte *Einträge* zu finden: falsche Präkursoren, falsche exakte Massen, Rauschspektren, Spektren unter einer anderen Verbindung.
 - **Das nützlichste Ergebnis ist `peakperplexity check`** (.NET, ohne Modell, etwa 4 Sekunden für ganz MassBank). Es schreibt einen Bericht je Beiträger für Kuratoren ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)). Unter seinen Befunden: 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse und 1.084 MassBank-Spektren mit mindestens 10 % ihrer Intensität bei unmöglichen Massen.
 - **Die Modelle sind eine optionale Ergänzung, nicht der Kern.**
   - DreaMS (Stufe 1) markiert unplausible starke Peaks.
   - FLARE (Stufe 2) weist auf Spektren hin, die unter einer anderen Verbindung gespeichert sind, deren Massen aber trotzdem passen. Das kann keine Prüfung ohne Strukturmodell sehen.
   - Beide liefern geordnete Listen zum Anschauen, keine Urteile.
   - UltraMS (Lauf 11) kann DreaMS dort vertreten, wo DreaMS nicht einsetzbar ist: im Negativmodus und bei m/z bis 2.000. Im Positivmodus ist es nicht besser.
-- **Die Kompressionsidee ist halb bestätigt.** Ein gelerntes Modell misst Plausibilität viel besser als klassische Maße, reicht aber weder für eine genaue Qualitätsnote noch zum Bereinigen. Eine echte Likelihood (ein autoregressives statt eines maskierten Modells) wurde nicht getestet. Auch ein weit besseres maskiertes Modell (UltraMS, Lauf 11) findet Rauschen nicht besser; die Grenze scheint also eher in der Aufgabe zu liegen als im Modell: Schwache echte Peaks und Rauschen sehen sich ähnlich.
-- **Sinnvolle nächste Schritte:** die bestätigten Befunde an MassBank und GNPS melden, die NuGet-Pakete veröffentlichen, erklärte Intensität und FLARE in `check` einbauen.
+  - Zum Bereinigen wird das Modell nicht mehr gebraucht: Der Kandidat für Regel v2 aus Lauf 13 nutzt nur Intensität, Rauschboden und Chemie aus m/z.
+- **Die Kompressionsidee ist halb bestätigt.** Ein gelerntes Modell misst Plausibilität viel besser als klassische Maße, reicht aber weder für eine genaue Qualitätsnote noch zum Bereinigen. Eine echte Likelihood (ein autoregressives statt eines maskierten Modells) wurde nicht getestet. Auch ein weit besseres maskiertes Modell (UltraMS, Lauf 11) findet Rauschen nicht besser; die Grenze scheint also eher in der Aufgabe zu liegen als im Modell: Schwache echte Peaks und Rauschen sehen sich ähnlich. Lauf 13 korrigiert das zum Teil: Zahlen ohne Modell erreichen 0,87–0,89; ein guter Teil der Grenze lag also darin, worauf der Score schaut, nicht in der Aufgabe.
+- **Sinnvolle nächste Schritte:** die bestätigten Befunde an MassBank und GNPS melden, die NuGet-Pakete veröffentlichen, erklärte Intensität und FLARE in `check` einbauen und den Kandidaten für Regel v2 (ohne Modell) nach .NET bringen. Weiter: eine Grundwahrheit aus Rohdaten und ein Diskriminator statt eines Vorhersagers ([Abschnitt 6](#über-die-überraschung-hinaus-drei-ideen-nach-lauf-13-noch-nicht-getestet)).
 
-> **Status:** Proof of Concept, bisher 12 Läufe. Die Stufen 1 und 2 laufen als GitHub Actions auf öffentlichen MassBank-, GNPS- und MassSpecGym-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
+> **Status:** Proof of Concept, bisher 13 Läufe. Die Stufen 1 und 2 laufen als GitHub Actions auf öffentlichen MassBank-, GNPS- und MassSpecGym-Daten; die Ergebnisse werden nach jedem Lauf hier ergänzt ([Abschnitt 7](#7-ergebnisse)). Neuester Stand:
 > - Eingefügte Rauschpeaks in kuratierten Spektren werden mit AUC 0,91 gefunden (spektrale Entropie: 0,59), einzelne Rauschpeaks mit 0,95.
 > - Bei **echtem** Rauschen (Peaks, die nur in einer von mehreren Wiederholungsmessungen vorkommen) erreicht die Intensität allein 0,81, Intensität + Bits 0,85.
-> - Daraus eine Bereinigungsregel ([Abschnitt 7.9](#79-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
-> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.8](#78-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
-> - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.6](#76-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
-> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.5](#75-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
-> - **Lauf 9: Für die Bibliothekssuche fügt das Modell der Intensität nichts hinzu** ([Abschnitt 7.4](#74-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026)). Mit Kosinus- und Entropie-Ähnlichkeit steht die richtige Verbindung mit und ohne `clean` gleich oft auf Platz 1 (innerhalb eines halben Prozentpunkts), in MassBank, in GNPS und über beide hinweg, mit und ohne Präkursor-Filter. Wo jeder Peak zählt (binäre Ähnlichkeit) und rohe GNPS-Spektren beteiligt sind, hilft die Bereinigung der Bibliotheksseite, in der offenen Suche um bis zu 4,4 Punkte, aber gleich viele der schwächsten Peaks zu entfernen hilft genauso. Der Wert des Modells liegt in den Markierungen starker Peaks und vor allem in den Prüfungen ohne Modell.
-> - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.7](#77-lauf-6-achtmal-schneller-9-dezember-2026)).
-> - **Lauf 10: Stufe 2, passt das Spektrum zur angegebenen Struktur?** ([Abschnitt 7.3](#73-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026)) [FLARE](https://github.com/Agredo/FLARE.Net) ordnet die angegebene Struktur unter Kandidaten mit derselben Summenformel ein. Auf Molekülen, die es nie gesehen hat, erkennt es bei 5 % Fehlalarmen 37 % der zufälligen falschen Strukturen, aber nur 11 % der ähnlichen. In MassBank und GNPS, geprüft gegen Spektren derselben Verbindung von anderen Beiträgern bei ähnlicher Energie, sind FLAREs Markierungen unter Spektren, die zu keinem davon passen, 4-mal so häufig; Stufe 1 fügt der Stufe 2 aber nichts hinzu. Eine neue Prüfung ohne Modell, die Intensität bei Massen, die kein Fragment der Verbindung haben kann, ist dort 160-mal so häufig und gehört jetzt zu `check`. Von 26 vorgeschlagenen und von Hand geprüften Spektren zeigen 24 ein echtes oder sehr wahrscheinliches Problem, 13 davon sehr wahrscheinlich eine andere Verbindung, deren Präkursor trotzdem passt.
-> - **Lauf 11: UltraMS statt DreaMS?** ([Abschnitt 7.2](#72-lauf-11-ultrams-statt-dreams-15-dezember-2026)) [UltraMS](https://github.com/Dsadd4/UltraMS) ist ein neueres, größeres maskiertes Modell, trainiert auf 160 Millionen Spektren beider Ionenmodi. Als ONNX exportiert (FP16 412 MB, INT8 210 MB, INT4 137 MB, [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)) und auf denselben 7.913 Spektren geprüft wie DreaMS: Es sagt echte Peaks viel besser vorher (3,1 statt 9,0 Bits pro Peak), findet Rauschen aber nicht besser (eingefügte Rauschpeaks AUC 0,94 statt 0,95, echtes Rauschen zusammen mit der Intensität 0,84 statt 0,85, verrauschte Spektren deutlich schlechter). Neu: Es funktioniert auch im Negativmodus (eingefügtes Rauschen 0,90, echtes Rauschen 0,86 mit Intensität), den DreaMS nicht bewerten kann. In .NET mit denselben Zahlen wie in Python.
-> - **Lauf 12: die beiden UltraMS-Embedding-Modelle** ([Abschnitt 7.1](#71-lauf-12-die-beiden-ultrams-embedding-modelle-15-dezember-2026-neuester-stand)). MoNA contrastive und Search liefern einen Vektor pro Spektrum für die Ähnlichkeitssuche; als ONNX exportiert (FP16, INT8, INT4) und in .NET. In der Bibliothekssuche aus Lauf 9 findet Search in der offenen Suche die richtige Verbindung viel öfter als der Cosinus (+14 bis +18 Punkte), MoNA hilft mit Präkursor-Filter zwischen MassBank und GNPS (+4 bis +9 Punkte). Beide wurden auf öffentlichen Bibliotheken trainiert, die diese Spektren enthalten; der Gewinn kann also zum Teil Erinnerung sein. Ein fairer Test braucht ungesehene Spektren.
+> - Daraus eine Bereinigungsregel ([Abschnitt 7.10](#710-bereinigungsregel-v1-intensität--bits-8-dezember-2026)): Sie entfernt etwa die Hälfte der nicht reproduzierbaren Peaks (alte Regel: 18 %) bei 6,5 % der reproduzierbaren. Angepasst überwiegend an QTOF-Daten.
+> - Geprüft an 274 Replikatgruppen, die sie nie gesehen hatte, aus MassBank und erstmals aus GNPS ([Abschnitt 7.9](#79-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Ihre Rangfolge hält (AUC 0,83, so gut wie eine an diesen Daten angepasste Regel), aber in rohen GNPS-Spektren sind schwache Peaks öfter echt, dort passt eine höhere Schwelle. Starke Peaks (ab 5 %) werden jetzt nur noch markiert, nie entfernt.
+> - Lauf 7 hat die ganze GNPS-Kernbibliothek bewertet (12.194 Spektren, [Abschnitt 7.7](#77-lauf-7-die-ganze-gnps-kernbibliothek-9-dezember-2026)): Mit der Einstellung für rohe Bibliotheken entfernt `clean` ein Viertel der Peaks (2,4 % der Intensität), und 3.991 Spektren enthalten starke, aber unplausible Peaks; die extremen Fälle sehen nach falschen oder verunreinigten Spektren aus.
+> - Lauf 8 hat die ganze MassBank-Bibliothek bewertet (63.117 Spektren, [Abschnitt 7.6](#76-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)). Zwei Prüfungen, die das Modell nicht benutzen, bestätigen die Markierungen: Wo das Modell zehn oder mehr starke Peaks markiert, passt die Präkursor-m/z 126-mal so oft nicht zur angegebenen Verbindung wie in unmarkierten MassBank-Spektren, und starke Peaks weit über dem Präkursor sind 62-mal so häufig. Daraus eine [Prüfliste](results/review/review_list.csv) mit 415 Spektren für Kuratoren und eine [Liste mit 7.125 Befunden in den Metadaten](results/review/metadata_issues.csv), z. B. 6.166 MassBank-Einträge mit der mittleren Molmasse im Feld für die exakte Masse.
+> - **Lauf 9: Für die Bibliothekssuche fügt das Modell der Intensität nichts hinzu** ([Abschnitt 7.5](#75-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026)). Mit Kosinus- und Entropie-Ähnlichkeit steht die richtige Verbindung mit und ohne `clean` gleich oft auf Platz 1 (innerhalb eines halben Prozentpunkts), in MassBank, in GNPS und über beide hinweg, mit und ohne Präkursor-Filter. Wo jeder Peak zählt (binäre Ähnlichkeit) und rohe GNPS-Spektren beteiligt sind, hilft die Bereinigung der Bibliotheksseite, in der offenen Suche um bis zu 4,4 Punkte, aber gleich viele der schwächsten Peaks zu entfernen hilft genauso. Der Wert des Modells liegt in den Markierungen starker Peaks und vor allem in den Prüfungen ohne Modell.
+> - Seit Lauf 6 ist die Bewertung etwa achtmal schneller (mehrere verdeckte Peaks pro Durchlauf), bei gleicher Qualität ([Abschnitt 7.8](#78-lauf-6-achtmal-schneller-9-dezember-2026)).
+> - **Lauf 10: Stufe 2, passt das Spektrum zur angegebenen Struktur?** ([Abschnitt 7.4](#74-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026)) [FLARE](https://github.com/Agredo/FLARE.Net) ordnet die angegebene Struktur unter Kandidaten mit derselben Summenformel ein. Auf Molekülen, die es nie gesehen hat, erkennt es bei 5 % Fehlalarmen 37 % der zufälligen falschen Strukturen, aber nur 11 % der ähnlichen. In MassBank und GNPS, geprüft gegen Spektren derselben Verbindung von anderen Beiträgern bei ähnlicher Energie, sind FLAREs Markierungen unter Spektren, die zu keinem davon passen, 4-mal so häufig; Stufe 1 fügt der Stufe 2 aber nichts hinzu. Eine neue Prüfung ohne Modell, die Intensität bei Massen, die kein Fragment der Verbindung haben kann, ist dort 160-mal so häufig und gehört jetzt zu `check`. Von 26 vorgeschlagenen und von Hand geprüften Spektren zeigen 24 ein echtes oder sehr wahrscheinliches Problem, 13 davon sehr wahrscheinlich eine andere Verbindung, deren Präkursor trotzdem passt.
+> - **Lauf 11: UltraMS statt DreaMS?** ([Abschnitt 7.3](#73-lauf-11-ultrams-statt-dreams-15-dezember-2026)) [UltraMS](https://github.com/Dsadd4/UltraMS) ist ein neueres, größeres maskiertes Modell, trainiert auf 160 Millionen Spektren beider Ionenmodi. Als ONNX exportiert (FP16 412 MB, INT8 210 MB, INT4 137 MB, [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)) und auf denselben 7.913 Spektren geprüft wie DreaMS: Es sagt echte Peaks viel besser vorher (3,1 statt 9,0 Bits pro Peak), findet Rauschen aber nicht besser (eingefügte Rauschpeaks AUC 0,94 statt 0,95, echtes Rauschen zusammen mit der Intensität 0,84 statt 0,85, verrauschte Spektren deutlich schlechter). Neu: Es funktioniert auch im Negativmodus (eingefügtes Rauschen 0,90, echtes Rauschen 0,86 mit Intensität), den DreaMS nicht bewerten kann. In .NET mit denselben Zahlen wie in Python.
+> - **Lauf 12: die beiden UltraMS-Embedding-Modelle** ([Abschnitt 7.2](#72-lauf-12-die-beiden-ultrams-embedding-modelle-15-dezember-2026)). MoNA contrastive und Search liefern einen Vektor pro Spektrum für die Ähnlichkeitssuche; als ONNX exportiert (FP16, INT8, INT4) und in .NET. In der Bibliothekssuche aus Lauf 9 findet Search in der offenen Suche die richtige Verbindung viel öfter als der Cosinus (+14 bis +18 Punkte), MoNA hilft mit Präkursor-Filter zwischen MassBank und GNPS (+4 bis +9 Punkte). Beide wurden auf öffentlichen Bibliotheken trainiert, die diese Spektren enthalten; der Gewinn kann also zum Teil Erinnerung sein. Ein fairer Test braucht ungesehene Spektren.
+> - **Lauf 13: Rauschen ohne Modell?** ([Abschnitt 7.1](#71-lauf-13-rauschen-ohne-modell-16-dezember-2026-neuester-stand)). Eine Handvoll Zahlen, allein aus den Peaks berechnet (Intensität über dem schwächsten Peak des Spektrums; Massendefekt gegenüber dem des Präkursors, mögliche Verluste, Verbindungen über häufige Neutralverluste und Isotope), gegen die DreaMS-Bits auf der Replikat-Grundwahrheit der Läufe 4 und 5. Eine logistische Regel darauf, ganz ohne Modell (Kandidat für Regel v2), erreicht auf Gruppen, an die sie nicht angepasst wurde, AUC 0,87 (MassBank) und 0,88 (GNPS), gegen 0,83 und 0,83 für Intensität + Bits; die Bits bringen obendrauf höchstens 0,006. Die stärkste einzelne Zahl ist die Intensität über dem Boden. Bei eingefügten Peaks ist die Chemie so gut wie die Bits und gibt ein erstes Signal für chimäre Spektren (mit einer zufälligen zweiten Verbindung). Nahe an Spectral Denoising (Kong et al. 2025), hier ohne Summenformel. Noch nicht in .NET.
 > - Chimäre Spektren erkennen weder das Modell noch Stufe 2 (Lauf 10); bei falschen Präkursoren hilft eine einfache Massenprüfung gegen die angegebene Verbindung (Lauf 8).
 > - **Neu:** Die Prüfungen ohne Modell gibt es auch in .NET, seit Lauf 10 auch die Intensität bei unmöglichen Massen. `peakperplexity check` liest jede MGF- oder MSP-Bibliothek und braucht kein Modell; ganz MassBank (rund 80.000 Spektren) dauert 3 bis 4 Sekunden. Die Ergebnisse stimmen bei 100 % der MassBank- und 99,9 % der GNPS-Spektren mit der Python-Referenz überein. Mit `--report` schreibt es einen Bericht für Kuratoren ([MassBank](results/review/check_massbank.md), [GNPS](results/review/check_gnps.md)); mit `--model` kommen die Markierungen des Modells und die Prüfliste dazu. Bibliothek und Werkzeug werden als NuGet-Pakete gebaut, aber noch nicht veröffentlicht ([Abschnitt 9.2](#92-onnx-modelle-und-net)).
 > - Das Modell läuft über ONNX in **.NET** (8 und 4 Bit, 73–117 MB) mit denselben Zahlen wie in Python ([Abschnitt 9.2](#92-onnx-modelle-und-net)); die Modelle gibt es als [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/onnx-models-v2). Seit Lauf 11 auch UltraMS (137–412 MB, [Release](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1)).
@@ -64,7 +67,7 @@ Der Text beginnt ganz einfach und wird Schritt für Schritt technischer. Man kan
 | [3. Vorhersage ist Kompression](#3-vorhersage-ist-kompression) | Interessierte | Wahrscheinlichkeit, Bits, arithmetische Kodierung |
 | [4. Zwei Arten, ein Modell zu trainieren](#4-zwei-arten-ein-modell-zu-trainieren) | Interessierte | Maskiert, autoregressiv und beides zusammen |
 | [5. Das Ausgangsmodell: DreaMS](#5-das-ausgangsmodell-dreams) | Fachleute | Daten, Architektur, Trainingsziele |
-| [6. Der Ansatz von PeakPerplexity](#6-der-ansatz-von-peakperplexity) | Fachleute | Die drei Stufen mit Formeln |
+| [6. Der Ansatz von PeakPerplexity](#6-der-ansatz-von-peakperplexity) | Fachleute | Die drei Stufen mit Formeln, und Ideen darüber hinaus |
 | [7. Ergebnisse](#7-ergebnisse) | alle | Was erkannt wurde und was nicht, mit Beispielspektren |
 | [8. Offene Fragen, Risiken, Validierung](#8-offene-fragen-risiken-und-validierung) | Fachleute | Was schiefgehen kann und wie wir es prüfen |
 | [9. Umsetzung und Fahrplan](#9-umsetzung-und-fahrplan) | Entwickler | Python, GitHub Actions, ONNX, .NET |
@@ -333,7 +336,7 @@ Die Kombination beider Achsen ergibt eine einfache Einteilung:
 | **Spektrum plausibel** | ✅ in Ordnung | ⚠️ Verdacht auf falsche Annotation |
 | **Spektrum unplausibel** | ⚠️ Rauschen, Struktur vermutlich trotzdem richtig | ❌ Kandidat zum Aussortieren |
 
-Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ ist der eigenständige Teil dieses Projekts. Lauf 10 prüft sie ([Abschnitt 7.3](#73-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026)):
+Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ ist der eigenständige Teil dieses Projekts. Lauf 10 prüft sie ([Abschnitt 7.4](#74-lauf-10-stufe-2-passt-das-spektrum-zur-angegebenen-struktur-10-dezember-2026)):
 
 - **Umsetzung:** FLAREs Werte sind nur innerhalb eines Spektrums vergleichbar, deshalb nutzt Stufe 2 das *Perzentil* der angegebenen Struktur unter Kandidatenstrukturen mit derselben Summenformel. Die erklärte Intensität (der Anteil der Intensität, den Teilformeln der angegebenen Summenformel erklären) dient als zweites Signal ohne Modell.
 - **Ergebnis:** Gegen Spektren derselben Verbindung von anderen Beiträgern bei ähnlicher Energie markiert Stufe 2 (FLARE) Spektren, die zu keinem davon passen, 4-mal so oft wie übereinstimmende; Stufe 1 fügt dem aber nichts hinzu (12,3 % abweichende Spektren mit beiden Markierungen, 11,4 % nur mit Stufe 2, 2,9 % ohne). Grob falsche Strukturen werden gefunden, ähnliche und chimäre Spektren kaum. Die stärksten Signale sind zwei Prüfungen ohne Modell: erklärte Intensität und Intensität bei unmöglichen Massen.
@@ -345,6 +348,43 @@ Diese Kombination aus „Spektrum allein“ und „Spektrum gegeben Struktur“ 
 - Gewinn: echte, normierte Bits pro Spektrum in **einem** Durchlauf statt einem pro Peak.
 - Nebenprodukt: ein echter **neuronaler Kompressor für Spektralbibliotheken**. Damit lässt sich die Idee aus Abschnitt 3 sehr anschaulich demonstrieren.
 
+### Über die Überraschung hinaus: drei Ideen (nach Lauf 13, noch nicht getestet)
+
+Die Läufe 4 bis 13 zeigen in dieselbe Richtung. Fehler finden **Konsistenzprüfungen** zwischen unabhängigen Quellen: das Spektrum gegen seine Metadaten, gegen die Chemie, gegen andere Labore. Die Überraschung eines einzelnen allgemeinen Modells misst vor allem, wie *typisch* ein Spektrum ist, nicht ob es *stimmt*. Lauf 13 ergänzt: Zahlen ohne Modell (Rauschboden, Massendefekt, mögliche Verluste) finden echtes Rauschen besser als die Bits ([Abschnitt 7.1](#71-lauf-13-rauschen-ohne-modell-16-dezember-2026-neuester-stand)). Daraus folgen drei Ideen; keine ist bisher getestet.
+
+**Idee 1: ein Diskriminator statt eines Vorhersagers (ELECTRA für Spektren).**
+- **Warum.** DreaMS und UltraMS haben gelernt *vorherzusagen*, wo ein verdeckter Peak liegt, als Verteilung über Tausende m/z-Bins. Lauf 11 hat gezeigt: Viel besser vorherzusagen findet Rauschen nicht besser. Fehler zu finden ist eine andere Aufgabe: zu entscheiden, ob ein Peak zu diesem Spektrum und diesem Eintrag *gehört*.
+- **Das Vorbild aus der Sprachverarbeitung.** ELECTRA (Clark et al., 2020) ersetzt einige Tokens durch plausible, die ein kleines maskiertes Modell (der *Generator*) vorschlägt, und trainiert ein zweites Netz (den *Diskriminator*) darauf, für jedes Token zu sagen, ob es echt oder ersetzt ist. Bei gleicher Rechenzeit lernt es besser als maskiertes Modellieren, weil jedes Token ein Trainingssignal liefert, nicht nur die 15 %, die verdeckt waren.
+- **Für Spektren:**
+  - *Generator:* DreaMS oder UltraMS, schon als ONNX exportiert, schlagen für verdeckte Stellen plausible Peaks vor. Die Fälschungen sind dann nicht zufällig, anders als die leichten Rauschpeaks der Läufe 1 bis 4.
+  - *Weitere Negativbeispiele* aus den echten Fehlerarten, die in den Läufen 8 und 10 von Hand gefunden wurden:
+    - Fragmente einer zweiten Verbindung im Isolationsfenster (Ko-Isolation);
+    - der Präkursor des M+1-Isotops oder eines anderen Addukts;
+    - die mittlere statt der monoisotopischen Masse;
+    - verschobene Massen, ein Isomer, die falsche Ladung.
+  - *Eingabe:* die Peaks plus die Metadaten (Präkursor-m/z, Addukt, Formel oder Struktur, Kollisionsenergie, Gerät).
+  - *Ausgabe, in einem Durchlauf:* p(fremd) je Peak und p(inkonsistent) je Eintrag.
+  - Damit würden Stufe 1, Stufe 2 und die Prüfungen von `check` in einem Modell zusammenfinden, trainiert am Katalog echter Fehler.
+- **Verwandte Arbeiten.** Für MALDI-TOF-Spektren wurde ein Transformer als Peak-Diskriminator vortrainiert, mit Peaks, die zwischen Spektren vertauscht wurden (Maldi Transformer, De Waele et al. 2025). Für die Qualitätskontrolle von MS/MS-Spektren haben wir das nicht gefunden (kurze Recherche).
+- **Risiken und Aufwand.**
+  - Der Diskriminator kann die Eigenheiten des Generators lernen statt echter Fehler; deshalb die echten Fehlerarten als Negativbeispiele.
+  - Bewertet werden muss er an dem, was es schon gibt: der Replikat-Grundwahrheit (Läufe 4, 5), den realistischen chimären Spektren aus Lauf 10a und der Evidenz aus Lauf 10b.
+  - Ein Diskriminator kann klein sein (einige Millionen Parameter), das Training braucht aber eine GPU oder einen langen CPU-Lauf.
+
+**Idee 2: eine bessere Grundwahrheit aus Rohdaten.**
+- **Singleton heißt nicht Rauschen.** Lauf 4 hat 5.514 „uneindeutige“ Peaks, gefunden in einigen, aber weniger als der Hälfte der anderen Replikate: Schwache echte Peaks werden zufällig gefunden. Ein Modell mit latenten Klassen würde die Labels korrigieren: Ein echter Peak hat eine Nachweiswahrscheinlichkeit, die von seiner Intensität abhängt, Rauschen wiederholt sich nicht. Es würde auch schätzen, wie hoch eine AUC überhaupt werden kann.
+- **Rohdaten auf MassIVE liefern Labels für Millionen Peaks**, auch von Orbitrap-Geräten und aus rohen Spektren (Fahrplan Punkt 14):
+  - *Verdünnungsreihen:* Echte Fragmente werden zusammen mit dem Präkursor schwächer, Rauschen nicht. Kong et al. (2025) haben mit 240 Standards in 13 Verdünnungsstufen verglichen.
+  - *Ko-Elution:* Ein echtes Fragment folgt dem Chromatogramm seines Präkursors. MS2Purifier (Xing et al. 2021) korreliert beide aus DIA-Daten, DNMS2Purifier (Zhao et al. 2023) über die Proben einer Studie hinweg.
+  - *Präkursor-Reinheit aus dem MS1-Scan:* der Anteil des gewählten Präkursors an der Intensität im Isolationsfenster (msPurity, Lawson et al. 2017). Ein kostenloses Label für chimäre Spektren.
+  - *Absolute Intensitäten und Rauschniveaus* aus den Rohdateien: das echte Signal-Rausch-Verhältnis, für das die „Intensität über dem Boden“ aus Lauf 13 nur ein Ersatz ist.
+
+**Idee 3: ein Likelihood-Verhältnis statt roher Bits (Kompression, korrigiert).**
+- **Das Problem:** Neuheit ist nicht Fehler ([Abschnitt 8.2](#82-risiken)). Carotinoide, Triple-Quadrupole und Fragmente unter m/z 50 wirken verdächtig, weil sie selten sind, nicht weil sie falsch sind.
+- **Bekannt aus Bildmodellen:** Serrà et al. (2020) haben gezeigt, dass die Likelihood generativer Modelle davon dominiert wird, wie komplex die Eingabe ist. Ihre Korrektur zieht die Länge ab, die ein gewöhnlicher Kompressor für dieselbe Eingabe braucht; das ergibt ein Likelihood-Verhältnis.
+- **Für Spektren:** Score = Bits(DreaMS) − Bits(ein einfaches Hintergrundmodell), z. B. ein Massendefekt-Prior je Gerät und m/z-Bereich. Was nur überrascht, weil es selten ist, überrascht beide Modelle und hebt sich auf. Das bewahrt die Kompressionsidee aus [Abschnitt 3](#3-vorhersage-ist-kompression) und lässt sich auf den gespeicherten Peaks ohne neuen Modelllauf testen.
+- **Passt dazu: vier Felder je Peak statt je Spektrum.** Ein Peak, der allgemein plausibel ist (Bits oder Chemie), aber von der angegebenen Struktur nicht erklärt wird (Teilformeln, Fragmentierungsbaum), weist auf eine mitisolierte Verbindung hin. Das ist die Fehlerart, die die Stufen 1 und 2 bisher kaum gefunden haben.
+
 ---
 
 ## 7. Ergebnisse
@@ -353,9 +393,86 @@ Die Ergebnisse werden nach jedem Lauf hier ergänzt. Die Rohzahlen je Lauf liege
 
 **So liest man die Beispielspektren:** Jede senkrechte Linie ist ein Peak, ihre Höhe ist die relative Intensität. Die Farbe zeigt, wie überrascht das Modell von diesem Peak ist: hellblau = erwartet, dunkelblau = überraschend, grau = Basispeak (nicht bewertet, wie im DreaMS-Training). Zahlen über Peaks sind ihre Bits; über der Markierung „no knowledge“ an der Farbskala (14,3 Bits exakt in Lauf 1, 12,0 Bits tolerant ab Lauf 2) liegt das Modell schlechter als blindes Raten. ▼ markiert Peaks, die wir absichtlich eingefügt haben. Der graue Bereich ist m/z unter 50. Beispielspektren für eingebaute Fehler zeigen immer den *typischen* Fall: das Spektrum, dessen Trennung dem Median über alle Spektren am nächsten liegt.
 
-### 7.1 Lauf 12: die beiden UltraMS-Embedding-Modelle (15. Dezember 2026, neuester Stand)
+### 7.1 Lauf 13: Rauschen ohne Modell? (16. Dezember 2026, neuester Stand)
 
-Neben dem Unsupervised-Modell aus [Lauf 11](#72-lauf-11-ultrams-statt-dreams-15-dezember-2026) gibt es von UltraMS zwei Checkpoints, die für Spektrenähnlichkeit weiter trainiert wurden: **MoNA contrastive** (Spektren desselben Moleküls aus der MoNA-Bibliothek zusammengezogen; 1.024 Zahlen pro Spektrum, höchstens 100 Peaks) und **Search** (Training von Spektrum zu Spektrum für die UltraAtlas-Suche der Autoren; 512 Zahlen, 150 Peaks). Beide machen aus einem Spektrum einen Vektor; zwei Spektren werden über den Cosinus ihrer Vektoren verglichen. Lauf 12 exportiert sie nach ONNX und fragt, was sie PeakPerplexity bringen: als Peak-Modelle (Bits) und beim Finden der Verbindung eines Spektrums in einer Bibliothek, dem Aufbau aus [Lauf 9](#74-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026). Alle 75.311 Spektren der Läufe 7 und 8 einzubetten dauerte auf 20 kostenlosen Rechnern 10 bis 20 Minuten. Details: [`results/run12/summary.md`](results/run12/summary.md), ONNX-Prüfungen in [`onnx/results_ultrams_embed/`](onnx/results_ultrams_embed/); Skripte: [`export_ultrams_embed.py`](onnx/export_ultrams_embed.py), [`embed_library.py`](scripts/embed_library.py), [`embed_search.py`](scripts/embed_search.py).
+Die Läufe 4, 5 und 11 haben eine Frage offen gelassen. Bei echtem Rauschen bringen die Bits nur wenig über die Intensität hinaus, und ein weit besserer Vorhersager (UltraMS) ändert daran nichts. Liegt die Grenze in der Aufgabe oder darin, worauf der Score schaut? Lauf 13 bildet aus den gespeicherten Peaks der Läufe 4 und 5 eine Handvoll Zahlen, die gar kein Modell brauchen, und stellt sie auf genau denselben Peaks den DreaMS-Bits gegenüber. Es lief kein Modell; das Skript braucht auf einem kostenlosen Rechner etwa 2 Minuten. Details: [`results/run13/summary.md`](results/run13/summary.md); Skript: [`scripts/noise_features.py`](scripts/noise_features.py).
+
+**Die Merkmale.** Sie nutzen nur m/z, relative Intensität und die Präkursor-m/z; keine Summenformel, keine Struktur.
+- **Intensität über dem Boden:** log10 der Intensität des Peaks über dem schwächsten Peak desselben Spektrums. Die relative Intensität misst einen Peak am Basispeak. Ob ein schwacher Peak echt ist, hängt aber von seinem Abstand zum Rauschniveau ab, und der schwächste Peak, den ein Spektrum behält, ist ein grober Ersatz für dieses Niveau.
+- **Chemie aus m/z:**
+  - der Massendefekt gegenüber dem des Präkursors, skaliert mit m/z (ein Fragment behält einen Teil der Atome des Präkursors, sein Massendefekt ist daher ungefähr proportional);
+  - ob der Verlust zum Präkursor für eine neutrale Summenformel möglich ist: sein Abstand zum Band der Massendefekte, die plausible CHNOPS-Formeln bei dieser Nominalmasse haben;
+  - der Anteil der Massendifferenzen unter 150 Da zu schwereren Peaks, die keine neutrale Formel haben kann;
+  - Verbindungen zu anderen Peaks über 25 häufige Neutralverluste (H2O, NH3, CO, CO2, Hexose …) und 13C-Isotopenpartner.
+- **Zwei Modelle:**
+  - eine logistische Regel auf zehn dieser Merkmale, ohne Bits (**Kandidat für Regel v2**, eine Formel wie Regel v1, die .NET berechnen kann; Koeffizienten in [`rule_v2_candidate.json`](results/run13/rule_v2_candidate.json));
+  - Gradient Boosting auf allen Merkmalen, um zu sehen, wie viel sie höchstens tragen.
+  
+  Beide wurden auf den MassBank-Gruppen aus Lauf 4 angepasst und unverändert auf den Gruppen aus Lauf 5 getestet, wie in Lauf 5.
+
+**Echtes Rauschen: Replikatgruppen.**
+
+| Merkmale | MassBank, neue Gruppen: AUC | GNPS: AUC | Gefundene Singletons bei 5 % der reproduzierbaren Peaks (MassBank / GNPS) |
+|---|---|---|---|
+| Intensität allein | 0,79 | 0,77 | 20 % / 15 % |
+| Intensität + DreaMS-Bits (Regel v1, auf denselben Peaks neu angepasst) | 0,83 | 0,83 | 39 % / 34 % |
+| Intensität + Intensität über dem Boden (ohne Modell) | 0,83 | 0,85 | 24 % / 31 % |
+| **Kandidat Regel v2: Intensität, Boden und Chemie (ohne Modell)** | **0,87** | **0,88** | **44 % / 38 %** |
+| Kandidat Regel v2 + DreaMS-Bits | 0,88 | 0,88 | 47 % / 39 % |
+| Gradient Boosting, ohne Modell | 0,89 | 0,86 | 47 % / 35 % |
+| Gradient Boosting + DreaMS-Bits | 0,89 | 0,86 | 49 % / 38 % |
+
+*Getestet auf den 243 MassBank-Gruppen (6.849 Singletons, 24.288 reproduzierbare Peaks) und 31 GNPS-Gruppen (3.729 und 9.398) aus Lauf 5, an die die Regeln nicht angepasst wurden. Singletons und reproduzierbare Peaks wie in den Läufen 4 und 5; bewertete Peaks mit m/z ≥ 50.*
+
+![Links und Mitte: entfernte Singleton-Peaks gegen entfernte reproduzierbare Peaks, für die Intensität allein, Regel v1, den Kandidaten für Regel v2 und Gradient Boosting, auf den MassBank- und GNPS-Gruppen aus Lauf 5. Rechts: AUC bei gleicher Intensität für die Bits allein, Regel v1 und den Kandidaten für Regel v2](results/run13/figures/replicates.png)
+
+- **Ganz ohne Modell schlägt der Kandidat für Regel v2 Intensität + Bits:**
+  - MassBank: +0,038 AUC (95-%-Intervall +0,029 bis +0,047, Gruppen neu gezogen);
+  - GNPS: +0,044 (+0,016 bis +0,072).
+- **Die Bits bringen obendrauf fast nichts:** +0,006 auf MassBank (+0,003 bis +0,008), +0,004 auf GNPS (−0,001 bis +0,011).
+- **Das stärkste einzelne Merkmal ist die Intensität über dem Boden.** Sie im Boosting-Modell zu vertauschen kostet 0,14 AUC, die Intensität relativ zum Basispeak 0,05, den Massendefekt 0,016. Zusammen mit der Intensität leistet der Boden allein so viel wie die Bits (0,83 und 0,85 gegen 0,83 und 0,83).
+- **Bei gleicher Intensität ist der Unterschied am größten**, und genau dort fallen die Entscheidungen beim Bereinigen (MassBank):
+  - unter 1 %: 0,78 (Bits allein 0,70, Regel v1 0,73);
+  - 1–5 %: 0,83 (0,69 und 0,74).
+- **Nach Gerät (MassBank):** QTOF 0,87 (Regel v1: 0,84), Orbitrap 0,85 (0,82). Die 4 GNPS-Orbitrap-Gruppen (97 Singletons) sind zu wenige für ein Urteil (0,65 gegen 0,68).
+- **Kalibrierung, wie bei Regel v1 in Lauf 5:** Auf MassBank bedeutet p(Rauschen) ungefähr, was es sagt (0,9–1,0: 93 % Singletons); auf GNPS überschätzt es das Rauschen (0,9–1,0: 70 %). Rohe Bibliotheken brauchen wieder eine höhere Schwelle.
+
+**Eingefügte Peaks (synthetisch, Lauf 4).** Die Chemie-Merkmale allein, ohne Intensität, gegen die Bits; eingefügte und ursprüngliche Peaks in denselben Spektren.
+
+| Daten | Eingefügt | DreaMS-Bits | Chemie ohne Position (ohne Modell) | Chemie + Bits |
+|---|---|---|---|---|
+| MassBank | Rauschpeaks | 0,95 | 0,96 | 0,98 |
+| MassBank | schwache Rauschpeaks (0,5–3 %) | 0,94 | 0,96 | 0,97 |
+| MassBank | chimär | 0,51 | **0,66** | 0,69 |
+| GNPS | Rauschpeaks | 0,85 | 0,85 | 0,91 |
+| GNPS | schwache Rauschpeaks | 0,88 | 0,86 | 0,92 |
+| GNPS | chimär | 0,53 | **0,68** | 0,74 |
+| GNPS gold | Rauschpeaks | 0,78 | 0,79 | 0,84 |
+| GNPS gold | schwache Rauschpeaks | 0,86 | 0,79 | 0,90 |
+| GNPS gold | chimär | 0,53 | **0,64** | 0,72 |
+
+*Gradient Boosting auf den Chemie-Merkmalen, zweifache Kreuzvalidierung nach Ausgangsspektrum. „Ohne Position“: ohne die m/z relativ zum Präkursor, die in diesen chimären Spektren die eingefügten Peaks teilweise verrät (alle liegen unter dem ersten Präkursor; die Position allein erreicht 0,57 bis 0,69).*
+
+![ROC-AUC von DreaMS-Bits, Chemie ohne Position und beidem, für eingefügte Rauschpeaks, schwache Rauschpeaks und chimäre Spektren in MassBank, GNPS und GNPS gold](results/run13/figures/added_peaks.png)
+
+- **Zufällige Rauschpeaks:** Die Chemie ist so gut wie die Bits, zusammen sind sie auf rohen GNPS-Spektren besser (0,91 statt 0,85). Das ist aber der leichte Fall: Eine zufällige m/z hat einen zufälligen Massendefekt, den jede Massendefekt-Prüfung erkennt (wie schon in den Läufen 1 und 2 angemerkt).
+- **Chimäre Spektren: zum ersten Mal ein Signal** (0,64 bis 0,68; Bits 0,51 bis 0,53). Die Fragmente einer zweiten Verbindung passen nicht zum Massendefekt der ersten. Vorbehalt: Die zweite Verbindung ist hier eine *zufällige* Bibliotheksverbindung. Eine zusammen mit dem Präkursor isolierte Verbindung liegt innerhalb von etwa 1 Da und hat oft einen ähnlichen Massendefekt; die realistischen chimären Spektren aus Lauf 10a sind der fairere Test und wurden nicht wiederholt.
+
+**Was das bedeutet.**
+- **Die Grenze der Stufe 1 liegt großenteils in den Merkmalen, nicht in der Aufgabe.** Die Obergrenze von 0,85 aus den Läufen 4, 5 und 11 rückt mit Zahlen ohne Modell auf 0,87–0,89. Die DreaMS-Bits tragen vor allem, was der Rauschboden und explizite Chemie (Massendefekt, mögliche Verluste, Verbindungen) direkt sagen.
+- **Zum Bereinigen wird das Modell nicht mehr gebraucht.** Der Kandidat für Regel v2 ist eine Formel über Zahlen, die .NET so schnell berechnen kann wie `check`. `clean` nutzt ihn noch nicht.
+- **Die Chemie ist nicht neu.** Spectral Denoising (Kong et al., Fiehn-Labor, *Nature Methods* 2025) entfernt elektronisches Rauschen über die Intensität und chemisches Rauschen, indem es prüft, ob der Verlust zum Präkursor eine plausible Summenformel hat, mit der Formel der Verbindung. Lauf 13 ist eine Variante ohne Formel und der erste Vergleich mit einem gelernten Modell auf der Replikat-Grundwahrheit dieses Projekts. Spectral Denoising selbst sollte ein Vergleichsmaß werden.
+- **Was den Modellen bleibt:** die Markierungen starker Peaks (Lauf 8), Stufe 2 (Lauf 10), der Negativmodus (Lauf 11) und die Suche (Lauf 12). Und als Quelle plausibler Fälschungen für einen Diskriminator ([Abschnitt 6](#6-der-ansatz-von-peakperplexity)).
+
+**Grenzen.**
+- Angepasst an überwiegend QTOF-Gruppen aus MassBank; die GNPS-Grundwahrheit ist klein (31 Gruppen, 4 davon Orbitrap). Nur Positivmodus und Ladung 1.
+- Die Intensität über dem Boden hängt davon ab, wie eine Bibliothek schwache Peaks abschneidet (MassBank-Beiträger nutzen unterschiedliche Schwellen). Rohdaten mit absoluten Intensitäten und Rauschniveaus würden das echte Signal-Rausch-Verhältnis messen.
+- Das CHNOPS-Band lässt Halogene weg: Verluste wie HCl gelten als unmöglich. Die angepassten Modelle lernen darum herum, eine harte Regel täte das nicht.
+- Noch nicht in .NET.
+
+### 7.2 Lauf 12: die beiden UltraMS-Embedding-Modelle (15. Dezember 2026)
+
+Neben dem Unsupervised-Modell aus [Lauf 11](#73-lauf-11-ultrams-statt-dreams-15-dezember-2026) gibt es von UltraMS zwei Checkpoints, die für Spektrenähnlichkeit weiter trainiert wurden: **MoNA contrastive** (Spektren desselben Moleküls aus der MoNA-Bibliothek zusammengezogen; 1.024 Zahlen pro Spektrum, höchstens 100 Peaks) und **Search** (Training von Spektrum zu Spektrum für die UltraAtlas-Suche der Autoren; 512 Zahlen, 150 Peaks). Beide machen aus einem Spektrum einen Vektor; zwei Spektren werden über den Cosinus ihrer Vektoren verglichen. Lauf 12 exportiert sie nach ONNX und fragt, was sie PeakPerplexity bringen: als Peak-Modelle (Bits) und beim Finden der Verbindung eines Spektrums in einer Bibliothek, dem Aufbau aus [Lauf 9](#75-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026). Alle 75.311 Spektren der Läufe 7 und 8 einzubetten dauerte auf 20 kostenlosen Rechnern 10 bis 20 Minuten. Details: [`results/run12/summary.md`](results/run12/summary.md), ONNX-Prüfungen in [`onnx/results_ultrams_embed/`](onnx/results_ultrams_embed/); Skripte: [`export_ultrams_embed.py`](onnx/export_ultrams_embed.py), [`embed_library.py`](scripts/embed_library.py), [`embed_search.py`](scripts/embed_search.py).
 
 **Als Peak-Modelle: nichts Neues.** Beide Checkpoints enthalten noch funktionierende Köpfe für verdeckte Peaks, sind aber etwas schlechter als das Unsupervised-Modell: 2,8 und 2,9 statt 2,5 Bits pro Peak, eingefügte Rauschpeaks AUC 0,935 und 0,927 statt 0,944.
 
@@ -385,7 +502,7 @@ Neben dem Unsupervised-Modell aus [Lauf 11](#72-lauf-11-ultrams-statt-dreams-15-
 - **Für Stufe 1 (Bits) bleibt das Unsupervised-Modell das richtige UltraMS-Modell.**
 - **Search ist das stärkste Werkzeug für die offene Suche, MoNA für die Suche mit Präkursor zwischen Bibliotheken.** Beide kommen für eine Prüfung „ähnelt dieses Spektrum den anderen Spektren seiner Verbindung?“ in Frage, aber erst nach einem Test auf Spektren, die sie nicht gesehen haben.
 
-### 7.2 Lauf 11: UltraMS statt DreaMS? (15. Dezember 2026)
+### 7.3 Lauf 11: UltraMS statt DreaMS? (15. Dezember 2026)
 
 DreaMS findet eingefügtes Rauschen gut, echtes Rauschen aber kaum besser als die Intensität allein. Liegt das am Modell? [UltraMS](#56-ein-zweites-modell-ultrams-lauf-11) ist neuer, doppelt so groß, auf 160 Millionen Spektren beider Ionenmodi trainiert und errät verdeckte Peaks laut seinen Autoren weit öfter richtig. Wäre das Modell die Grenze, müsste UltraMS Rauschen besser finden. Lauf 11 prüft das auf genau den Spektren, die DreaMS in den Läufen 4 und 5 bewertet hat (7.913 Spektren, Peak für Peak gepaart), dazu 3.139 neue MassBank-Spektren im Negativmodus. Nichts wurde neu trainiert; Export und Prüfung dauerten 7 Minuten, das Bewerten 20 kostenlose Rechner je etwa 10 Minuten. Details: [`results/run11/summary.md`](results/run11/summary.md), ONNX-Prüfung [`onnx/results_ultrams/verification.md`](onnx/results_ultrams/verification.md); Skripte: [`ultrams_ref.py`](scripts/ultrams_ref.py), [`export_ultrams.py`](onnx/export_ultrams.py), [`ultrams_compare.py`](scripts/ultrams_compare.py).
 
@@ -428,7 +545,7 @@ DreaMS findet eingefügtes Rauschen gut, echtes Rauschen aber kaum besser als di
 - **UltraMS lohnt sich für das, was DreaMS nicht kann:** Negativmodus und m/z bis 2.000. Im Positivmodus bleibt DreaMS der Standard: gleich gut oder besser, doppelt so schnell, halb so groß, und die Bereinigungsregel ist auf DreaMS angepasst.
 - **Noch offen:** eine Bereinigungsregel auf UltraMS-Bits (nötig für `clean` im Negativmodus).
 
-### 7.3 Lauf 10: Stufe 2, passt das Spektrum zur angegebenen Struktur? (10. Dezember 2026)
+### 7.4 Lauf 10: Stufe 2, passt das Spektrum zur angegebenen Struktur? (10. Dezember 2026)
 
 Stufe 1 fragt, ob ein Spektrum für sich allein plausibel ist. Stufe 2 fragt, ob es zu der Struktur passt, unter der es gespeichert ist: die zweite Achse der Vierfeldertafel in [Abschnitt 6](#6-der-ansatz-von-peakperplexity). Lauf 10 prüft Stufe 2 und ihre Kombination mit Stufe 1. Nichts wurde neu trainiert; beide Teile liefen auf kostenlosen Rechnern (15 und 19 Minuten). Details: [`results/stage2/summary.md`](results/stage2/summary.md) (10a), [`results/stage2_library/summary.md`](results/stage2_library/summary.md) (10b), [Prüfung von Hand](results/stage2_library/hand_check.md); Skripte: [`flare_ref.py`](scripts/flare_ref.py), [`stage2_benchmark.py`](scripts/stage2_benchmark.py), [`stage2_library.py`](scripts/stage2_library.py).
 
@@ -524,7 +641,7 @@ Stufe 1 fragt, ob ein Spektrum für sich allein plausibel ist. Stufe 2 fragt, ob
 - Die Schwellen stammen aus MassSpecGym (Orbitrap und QTOF, [M+H]+ und [M+Na]+).
 - Stufe 2 und die erklärte Intensität sind noch nicht in .NET: FLARE.Net gibt es, aber `check` bräuchte eine kompakte Datei mit Kandidaten je Summenformel.
 
-### 7.4 Lauf 9: Hilft die Bereinigung bei der Bibliothekssuche? (10. Dezember 2026)
+### 7.5 Lauf 9: Hilft die Bereinigung bei der Bibliothekssuche? (10. Dezember 2026)
 
 Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung öfter gefunden, wenn die Spektren bereinigt sind? Lauf 9 braucht keinen neuen Modelllauf. Er nutzt die Bits aus den Läufen 7 und 8 und dauerte je Teil etwa 15 Minuten auf einem kostenlosen Rechner. Details: [`results/search/summary.md`](results/search/summary.md); Skript: [`scripts/search_benchmark.py`](scripts/search_benchmark.py).
 
@@ -575,7 +692,7 @@ Die entscheidende praktische Frage für `clean`: Wird die richtige Verbindung ö
 - Anfragen derselben Verbindung bei mehreren Kollisionsenergien sind nicht unabhängig.
 - Schwellen wie in Lauf 5 empfohlen; molekulare Netzwerke selbst (modifizierter Kosinus zwischen verschiedenen Verbindungen) wurden nicht geprüft.
 
-### 7.5 Lauf 8: die ganze MassBank-Bibliothek und eine Prüfliste (9. Dezember 2026)
+### 7.6 Lauf 8: die ganze MassBank-Bibliothek und eine Prüfliste (9. Dezember 2026)
 
 Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare Spektrum (63.117 von 118.839 Einträgen; positiver Modus, Ladung 1, Präkursor-m/z ≤ 1.000), 1.992.415 Peaks, drei Durchläufe pro Fenster, 20 parallele Jobs, insgesamt 28 Minuten (0,35 s pro Spektrum). Danach stellt ein neues Skript beide Bibliotheken nebeneinander, mit zwei Prüfungen, die **das Modell gar nicht benutzen**. So lässt sich sehen, ob die Markierungen auf echte Fehler zeigen. Details: [`results/run8/library/summary.md`](results/run8/library/summary.md) und [`results/review/summary.md`](results/review/summary.md); Skripte: [`scripts/library_report.py`](scripts/library_report.py), [`scripts/review_list.py`](scripts/review_list.py).
 
@@ -666,7 +783,7 @@ Lauf 8 macht für MassBank, was Lauf 7 für GNPS gemacht hat: jedes brauchbare S
 
 **In .NET:** Beide Prüfungen ohne Modell gibt es als `peakperplexity check` ([Abschnitt 9.2](#92-onnx-modelle-und-net)), mit einem Bericht je Bibliothek für Kuratoren: [MassBank](results/review/check_massbank.md) und [GNPS](results/review/check_gnps.md), Befunde nach Quelle gruppiert.
 
-### 7.6 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
+### 7.7 Lauf 7: die ganze GNPS-Kernbibliothek (9. Dezember 2026)
 
 Der erste Lauf über eine ganze Bibliothek: jedes verwendbare Spektrum der GNPS-Kernbibliothek (12.194 von 16.032; positiver Modus, Ladung 1, Präkursor-m/z ≤ 1.000), 1.306.703 Peaks, bewertet mit drei Durchläufen pro Fenster. 20 parallele Jobs auf GitHub, 0,77 s pro Spektrum, kein Zeitlimit überschritten. Details: [`results/run7/library/summary.md`](results/run7/library/summary.md); eine Zeile pro Spektrum, mit dem, was `clean` entfernen und markieren würde: [`results/run7/library/spectra.csv`](results/run7/library/spectra.csv). Skript: [`scripts/library_report.py`](scripts/library_report.py).
 
@@ -686,9 +803,9 @@ Der erste Lauf über eine ganze Bibliothek: jedes verwendbare Spektrum der GNPS-
 
 **Grenzen.** Ob jedes markierte Spektrum wirklich fehlerhaft ist, wurde nicht einzeln geprüft; *markiert* heißt *hier hinsehen*, nicht *falsch*. Die Schwellen stammen aus MassBank und der kleinen echten Wahrheit für GNPS aus Lauf 5.
 
-**Als Nächstes:** dasselbe für MassBank (63.117 verwendbare Spektren) und ein genauerer Blick auf die Spektren mit den meisten markierten Peaks. Beides erledigt in Lauf 8 ([Abschnitt 7.5](#75-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)).
+**Als Nächstes:** dasselbe für MassBank (63.117 verwendbare Spektren) und ein genauerer Blick auf die Spektren mit den meisten markierten Peaks. Beides erledigt in Lauf 8 ([Abschnitt 7.6](#76-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026)).
 
-### 7.7 Lauf 6: achtmal schneller (9. Dezember 2026)
+### 7.8 Lauf 6: achtmal schneller (9. Dezember 2026)
 
 Bisher brauchte jeder Peak einen eigenen Durchlauf durch das Modell: Peak verdecken, Modell raten lassen, nächster Peak. Ein Spektrum mit 30 Peaks kostete 30 Durchläufe (4,2 s pro Spektrum auf einem GitHub-Rechner). DreaMS wurde anders trainiert: Es hat etwa 30 % der Peaks gleichzeitig verdeckt. Lauf 6 prüft, ob die Bewertung das auch kann, also mehrere Peaks pro Durchlauf verdecken und ihre Bits alle aus diesem einen Durchlauf nehmen. Details: [`results/run6/speed_check/summary.md`](results/run6/speed_check/summary.md), Skript: [`scripts/speed_check.py`](scripts/speed_check.py).
 
@@ -722,7 +839,7 @@ Bisher brauchte jeder Peak einen eigenen Durchlauf durch das Modell: Peak verdec
 
 **Als Nächstes:** eine ganze Bibliothek bewerten (zuerst die GNPS-Kernbibliothek, dann MassBank) und ansehen, was PeakPerplexity dort findet.
 
-### 7.8 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026)
+### 7.9 Lauf 5: Hält die Bereinigungsregel auf neuen Daten? (9. Dezember 2026)
 
 Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie unverändert an Replikatgruppen, die sie nie gesehen hat: an den 243 übrigen MassBank-Gruppen (die Geräteklassen kamen im Budget abwechselnd dran: 173 QTOF, 61 Orbitrap, 9 Triple-Quadrupol) und zum ersten Mal an Replikatgruppen aus GNPS. Der synthetische Test wurde weggelassen. Details: [`results/run5/rule_check/summary.md`](results/run5/rule_check/summary.md), [`results/run5/summary.md`](results/run5/summary.md), Skript: [`scripts/rule_check.py`](scripts/rule_check.py).
 
@@ -766,9 +883,9 @@ Regel v1 wurde an den Replikatgruppen aus Lauf 4 angepasst. Lauf 5 prüft sie un
 
 **Als Nächstes:** eine größere echte Wahrheit für rohe Spektren (andere Bibliotheken mit technischen Wiederholungen, vor allem Orbitrap); schneller bewerten.
 
-### 7.9 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
+### 7.10 Bereinigungsregel v1: Intensität + Bits (8. Dezember 2026)
 
-*Nachtrag nach Lauf 5 ([Abschnitt 7.8](#78-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
+*Nachtrag nach Lauf 5 ([Abschnitt 7.9](#79-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026)): Die Regel hält auf neuen Daten; seit `clean` v1.1 werden Peaks ab 5 % Intensität nur noch markiert, nie entfernt.*
 
 Lauf 4 hat gezeigt, dass Intensität und Bits zusammen echtes Rauschen am besten trennen. Dieser Schritt macht daraus eine Regel für `clean`, allein aus den Zahlen von Lauf 4 (kein neuer Bewertungslauf). Details: [`results/cleaning_rule/summary.md`](results/cleaning_rule/summary.md), Skript: [`scripts/cleaning_rule.py`](scripts/cleaning_rule.py).
 
@@ -819,7 +936,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Echte Wahrheit über MassBank-QTOF hinaus: Replikatgruppen aus GNPS und aus Orbitrap-Daten, um die Regel zu prüfen und bei Bedarf je Gerät neu anzupassen.
 - Schneller bewerten (mehrere maskierte Peaks pro Durchlauf).
 
-### 7.10 Lauf 4 (8. Dezember 2026)
+### 7.11 Lauf 4 (8. Dezember 2026)
 
 **Was neu war**
 - **Strengere Replikatgruppen:** Die Wiederholungen einer Gruppe müssen einander ähneln (Cosinus ≥ 0,7; Mitglieder darunter werden nacheinander entfernt). 268 Gruppen, 1.092 Spektren, 24.541 reproduzierbare und 8.107 Einzelgänger-Peaks (m/z ≥ 50).
@@ -875,7 +992,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Eine Bereinigungsregel aus Intensität + Bits, angepasst an den Replikatdaten, in Python und .NET.
 - Schneller bewerten: mehrere Peaks pro Durchlauf maskieren, wie im Training, und das Ergebnis gegen die bisherige Referenz mit einem Peak pro Durchlauf prüfen.
 
-### 7.11 Lauf 3 (8. Dezember 2026)
+### 7.12 Lauf 3 (8. Dezember 2026)
 
 **Was neu war**
 - **Echte Wahrheit.** MassBank-Replikatgruppen: Spektren derselben Substanz (volle InChIKey) mit gleichem Addukt, Gerätetyp, gleicher Kollisionsenergie und gleichem Beitragenden, exakte Dubletten entfernt. Ein Peak gilt als **reproduzierbar**, wenn er in mindestens der Hälfte der anderen Wiederholungen vorkommt, als **Einzelgänger**, wenn er in keiner vorkommt (Toleranz 0,01 Da + 10 ppm, 0,3 Da bei niedrig auflösenden Geräten). 183 Gruppen, 710 Spektren, 14.272 reproduzierbare und 7.054 Einzelgänger-Peaks (m/z ≥ 50).
@@ -931,7 +1048,7 @@ In Worten: Bei einem zehnmal schwächeren Peak ist die Chance (Odds), dass er Ra
 - Die Peakzahl pro Spektrum begrenzen und die Rechner gleichmäßig auslasten, damit keiner ins Zeitlimit läuft.
 - Danach der ONNX-Export für .NET.
 
-### 7.12 Lauf 2 (7. Dezember 2026)
+### 7.13 Lauf 2 (7. Dezember 2026)
 
 **Was sich gegenüber Lauf 1 geändert hat**
 - **Mehr Daten:** 500 saubere MassBank-Spektren (nur NIST-Format) statt 120, jedes mit fünf gestörten Kopien, dazu die 5 DreaMS-Beispiele: 3.005 Spektren und 117.601 bewertete Peaks, gerechnet auf 6 GitHub-Rechnern parallel (2,6 s pro Spektrum). Details: [`results/run2/summary.md`](results/run2/summary.md).
@@ -1003,7 +1120,7 @@ Saubere Spektren von Triple-Quadrupolen (LC-ESI-QQ, Nominalmasse) kosten im Mitt
 - **Kombinierter Score:** z. B. der Mittelwert der drei überraschendsten Peaks, zwischen „Mittelwert“ und „Maximum“.
 - **GNPS** als zweiter Datensatz.
 
-### 7.13 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
+### 7.14 Lauf 1 (7. Dezember 2026): erster Test der Stufe 1
 
 **Aufbau.** 120 saubere MassBank-Spektren (60 zur Kalibrierung, 60 zur Auswertung) plus je 60 gestörte Kopien pro Fehlerart, dazu die 5 DreaMS-Beispielspektren. Gerechnet auf einem GitHub-CPU-Rechner, 3,1 s pro Spektrum. Details: [`results/run1/summary.md`](results/run1/summary.md). Die Stichprobe ist klein, die AUC-Werte sind daher nur grob (etwa ± 0,1).
 
@@ -1100,6 +1217,8 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
   - Rekonstruktions-Score als Anomalie-Maß: Sprachverarbeitung, Teilchenphysik.
   - Likelihood-Modelle für Spektren gegeben ein Peptid: Proteomik.
   - Bibliotheks-Bereinigung heute: überwiegend **regelbasiert** (matchms-Pipeline, Spectraverse, STRIKER für Metadaten).
+  - Entrauschen mit Chemie und Chromatographie (nach Lauf 13 gefunden): **Spectral Denoising** (Kong et al. 2025: elektronisches Rauschen über die Intensität, chemisches über plausible Verluste zum Präkursor, mit der Summenformel), **MS2Purifier** und **DNMS2Purifier** (Ko-Elution von Fragment und Präkursor, Korrelation über Proben), **msPurity** (Präkursor-Reinheit im Isolationsfenster). Lauf 13 ist eine Variante des ersten ohne Summenformel.
+  - Diskriminatives Vortraining (ELECTRA) auf Spektren: nur für MALDI-TOF (Maldi Transformer), nicht für die Qualitätskontrolle von MS/MS-Spektren.
 
 ### 8.4 Validierung
 
@@ -1107,9 +1226,9 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 - **Eingebaute Fehler** (seit Lauf 1): Rauschpeaks, schwache Rauschpeaks (seit Lauf 2), chimäre Spektren, vertauschte Präkursoren, zufällige m/z.
 - **Echte Wahrheit** (seit Lauf 3, strenger seit Lauf 4, GNPS seit Lauf 5): MassBank enthält für viele Stoffe mehrere Spektren unter gleichen Bedingungen. Peaks, die in den meisten Wiederholungen auftauchen, sind echt; Einzelgänger sind wahrscheinlich Rauschen. So wird der Score an echtem Rauschen geprüft statt an selbstgemachtem. Rohdaten auf MassIVE mit wiederholten Messungen desselben Präkursors wären eine noch sauberere Quelle.
 - **Neuheit gegen Fehler** (geplant): korrekte Spektren seltener Substanzklassen und Geräte mit den gestörten vergleichen.
-- **Vergleichsmaße:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer.
+- **Vergleichsmaße:** spektrale Entropie, Filter der matchms-Pipeline, Peakzahl, einfache Rauschschätzer; seit Lauf 13 eine Regel ohne Modell (Intensität über dem Boden + Chemie aus m/z). Geplant: Spectral Denoising (Kong et al. 2025).
 - **Metriken:** ROC-AUC und PR-AUC; die auffälligsten Einträge aus GNPS und MassBank von Hand sichten (erledigt in Lauf 8).
-- **Praktischer Nutzen** (seit Lauf 9): Wird die richtige Verbindung nach der Bereinigung öfter gefunden? Mit den üblichen Ähnlichkeitsmaßen nicht; mit Maßen, die Peaks zählen, und rohen GNPS-Spektren ja, aber eine Intensitätsschwelle leistet dasselbe ([Abschnitt 7.4](#74-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026)).
+- **Praktischer Nutzen** (seit Lauf 9): Wird die richtige Verbindung nach der Bereinigung öfter gefunden? Mit den üblichen Ähnlichkeitsmaßen nicht; mit Maßen, die Peaks zählen, und rohen GNPS-Spektren ja, aber eine Intensitätsschwelle leistet dasselbe ([Abschnitt 7.5](#75-lauf-9-hilft-die-bereinigung-bei-der-bibliothekssuche-10-dezember-2026)).
 
 ---
 
@@ -1159,6 +1278,8 @@ Peaks unter m/z 50 kosten im Mittel 25 Bits, mehr als blindes Raten (14,3), und 
 | [`scripts/embed_library.py`](scripts/embed_library.py), [`embed_search.py`](scripts/embed_search.py) | Lauf 12: die Bibliotheksspektren der Läufe 7 und 8 einbetten, Bibliothekssuche wie in Lauf 9 mit den Embeddings |
 | [`.github/workflows/ultrams-embed.yml`](.github/workflows/ultrams-embed.yml) | GitHub Action für Lauf 12: die drei Modelle exportieren, auf 20 kostenlosen Rechnern einbetten, suchen, Ergebnisse committen |
 | [`.github/workflows/ultrams.yml`](.github/workflows/ultrams.yml) | GitHub Action für Lauf 11: UltraMS von Hugging Face laden, exportieren und prüfen, auf 20 kostenlosen Rechnern bewerten, Ergebnisse committen |
+| [`scripts/noise_features.py`](scripts/noise_features.py) | Lauf 13: Zahlen ohne Modell (Intensität über dem Boden des Spektrums; Massendefekt, mögliche Verluste, Verbindungen über Neutralverluste und Isotope aus m/z) gegen die DreaMS-Bits, auf der Replikat-Grundwahrheit der Läufe 4 und 5 und den eingefügten Peaks aus Lauf 4; schreibt den Kandidaten für Regel v2 ([`rule_v2_candidate.json`](results/run13/rule_v2_candidate.json)) |
+| [`.github/workflows/noise-features.yml`](.github/workflows/noise-features.yml) | GitHub Action für Lauf 13: kein Modell, kein Download, etwa 2 Minuten; läuft auf jedem Branch, der das Skript ändert, und committet die Ergebnisse dort |
 
 ### 9.2 ONNX-Modelle und .NET
 
@@ -1178,7 +1299,7 @@ DreaMS mit seinem Kopf für maskierte Peaks wird nach ONNX exportiert (Eingabe: 
 - **Empfehlung:** INT8 als Standard (am nächsten an PyTorch), INT4, wenn es auf die Größe ankommt: Die Rauscherkennung bleibt gleich, einzelne Peaks weichen im Mittel um ein halbes Bit ab. FP8 ist so groß wie INT8, aber ungenauer.
 - **Die .NET-Portierung rechnet dieselben Zahlen wie Python:** Fenster, Masken und Präkursor-Token sind identisch, die Bits stimmen mit Python-ONNX-Runtime auf 0,0001 Bits überein (auf demselben Rechner exakt), und die Bereinigungsregel auf 10⁻⁹. 58 Tests (19 davon für UltraMS) laufen bei jedem Workflow-Lauf mit.
 - **ONNX Runtime 1.31** (dieselbe Version wie FLARE.Net) seit dem 10. Dezember 2026. Neuere ONNX-Runtime-Versionen (geprüft: 1.31 und 1.32) verschmelzen die INT8-Gewichte mit der folgenden Matrixmultiplikation und runden dann auch die Zwischenwerte auf 8 Bit: bis zu 0,5 Bits Abweichung. PeakPerplexity.Net schaltet diese Verschmelzung ab (`session.disable_quant_qdq = 1`); damit bleiben die Bits auf 0,00002 bei der Referenz, und es ist sogar etwas schneller. Wer das INT8-Modell anderswo mit einer aktuellen ONNX Runtime lädt, sollte dasselbe tun. Das INT4-Modell ist nicht betroffen.
-- **Tempo:** mit einem verdeckten Peak pro Durchlauf etwa 3,5 s pro Spektrum auf einem GitHub-Rechner; mit Modellen v2 und `--passes 3` (Standard) etwa 5- bis 8-mal schneller ([Abschnitt 7.7](#77-lauf-6-achtmal-schneller-9-dezember-2026)).
+- **Tempo:** mit einem verdeckten Peak pro Durchlauf etwa 3,5 s pro Spektrum auf einem GitHub-Rechner; mit Modellen v2 und `--passes 3` (Standard) etwa 5- bis 8-mal schneller ([Abschnitt 7.8](#78-lauf-6-achtmal-schneller-9-dezember-2026)).
 
 ```bash
 # Bits pro Spektrum (und optional pro Peak) als CSV; drei Durchläufe pro Fenster (Standard, Modelle v2)
@@ -1199,7 +1320,7 @@ peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out c
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --strong off
 ```
 
-Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.8](#78-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
+Peaks ab 5 % relativer Intensität werden nie entfernt, nur markiert (`--strong`, seit v1.1). Welches `--max-noise` zu welchen Daten passt, steht in [Abschnitt 7.9](#79-lauf-5-hält-die-bereinigungsregel-auf-neuen-daten-9-dezember-2026). Die Peak-CSV von `score` enthält außerdem die Rauschwahrscheinlichkeit und die Entscheidung (`noise`, `bits`, `review` oder `keep`).
 
 **Prüfungen ohne Modell (`check`).** Die Prüfungen aus den Läufen 8 und 10 brauchen weder das Modell noch eine Chemie-Bibliothek:
 
@@ -1228,7 +1349,7 @@ peakperplexity check library.msp --out findings.csv --report report.md
 peakperplexity check library.msp --out findings.csv --report report.md --model peakperplexity-dreams-int8.onnx --max-noise 0.9
 ```
 
-- **Der Bericht** (englisch) enthält eine Übersichtstabelle, eine Tabelle nach Quelle (MassBank-Beiträger, sonst Einreicher oder PI eines Eintrags), bis zu 25 Beispiele je Art von Präkursor-Befund, die Befunde zur exakten Masse nach Quelle, die Spektren mit starken Peaks weit über dem Präkursor und eine kurze Beschreibung jeder Prüfung. Berichte zu den zwei ganzen Bibliotheken, geschrieben von [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79.649 Spektren geprüft; 358 Präkursor-Befunde, 8.043 Befunde zur exakten Masse, 600 Spektren mit starken Peaks weit über dem Präkursor) und [GNPS](results/review/check_gnps.md) (13.681 geprüft; 1.202 Präkursor-Befunde, 780 mit starken Peaks weit darüber). Jeder Befund heißt *hier hinschauen*, nicht *falsch*; wie viele sich bei der Prüfung von Hand bestätigt haben, steht in [Abschnitt 7.5](#75-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026).
+- **Der Bericht** (englisch) enthält eine Übersichtstabelle, eine Tabelle nach Quelle (MassBank-Beiträger, sonst Einreicher oder PI eines Eintrags), bis zu 25 Beispiele je Art von Präkursor-Befund, die Befunde zur exakten Masse nach Quelle, die Spektren mit starken Peaks weit über dem Präkursor und eine kurze Beschreibung jeder Prüfung. Berichte zu den zwei ganzen Bibliotheken, geschrieben von [`review.yml`](.github/workflows/review.yml): [MassBank](results/review/check_massbank.md) (79.649 Spektren geprüft; 358 Präkursor-Befunde, 8.043 Befunde zur exakten Masse, 600 Spektren mit starken Peaks weit über dem Präkursor) und [GNPS](results/review/check_gnps.md) (13.681 geprüft; 1.202 Präkursor-Befunde, 780 mit starken Peaks weit darüber). Jeder Befund heißt *hier hinschauen*, nicht *falsch*; wie viele sich bei der Prüfung von Hand bestätigt haben, steht in [Abschnitt 7.6](#76-lauf-8-die-ganze-massbank-bibliothek-und-eine-prüfliste-9-dezember-2026).
 - **Mit `--model`** bekommt die CSV drei weitere Spalten: die Zahl der starken Peaks, die das Modell markiert (`flagged_strong_peaks`), die Zahl der übereinstimmenden Signale und ob das Spektrum auf der Prüfliste steht (mindestens ein markierter Peak und zwei Signale, oder zehn und mehr markierte Peaks, wie in Lauf 8). Das Modell ist optional; ohne es bleibt `check` eine reine Prüfung von Metadaten und Peaks.
 
 **NuGet-Pakete.** Bibliothek und Werkzeug werden bei jedem .NET-Workflow-Lauf gepackt: `PeakPerplexity.Net` (die Bibliothek, etwa 50 KB) und `PeakPerplexity.Tool` (das Kommandozeilenwerkzeug als .NET-Tool, etwa 106 MB, weil es ONNX Runtime für Windows, Linux und macOS mitbringt). Der Workflow installiert das gepackte Werkzeug und führt damit `check` als Test aus. Die Pakete liegen 30 Tage als Workflow-Artefakt bereit und sind **noch nicht** auf nuget.org veröffentlicht; die Modelle sind nie Teil eines Pakets. Nach der Veröffentlichung:
@@ -1291,6 +1412,11 @@ Bisher ein Workflow-Artefakt von [`ultrams-embed`](.github/workflows/ultrams-emb
 18. ✅ Lauf 11: UltraMS als zweites Modell für Stufe 1, als ONNX (INT8, INT4) und in .NET. Es sagt Peaks viel besser vorher, findet Rauschen aber nicht besser als DreaMS; neu ist der Negativmodus. Modelle veröffentlicht als Release [`ultrams-onnx-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1) (FP16, INT8, INT4). Noch offen: eine Bereinigungsregel auf UltraMS-Bits.
 19. ✅ Lauf 12: die UltraMS-Embedding-Modelle (MoNA, Search) als ONNX und in .NET. Search ist in der offenen Suche viel besser als der Cosinus, MoNA zwischen Bibliotheken mit Präkursor-Filter; beide könnten die Testspektren gesehen haben. Noch offen: ein Test auf Spektren, die sie nicht gesehen haben, und damit eine Prüfung „ähnelt dieses Spektrum den anderen Spektren seiner Verbindung?“.
 20. Erst wenn das alles trägt: autoregressiver Kopf bzw. hybrides Training (Stufe 3).
+21. ✅ Lauf 13: Zahlen ohne Modell (Intensität über dem Boden des Spektrums, Chemie aus m/z) gegen die DreaMS-Bits. Bei echtem Rauschen schlägt eine logistische Regel darauf (Kandidat für Regel v2) Intensität + Bits (AUC 0,87 / 0,88 statt 0,83 / 0,83 auf ungesehenen MassBank- und GNPS-Gruppen); die Bits bringen höchstens 0,006. Erstes Signal für chimäre Spektren (zufällige zweite Verbindung).
+22. Regel v2 in .NET (`clean` ohne Modell), geprüft im Negativmodus und auf den Bibliotheken der Läufe 7 bis 9 (hilft sie der Bibliothekssuche?); Spectral Denoising als Vergleichsmaß.
+23. Grundwahrheit aus Rohdaten: Verdünnungsreihen, Ko-Elution, Präkursor-Reinheit, absolute Intensitäten und Rauschniveaus (zusammen mit Punkt 14; [Abschnitt 6](#über-die-überraschung-hinaus-drei-ideen-nach-lauf-13-noch-nicht-getestet)).
+24. Ein Diskriminator statt eines Vorhersagers (ELECTRA für Spektren), mit DreaMS oder UltraMS als Generator und den echten Fehlerarten aus den Läufen 8 und 10 als Negativbeispielen.
+25. Likelihood-Verhältnis: Bits minus ein einfaches Hintergrundmodell, für Neuheit vs. Fehler (zusammen mit Punkt 16); vier Felder je Peak für chimäre Spektren.
 
 ---
 
@@ -1303,6 +1429,7 @@ Bisher ein Workflow-Artefakt von [`ultrams-embed`](.github/workflows/ultrams-emb
 | **MS/MS** | Tandem-Massenspektrometrie: Ion auswählen, zerlegen, Bruchstücke messen |
 | **Präkursor** | Das ausgewählte Ion, bevor es zerlegt wird |
 | **Basispeak** | Der intensivste Peak eines Spektrums (relative Intensität 1,0) |
+| **Massendefekt** | Differenz zwischen exakter und nächster ganzer Masse (z. B. H +0,0078, O −0,0051); er hängt von den Elementen ab und verrät daher, welche Summenformeln eine Masse haben kann |
 | **Neutralverlust** | Massendifferenz zwischen zwei Peaks, entspricht einem abgespaltenen ungeladenen Stück |
 | **Chimäres Spektrum** | Mischung der Bruchstücke zweier Moleküle |
 | **Spektralbibliothek** | Sammlung von Referenzspektren mit bekannter Struktur |
@@ -1320,6 +1447,8 @@ Bisher ein Workflow-Artefakt von [`ultrams-embed`](.github/workflows/ultrams-emb
 | **Focal Loss** | Abgewandelte Kreuzentropie, die leichte Fälle im Training heruntergewichtet; verzerrt die ausgegebenen Wahrscheinlichkeiten |
 | **Kalibrierung** | Wahrscheinlichkeiten eines Modells so anpassen, dass sie der tatsächlichen Trefferhäufigkeit entsprechen |
 | **Temperature Scaling** | Einfachste Kalibrierung: alle Logits durch eine gelernte Zahl $T$ teilen |
+| **Diskriminator** | Ein Modell, das entscheidet, ob eine Eingabe (hier: ein Peak) echt ist oder ersetzt wurde, statt sie vorherzusagen |
+| **Likelihood-Verhältnis** | Wahrscheinlichkeit unter einem Modell geteilt durch die unter einem anderen; hebt auf, was beide ungewöhnlich finden |
 | **ROC-AUC** | Wahrscheinlichkeit, dass ein zufällig gewähltes schlechtes Beispiel einen höheren Score bekommt als ein zufällig gewähltes gutes; 1,0 = perfekt, 0,5 = Zufall |
 
 ---
@@ -1358,6 +1487,15 @@ Bisher ein Workflow-Artefakt von [`ultrams-embed`](.github/workflows/ultrams-emb
 
 **Hybride Trainingsziele (Sprachmodelle)**
 - XLNet (Yang et al., 2019), GLM (Du et al., 2022), UL2 (Tay et al., 2022)
+
+**Lauf 13 und die Ideen in Abschnitt 6**
+- [Denoising Search doubles the number of metabolite and exposome annotations in human plasma using an Orbitrap Astral mass spectrometer](https://doi.org/10.1038/s41592-025-02646-x) (Kong et al., *Nature Methods* 2025): Spectral Denoising
+- [Recognizing Contamination Fragment Ions in Liquid Chromatography–Tandem Mass Spectrometry Data](https://pubs.acs.org/doi/10.1021/jasms.0c00478) (Xing et al., *JASMS* 2021): MS2Purifier
+- [De Novo Cleaning of Chimeric MS/MS Spectra for LC-MS/MS-Based Metabolomics](https://doi.org/10.1021/acs.analchem.3c00736) (Zhao et al., *Analytical Chemistry* 2023): DNMS2Purifier
+- [msPurity: Automated Evaluation of Precursor Ion Purity for Mass Spectrometry-Based Fragmentation in Metabolomics](https://doi.org/10.1021/acs.analchem.6b04358) (Lawson et al., *Analytical Chemistry* 2017)
+- [ELECTRA: Pre-training Text Encoders as Discriminators Rather Than Generators](https://arxiv.org/abs/2003.10555) (Clark et al., ICLR 2020)
+- [Pre-trained Maldi Transformers improve MALDI-TOF MS-based prediction](https://doi.org/10.1016/j.compbiomed.2025.109695) (De Waele et al., *Computers in Biology and Medicine* 2025)
+- [Input complexity and out-of-distribution detection with likelihood-based generative models](https://arxiv.org/abs/1909.11480) (Serrà et al., ICLR 2020)
 
 ## Lizenz
 
