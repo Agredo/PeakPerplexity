@@ -42,15 +42,7 @@ from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score, roc_curve
 
-LOW_MASS = 50.0
-ISO = 1.003355                      # 13C - 12C
-REL_FLOOR = 1e-3                    # as rule v1: intensities below 0.1 % count as 0.1 %
-BAD_TOL = 0.002                     # a mass difference this far (Da) outside the CHNOPS band counts as impossible
-# common neutral losses (monoisotopic masses): CH3, CH4, NH3, H2O, HCN, CO, C2H4, CH2O, CH3OH, H2S, C2H2O, C3H6,
-# HNCO, CO2, C2H4O / CH3CHO, HCOOH, C4H8, N(CH3)3, C2H4O2, SO3, H3PO4, pentose, deoxyhexose, hexose, glucuronic acid
-LOSSES = np.array([15.023475, 16.0313, 17.026549, 18.010565, 27.010899, 27.994915, 28.0313, 30.010565, 32.026215,
-                   34.005479, 42.010565, 42.04695, 43.005814, 43.989829, 44.026215, 46.005479, 56.0626, 59.073499,
-                   60.021129, 79.956815, 97.976895, 132.042259, 146.057909, 162.052824, 176.032088])
+from rule_v2 import BAD_TOL, LOSSES, LOW_MASS, REL_FLOOR, RULE_V2, spectrum_features  # one implementation
 
 CONTEXT = ["li", "li_floor", "li_median", "log_n_peaks", "rank_share"]
 CHEM = ["mz_share", "above_precursor", "md_dev", "loss_out", "iso_parent", "iso_child", "links_up", "links_down",
@@ -58,9 +50,7 @@ CHEM = ["mz_share", "above_precursor", "md_dev", "loss_out", "iso_parent", "iso_
 # control for the synthetic test: where a peak sits (m/z relative to the precursor) is partly an artifact of how the
 # chimeric spectra were built (fragments of a random second compound, all below the first precursor)
 CHEM_NO_POSITION = [c for c in CHEM if c not in ("mz_share", "above_precursor")]
-# the portable rule: logistic regression on a few transformed features (see rule_features)
-RULE_V2 = ["li", "li_floor", "log_n_peaks", "abs_md_dev", "loss_out_capped", "loss_impossible", "bad_diff_share0",
-           "iso_parent", "links", "good_link_int"]
+# the portable rule: logistic regression on RULE_V2 (scripts/rule_v2.py)
 RULE_V2_TEXT = {
     "li": "log10 relative intensity (floor 0.1 %)",
     "li_floor": "log10(intensity / weakest peak of the spectrum)",
@@ -77,96 +67,6 @@ RULE_V2_TEXT = {
 INT_BINS = [(0.0, 0.01, "< 1 %"), (0.01, 0.05, "1–5 %"), (0.05, 1.01, "≥ 5 %")]
 SYN_SETS = ["MassBank", "GNPS", "GNPS gold"]
 SYN_CONDS = {"noise": "+ noise peaks", "noise_weak": "+ weak noise peaks (0.5–3 %)", "chimeric": "chimeric (2 molecules)"}
-
-
-# --------------------------------------------------------------------------- chemistry helpers
-
-def mass_defect_band(nmax: int = 1200):
-    """Lowest and highest mass defect of a plausible neutral CHNOPS formula, per nominal mass (0 ... nmax).
-    Plausible: hydrogen at most 2C + N + P + 3, element ratios as in the 'seven golden rules' (generous)."""
-    m = dict(C=12.0, H=1.00782503207, N=14.0030740048, O=15.99491461956, S=31.97207100, P=30.97376163)
-    lo, hi = np.full(nmax + 1, np.inf), np.full(nmax + 1, -np.inf)
-    c = np.arange(0, 86)[:, None]
-    for n in range(11):
-        for o in range(26):
-            for s in range(4):
-                for p in range(3):
-                    h = np.arange(0, 2 * 85 + n + p + 4)[None, :]
-                    ok = h <= 2 * c + n + p + 3
-                    ok &= np.where(c >= 1, (h <= 3.1 * c + 4) & (o <= 1.2 * c + 2) & (n <= 1.3 * c + 1)
-                                   & (s <= 0.8 * c + 1) & (p <= 0.3 * c + 1),
-                                   (h <= 4) & (o <= 4) & (n <= 2) & (s <= 1) & (p <= 1))
-                    ok &= (c + h + n + o + s + p) > 0
-                    mass = c * m["C"] + h * m["H"] + n * m["N"] + o * m["O"] + s * m["S"] + p * m["P"]
-                    nom = c * 12 + h + n * 14 + o * 16 + s * 32 + p * 31
-                    sel = ok & (nom <= nmax)
-                    nn = np.broadcast_to(nom, sel.shape)[sel]
-                    md = (mass - nom)[sel]
-                    np.minimum.at(lo, nn, md)
-                    np.maximum.at(hi, nn, md)
-    return lo, hi
-
-
-BAND_LO, BAND_HI = mass_defect_band()
-
-
-def band_distance(delta: np.ndarray) -> np.ndarray:
-    """Distance (Da) of a neutral mass from the CHNOPS band; 0 = some plausible formula has this mass.
-    The nominal mass is unknown for large defects, so the three nearest nominal masses are tried."""
-    delta = np.asarray(delta, float)
-    best = np.full(delta.shape, np.inf)
-    for k in (-1, 0, 1):
-        n = np.clip(np.round(delta).astype(int) + k, 1, len(BAND_LO) - 1)
-        md = delta - n
-        best = np.minimum(best, np.where(md < BAND_LO[n], BAND_LO[n] - md, np.where(md > BAND_HI[n], md - BAND_HI[n], 0.0)))
-    return np.where(delta < 0.9, np.nan, best)
-
-
-def tol(mz):
-    return 0.003 + 10e-6 * np.asarray(mz, float)
-
-
-def spectrum_features(mz: np.ndarray, rel: np.ndarray, prec: float) -> dict:
-    """Features of every peak of one spectrum, from its own peaks and precursor m/z only."""
-    n = mz.size
-    f = {}
-    rel = np.maximum(rel, 1e-9)
-    f["li"] = np.log10(np.maximum(rel, REL_FLOOR))
-    f["li_floor"] = np.log10(rel / rel.min())
-    f["li_median"] = np.log10(rel / np.median(rel))
-    f["log_n_peaks"] = np.full(n, math.log10(n))
-    f["rank_share"] = (np.argsort(np.argsort(-rel)) + 0.5) / n
-    f["mz_share"] = mz / prec
-    f["above_precursor"] = (mz > prec + 0.5).astype(float)
-    md, mdp = mz - np.round(mz), prec - round(prec)
-    f["md_dev"] = md - mdp * mz / prec
-    f["loss_out"] = band_distance(prec - mz)
-    d = mz[None, :] - mz[:, None]            # d[i, j] = m/z of peak j minus m/z of peak i
-    t = tol(mz)[:, None]
-    f["iso_parent"] = ((np.abs(d + ISO) < t) & (rel[None, :] > rel[:, None])).any(1).astype(float)
-    f["iso_child"] = ((np.abs(d - ISO) < t) & (rel[None, :] < rel[:, None])).any(1).astype(float)
-    up, down = np.zeros(n), np.zeros(n)
-    for loss in LOSSES:
-        up += (np.abs(d - loss) < t).any(1)
-        down += (np.abs(d + loss) < t).any(1)
-    f["links_up"], f["links_down"] = up, down
-    f["loss_common"] = (np.abs((prec - mz)[:, None] - LOSSES[None, :]) < tol(prec)).any(1).astype(float)
-    heavier = (d > 0.9) & (d < 150)
-    bd = band_distance(np.where(heavier, d, 0.0))
-    bad, good = heavier & (bd > BAD_TOL), heavier & (bd <= BAD_TOL)
-    nh = heavier.sum(1)
-    f["n_heavier"] = nh.astype(float)
-    f["bad_diff_share"] = np.where(nh > 0, bad.sum(1) / np.maximum(nh, 1), np.nan)
-    f["good_link_int"] = np.log10(1e-3 + (good * rel[None, :]).sum(1))
-    f["bad_link_int"] = np.log10(1e-3 + (bad * rel[None, :]).sum(1))
-    # transformed features of the portable rule
-    f["abs_md_dev"] = np.abs(f["md_dev"])
-    lo = np.nan_to_num(f["loss_out"], nan=0.0)
-    f["loss_out_capped"] = np.minimum(lo, 0.05)
-    f["loss_impossible"] = (lo > BAD_TOL).astype(float)
-    f["bad_diff_share0"] = np.nan_to_num(f["bad_diff_share"], nan=0.0)
-    f["links"] = up + down
-    return f
 
 
 # --------------------------------------------------------------------------- data

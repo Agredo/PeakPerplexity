@@ -14,6 +14,8 @@ Variants, applied to query and library alike unless stated:
   * random:    per spectrum the same number of peaks removed as clean, chosen at random;
   * and clean on one side only.
 If clean beats raw but not intensity, the model adds nothing to removing weak peaks.
+With --rule-v2 (run 14) also: clean v2 (no model, scripts/rule_v2.py; same thresholds and strong-peak decision),
+the same number of weakest and of random peaks removed, and clean v2 on the library side only.
 
     python scripts/search_benchmark.py --massbank results/run8 --gnps results/run7 --meta library_meta.csv.gz \
         --out results/search
@@ -41,11 +43,28 @@ OPEN_MEASURES = ["cosine", "binary"]
 COMBOS = [("raw", "raw"), ("clean", "clean"), ("intensity", "intensity"), ("random", "random"),
           ("clean", "raw"), ("raw", "clean")]
 LABEL = {"raw": "raw", "clean": "clean (model)", "intensity": "weakest peaks removed",
-         "random": "random peaks removed"}
+         "random": "random peaks removed", "clean2": "clean v2 (no model)",
+         "intensity2": "weakest removed, as many as v2", "random2": "random removed, as many as v2"}
+V2_VARIANTS = ["clean2", "intensity2", "random2"]
+V2_COMBOS = [("clean2", "clean2"), ("intensity2", "intensity2"), ("random2", "random2"), ("raw", "clean2")]
 
 
-def load(run: Path, meta: dict, threshold: float, rule: dict, library: str) -> dict:
-    """High-resolution spectra with a known compound, with the peak masks of the four variants."""
+def same_count_masks(d: dict, n: int, eligible: np.ndarray, sid: str, salt: str = "") -> dict:
+    """Masks with the n weakest and n random eligible peaks removed."""
+    cand = np.flatnonzero(eligible)
+    weakest = cand[np.argsort(d["rel"][cand], kind="stable")[:n]]
+    rnd = np.random.default_rng(zlib.crc32((sid + salt).encode()))
+    chosen = rnd.choice(cand, size=min(n, len(cand)), replace=False) if n else np.array([], dtype=int)
+    out = {}
+    for name, idx in (("intensity", weakest), ("random", chosen)):
+        mk = np.ones(len(d["mz"]), bool)
+        mk[idx] = False
+        out[name] = mk
+    return out
+
+
+def load(run: Path, meta: dict, threshold: float, rule: dict, library: str, rule2: dict | None = None) -> dict:
+    """High-resolution spectra with a known compound, with the peak masks of the four variants (seven with rule2)."""
     out = {}
     for sid, d in read_peaks(run / "peaks.csv.gz").items():
         m = meta.get(sid)
@@ -66,10 +85,19 @@ def load(run: Path, meta: dict, threshold: float, rule: dict, library: str) -> d
             mk = np.ones(len(d["mz"]), bool)
             mk[idx] = False
             masks[name] = mk
+        n2 = 0
+        if rule2 is not None:
+            import rule_v2
+            decision, _ = rule_v2.decide(rule2, d["mz"], d["rel"], float(m["precursor_mz"]), threshold)
+            remove2 = np.isin(decision, ["noise", "cap"])
+            n2 = int(remove2.sum())
+            masks["clean2"] = ~remove2
+            same = same_count_masks(d, n2, eligible, sid, salt=":v2")
+            masks["intensity2"], masks["random2"] = same["intensity"], same["random"]
         contributor = sid.split(":", 1)[-1].split("-")[1] if library == "MassBank" else library
         out[sid] = {"mz": d["mz"], "x": d["rel"], "masks": masks, "ik": ik, "prec": float(m["precursor_mz"]),
-                    "contributor": contributor, "removed": n, "peaks": len(d["mz"]), "library": library,
-                    "name": m["name"]}
+                    "contributor": contributor, "removed": n, "removed2": n2, "peaks": len(d["mz"]),
+                    "library": library, "name": m["name"]}
     return out
 
 
@@ -263,6 +291,11 @@ def figure(all_metrics: dict, out: Path):
                              sharey=True)
     shown = [("clean", "clean"), ("intensity", "intensity"), ("random", "random"), ("clean", "raw"), ("raw", "clean")]
     names = ["clean\n(model)", "weakest\nremoved", "random\nremoved", "clean\nquery only", "clean\nlibrary only"]
+    if any(k.endswith("|clean2|clean2") for m in all_metrics.values() for k in m):
+        shown = [("clean", "clean"), ("intensity", "intensity"), ("raw", "clean"),
+                 ("clean2", "clean2"), ("intensity2", "intensity2"), ("random2", "random2"), ("raw", "clean2")]
+        names = ["v1\n(model)", "weakest,\nas v1", "v1\nlibrary", "v2\n(no model)", "weakest,\nas v2",
+                 "random,\nas v2", "v2\nlibrary"]
     style = [("cosine", BLUE, -0.18), ("entropy", ORANGE, 0.0), ("binary", AQUA, 0.18)]
     for n, exp in enumerate(exps):
         ax = axes[n // cols][n % cols]
@@ -308,12 +341,19 @@ def main():
     ap.add_argument("--max-queries", type=int, default=6000)
     ap.add_argument("--max-open", type=int, default=3000, help="queries per open-search experiment (0: none)")
     ap.add_argument("--seed", type=int, default=9)
+    ap.add_argument("--rule-v2", action="store_true", help="also clean v2 without a model (run 14)")
     a = ap.parse_args()
     rule = json.loads(Path("results/cleaning_rule/rule.json").read_text(encoding="utf-8"))
+    rule2 = None
+    if a.rule_v2:
+        import rule_v2
+        rule2 = rule_v2.load_rule()
+        VARIANTS.extend(V2_VARIANTS)
+        COMBOS.extend(V2_COMBOS)
     with gzip.open(a.meta, "rt", encoding="utf-8") as fh:
         meta = {r["sid"]: r for r in csv.DictReader(fh)}
-    mb = load(a.massbank, meta, 0.5, rule, "MassBank") if (a.massbank / "peaks.csv.gz").exists() else {}
-    gn = load(a.gnps, meta, 0.9, rule, "GNPS") if (a.gnps / "peaks.csv.gz").exists() else {}
+    mb = load(a.massbank, meta, 0.5, rule, "MassBank", rule2) if (a.massbank / "peaks.csv.gz").exists() else {}
+    gn = load(a.gnps, meta, 0.9, rule, "GNPS", rule2) if (a.gnps / "peaks.csv.gz").exists() else {}
     print(f"MassBank: {len(mb):,} high-resolution spectra with a compound; GNPS: {len(gn):,}")
     experiments = {}
     if mb:
@@ -331,7 +371,16 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     removed = {lib: (sum(s["removed"] for s in d.values()), sum(s["peaks"] for s in d.values()))
                for lib, d in (("MassBank", mb), ("GNPS", gn)) if d}
-    (a.out / "metrics.json").write_text(json.dumps({"experiments": metrics, "removed": removed}, indent=2),
+    removed2 = {lib: (sum(s["removed2"] for s in d.values()), sum(s["peaks"] for s in d.values()))
+                for lib, d in (("MassBank", mb), ("GNPS", gn)) if d} if a.rule_v2 else {}
+    # how far v1 and v2 agree on which peaks to remove
+    overlap = {}
+    for lib, d in (("MassBank", mb), ("GNPS", gn)):
+        if d and a.rule_v2:
+            both = sum(int((~s["masks"]["clean"] & ~s["masks"]["clean2"]).sum()) for s in d.values())
+            overlap[lib] = {"both": both, "v1_only": removed[lib][0] - both, "v2_only": removed2[lib][0] - both}
+    (a.out / "metrics.json").write_text(json.dumps({"experiments": metrics, "removed": removed,
+                                                    "removed_v2": removed2, "v1_v2_overlap": overlap}, indent=2),
                                         encoding="utf-8")
     with gzip.open(a.out / "queries.csv.gz", "wt", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -354,6 +403,12 @@ def main():
           "is among the candidates; high-resolution spectra only (QTOF/TOF, Orbitrap/FT).", "",
           "Peaks removed by clean: " + "; ".join(f"{lib} {r:,} of {t:,} ({100 * r / max(t, 1):.1f} %)"
                                                 for lib, (r, t) in removed.items()) + ".", ""]
+    if a.rule_v2:
+        md[-1:-1] = ["Peaks removed by clean v2 (no model; threshold 0.5 for MassBank, 0.9 for GNPS, strong peaks kept): " +
+                     "; ".join(f"{lib} {r:,} of {t:,} ({100 * r / max(t, 1):.1f} %)" for lib, (r, t) in removed2.items()) +
+                     ". Removed by both rules: " +
+                     "; ".join(f"{lib} {o['both']:,} (v1 only {o['v1_only']:,}, v2 only {o['v2_only']:,})"
+                               for lib, o in overlap.items()) + ".", ""]
     for e, m in metrics.items():
         for measure in MEASURES:
             if f"{measure}|raw|raw" not in m:
