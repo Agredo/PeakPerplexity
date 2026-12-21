@@ -18,6 +18,9 @@ peakperplexity check library.msp --report report.md --model peakperplexity-dream
 # per-peak surprisal; remove probable noise peaks
 peakperplexity score library.mgf --model peakperplexity-dreams-int8.onnx --out scores.csv --peaks peaks.csv
 peakperplexity clean library.mgf --model peakperplexity-dreams-int8.onnx --out cleaned.mgf --max-noise 0.9
+
+# the same without any model: rule v2 (intensity, noise floor and chemistry from m/z; since 0.3.0)
+peakperplexity clean library.mgf --rule v2 --out cleaned.mgf --max-noise 0.9
 ```
 
 The ONNX models (INT8 117 MB, INT4 73 MB) are not part of the package; download them from the release
@@ -27,7 +30,10 @@ DreaMS weights (Bushuiev et al., CC BY 4.0) and distributed under the same licen
 `--model` also accepts an UltraMS model (FP16 412 MB, INT8 210 MB, INT4 137 MB from the release
 [`ultrams-onnx-v1`](https://github.com/Agredo/PeakPerplexity/releases/tag/ultrams-onnx-v1); derived from the UltraMS weights, Apache 2.0). The
 tool recognizes the model by its inputs. With UltraMS, `score` also takes negative-mode spectra and m/z up to 2,000.
-`clean` and `check --model` need DreaMS, because the cleaning rule is fitted on DreaMS bits.
+`clean` and `check --model` need DreaMS, because cleaning rule v1 is fitted on DreaMS bits. `clean --rule v2` needs
+no model at all: its noise probability comes from the spectrum alone (intensity, intensity above the spectrum's weakest
+peak, mass defect against the precursor's, whether losses are possible for a neutral formula, isotope and neutral-loss
+links). It found real noise better than rule v1 in the project's replicate tests.
 
 The library also has `UltraMsEmbedder` for the UltraMS embedding models (MoNA contrastive, Search): one unit-length
 vector per spectrum, compared by cosine, e.g. for open library search. These models are not released yet.
@@ -38,8 +44,10 @@ vector per spectrum, compared by cosine, e.g. for open library search. These mod
   the compound, wrong adducts, formulas without their isotope label, average molecular weights in the exact-mass
   field, ions far above the precursor.
 - **Strong peaks the model flags** point to real problems where a second signal agrees.
-- **`clean`** removes probable noise peaks, but in the project's tests this did not improve library search, and
-  removing the weakest peaks did as well. Use it to look at spectra, not to improve identification.
+- **`clean`** removes probable noise peaks. With the usual cosine search this does not identify more compounds
+  (runs 9 and 14). Where every peak counts (binary similarity, entropy with raw spectra) it helps, mostly by removing
+  weak peaks as such. `--rule v2` (no model) was never worse than raw spectra in these tests and better than rule v1,
+  so it is the better choice for cleaning.
 
 Details, numbers and limits: [README of the project](https://github.com/Agredo/PeakPerplexity#readme).
 
@@ -60,6 +68,10 @@ foreach (var spectrum in SpectrumReader.Read("library.msp"))
     {
         var score = model.Score(Domain.Clean(spectrum), 3);    // bits per peak, three passes per window
         var flagged = score.Peaks.Count(p => NoiseRule.V1.Reason(p) == "review");
+
+        // rule v2: no model; per peak p(noise) and "noise", "cap", "review" or null (kept)
+        var decisions = NoiseRuleV2.Candidate.Decide(Domain.Clean(spectrum));
+        var removed = decisions.Count(d => d.Removed);
     }
 }
 ```
