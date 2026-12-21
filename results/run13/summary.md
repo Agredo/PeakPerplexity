@@ -1,6 +1,6 @@
 # Run 13: noise without the model? Intensity above the floor and chemistry
 
-*Computed in 124 s, no model.*
+*Computed in 81 s, no model.*
 
 - No model is run: the features come from the stored peaks of runs 4 and 5 (m/z, relative intensity, precursor m/z). The DreaMS bits are those of runs 4 and 5 (exact, one hidden peak per pass).
 - *Intensity above the floor*: log10 of the intensity over the weakest peak of the same spectrum. *Chemistry*: mass defect against the precursor's, whether the loss to the precursor and the mass differences to heavier peaks are possible for a neutral CHNOPS formula, links by common neutral losses and 13C isotopes (tolerance 0.003 Da + 10 ppm). No formula or structure is used.
