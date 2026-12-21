@@ -16,6 +16,8 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
           peakperplexity score <spectra.mgf|msp> --model <model.onnx> [--out scores.csv] [--peaks peaks.csv] [--passes 3]
           peakperplexity clean <spectra.mgf|msp> --model <model.onnx> --out cleaned.mgf [--passes 3]
                                [--max-noise 0.5] [--max-bits 14.3] [--strong 0.05] [--review review.csv]
+          peakperplexity clean <spectra.mgf|msp> --rule v2 --out cleaned.mgf [--max-noise 0.5] [--strong 0.05]
+                               [--review review.csv]
 
         --model   a DreaMS or an UltraMS model (peakperplexity-dreams-*.onnx, peakperplexity-ultrams-*.onnx); which one
                   is detected from its inputs. UltraMS also scores negative-mode spectra and m/z up to 2000.
@@ -34,6 +36,11 @@ if (args.Length < 2 || args[0] is "-h" or "--help")
                --strong off: strong peaks are removed too (rule v1).
                Calibrated on curated MassBank spectra. For raw libraries with many very weak peaks (e.g. GNPS),
                --max-noise 0.9 keeps more weak real peaks; for Orbitrap spectra 0.7 is a good compromise.
+               --rule v2: no model. The noise probability comes from the spectrum alone (intensity, intensity above
+               the spectrum's weakest peak, mass defect against the precursor's, possible losses, isotope and
+               neutral-loss links; run 13). Uses at most the 200 most intense peaks and removes the weaker rest, as
+               in training. Same --max-noise and --strong; no --max-bits. Found real noise better than rule v1 in the
+               project's replicate tests (AUC 0.87/0.88 vs. 0.83/0.83); calibrated on curated MassBank spectra too.
         check  checks a library without the model (no --model needed): does the precursor m/z fit the stated
                compound (formula, else InChI/SMILES) and adduct? Does the exact-mass field fit the formula? Are there
                strong peaks (>= 5 %) more than 10 Da above the precursor? Writes one row per spectrum with a finding
@@ -81,6 +88,13 @@ if (command == "check")
     {
         checkModel?.Dispose();
     }
+}
+if (command == "clean" && (Opt("--rule") ?? "v1").Equals("v2", StringComparison.OrdinalIgnoreCase))
+    return CleanV2(input);
+if (Opt("--rule") is { } ruleName && !ruleName.Equals("v1", StringComparison.OrdinalIgnoreCase))
+{
+    Console.Error.WriteLine($"Unknown --rule '{ruleName}'. Use v1 (with --model) or v2 (clean, no model).");
+    return 1;
 }
 var modelPath = Opt("--model") ?? Environment.GetEnvironmentVariable("PEAKPERPLEXITY_MODEL")
     ?? throw new ArgumentException("--model is required");
@@ -191,5 +205,48 @@ else
     return 1;
 }
 return 0;
+
+// clean with rule v2: no model, the noise probability comes from the spectrum alone
+int CleanV2(string path)
+{
+    CultureInfo.CurrentCulture = inv;
+    var outPath = Opt("--out") ?? throw new ArgumentException("--out is required for clean");
+    var v2 = NoiseRuleV2.Candidate with
+    {
+        Threshold = Limit("--max-noise", "0.5", 1.0),
+        StrongIntensity = Limit("--strong", "0.05", double.PositiveInfinity),
+    };
+    var watch = Stopwatch.StartNew();
+    var cleaned = new List<Spectrum>();
+    int done = 0, left = 0, total = 0, byNoise = 0, byCap = 0;
+    var review = new List<string>();
+    foreach (var raw in SpectrumReader.Read(path))
+    {
+        if (Domain.Check(raw) is not null) { left++; cleaned.Add(raw); continue; }
+        var s = Domain.Clean(raw);
+        total += s.PeakCount;
+        var decisions = v2.Decide(s);
+        foreach (var d in decisions)
+        {
+            if (d.Reason == "noise") byNoise++;
+            else if (d.Reason == "cap") byCap++;
+            else if (d.Reason == "review")
+                review.Add(string.Create(inv, $"{Csv(s.Id)},{Csv(s.Name)},{d.Mz},{d.RelativeIntensity:F5},,{d.Probability:F4}"));
+        }
+        var keep = decisions.Where(d => !d.Removed).Select(d => d.PeakIndex).ToArray();
+        cleaned.Add(new Spectrum(s.Id, s.Name, s.PrecursorMz, keep.Select(i => s.Mz[i]).ToArray(),
+            keep.Select(i => s.Intensity[i]).ToArray(), s.Meta));
+        done++;
+    }
+    SpectrumReader.WriteMgf(outPath, cleaned);
+    if (Opt("--review") is { } reviewPath)
+        File.WriteAllLines(reviewPath, review.Prepend("id,name,mz,rel_intensity,bits_exact,noise_probability"));
+    var removed = byNoise + byCap;
+    Console.WriteLine(string.Create(inv,
+        $"{done} spectra cleaned with rule v2 (no model): {removed} of {total} peaks removed ({100.0 * removed / Math.Max(total, 1):F1} %; " +
+        $"{byNoise} with p(noise) > {v2.Threshold}, {byCap} beyond the {v2.MaxPeaks} most intense), " +
+        $"{review.Count} strong peaks flagged for review, {left} left unchanged, {watch.Elapsed.TotalSeconds:F1} s -> {outPath}"));
+    return 0;
+}
 
 static string Csv(string s) => s.Contains(',') || s.Contains('"') ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;

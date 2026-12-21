@@ -8,7 +8,7 @@
     <RootNamespace>PeakPerplexity</RootNamespace>
     <AssemblyName>PeakPerplexity.Net</AssemblyName>
     <PackageId>PeakPerplexity.Net</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>mass-spectrometry;ms/ms;spectral-library;quality-control;dreams;onnx</PackageTags>
     <RepositoryUrl>https://github.com/Agredo/PeakPerplexity</RepositoryUrl>

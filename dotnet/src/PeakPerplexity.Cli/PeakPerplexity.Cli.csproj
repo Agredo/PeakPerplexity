@@ -10,7 +10,7 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>peakperplexity</ToolCommandName>
     <PackageId>PeakPerplexity.Tool</PackageId>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Authors>Agredo</Authors>
     <Description>Command-line tool for MS/MS spectral library quality control: check (no model), score and clean (DreaMS model as ONNX).</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
