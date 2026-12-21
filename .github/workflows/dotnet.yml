@@ -3,9 +3,9 @@ name: .NET
 # Tests PeakPerplexity.Net and runs the command-line tool against the released ONNX models, so changes to the .NET
 # code do not need a new export (a few minutes instead of about an hour).
 # Cost note: standard GitHub-hosted runners are free for public repositories.
+# Runs on every branch that changes the .NET code (the report is committed to that branch).
 on:
   push:
-    branches: [main]
     paths:
       - "dotnet/**"
       - ".github/workflows/dotnet.yml"
@@ -16,7 +16,7 @@ permissions:
   actions: read   # to download the UltraMS models from the latest run-11 export (workflow artifact, not released)
 
 concurrency:
-  group: dotnet
+  group: dotnet-${{ github.ref }}
   cancel-in-progress: true
 
 env:
