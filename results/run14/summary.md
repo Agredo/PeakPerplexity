@@ -1,4 +1,4 @@
-# Does cleaning help library search?
+# Run 14: does clean v2 (no model) help library search?
 
 - **Search with precursor filter:** candidates within 0.02 Da of the query's precursor m/z, ranked by cosine similarity (square-root intensities), entropy similarity (Li et al. 2021) or binary cosine (every peak counts the same); peaks matched within 0.02 Da.
 - **Open search:** every library spectrum is a candidate, spectra binned to 0.02 Da (cosine and binary cosine).
@@ -232,5 +232,87 @@ Peaks removed by clean v2 (no model; threshold 0.5 for MassBank, 0.9 for GNPS, s
 | weakest removed, as many as v2 | weakest removed, as many as v2 | 3,000 | 43.53 % | +3.37 points (+2.40 to +4.33) | 183 | 82 | 0.353 / 0.367 |
 | random removed, as many as v2 | random removed, as many as v2 | 3,000 | 38.57 % | -1.60 points (-2.57 to -0.75) | 78 | 126 | 0.296 / 0.343 |
 | raw | clean v2 (no model) | 3,000 | 43.43 % | +3.27 points (+2.37 to +4.25) | 159 | 61 | 0.351 / 0.369 |
+
+## Does the rule pick better peaks than removing as many of the weakest?
+
+Difference in queries identified on the same queries (percentage points, 95 % bootstrap interval); *a* / *b*: queries identified only with the first / only with the second variant.
+
+| Experiment | Measure | Comparison | Difference | a / b |
+|---|---|---|---|---|
+| MassBank across labs | cosine | v1 vs. weakest (as many as v1) | +0.00 (-0.11 to +0.10) | 5 / 5 |
+| MassBank across labs | cosine | v1 library only vs. weakest (as many as v1) | +0.10 (-0.03 to +0.23) | 10 / 4 |
+| MassBank across labs | cosine | **v2 vs. weakest (as many as v2)** | +0.08 (+0.01 to +0.18) | 6 / 1 |
+| MassBank across labs | cosine | v2 library only vs. weakest (as many as v2) | +0.12 (+0.03 to +0.23) | 8 / 1 |
+| MassBank across labs | cosine | v2 vs. v1 | +0.12 (-0.05 to +0.27) | 18 / 11 |
+| MassBank across labs | entropy | v1 vs. weakest (as many as v1) | +0.07 (-0.13 to +0.27) | 18 / 14 |
+| MassBank across labs | entropy | v1 library only vs. weakest (as many as v1) | +0.35 (+0.12 to +0.57) | 33 / 12 |
+| MassBank across labs | entropy | **v2 vs. weakest (as many as v2)** | +0.07 (-0.05 to +0.20) | 11 / 7 |
+| MassBank across labs | entropy | v2 library only vs. weakest (as many as v2) | +0.12 (-0.05 to +0.27) | 17 / 10 |
+| MassBank across labs | entropy | v2 vs. v1 | +0.25 (+0.02 to +0.51) | 39 / 24 |
+| MassBank across labs | binary | v1 vs. weakest (as many as v1) | -0.18 (-0.42 to +0.05) | 22 / 33 |
+| MassBank across labs | binary | v1 library only vs. weakest (as many as v1) | +0.05 (-0.25 to +0.39) | 51 / 48 |
+| MassBank across labs | binary | **v2 vs. weakest (as many as v2)** | -0.03 (-0.23 to +0.17) | 19 / 21 |
+| MassBank across labs | binary | v2 library only vs. weakest (as many as v2) | -0.23 (-0.47 to +0.03) | 20 / 34 |
+| MassBank across labs | binary | v2 vs. v1 | +0.48 (+0.07 to +0.84) | 84 / 55 |
+| GNPS against MassBank | cosine | v1 vs. weakest (as many as v1) | +0.09 (-0.22 to +0.37) | 12 / 9 |
+| GNPS against MassBank | cosine | v1 library only vs. weakest (as many as v1) | +0.09 (-0.19 to +0.34) | 11 / 8 |
+| GNPS against MassBank | cosine | **v2 vs. weakest (as many as v2)** | +0.00 (-0.27 to +0.25) | 9 / 9 |
+| GNPS against MassBank | cosine | v2 library only vs. weakest (as many as v2) | -0.03 (-0.28 to +0.22) | 8 / 9 |
+| GNPS against MassBank | cosine | v2 vs. v1 | +0.19 (-0.16 to +0.53) | 18 / 12 |
+| GNPS against MassBank | entropy | v1 vs. weakest (as many as v1) | -0.06 (-0.40 to +0.31) | 17 / 19 |
+| GNPS against MassBank | entropy | v1 library only vs. weakest (as many as v1) | -0.09 (-0.47 to +0.25) | 16 / 19 |
+| GNPS against MassBank | entropy | **v2 vs. weakest (as many as v2)** | +0.75 (+0.33 to +1.23) | 39 / 15 |
+| GNPS against MassBank | entropy | v2 library only vs. weakest (as many as v2) | +0.78 (+0.31 to +1.26) | 41 / 16 |
+| GNPS against MassBank | entropy | v2 vs. v1 | +0.31 (-0.19 to +0.83) | 42 / 32 |
+| GNPS against MassBank | binary | v1 vs. weakest (as many as v1) | -0.84 (-1.68 to -0.12) | 61 / 88 |
+| GNPS against MassBank | binary | v1 library only vs. weakest (as many as v1) | -0.62 (-1.46 to +0.16) | 64 / 84 |
+| GNPS against MassBank | binary | **v2 vs. weakest (as many as v2)** | -0.47 (-1.18 to +0.31) | 66 / 81 |
+| GNPS against MassBank | binary | v2 library only vs. weakest (as many as v2) | -0.97 (-1.71 to -0.25) | 66 / 97 |
+| GNPS against MassBank | binary | v2 vs. v1 | +1.59 (+0.75 to +2.46) | 120 / 69 |
+| MassBank against GNPS | cosine | v1 vs. weakest (as many as v1) | +0.05 (-0.11 to +0.20) | 13 / 10 |
+| MassBank against GNPS | cosine | v1 library only vs. weakest (as many as v1) | +0.20 (+0.00 to +0.38) | 23 / 11 |
+| MassBank against GNPS | cosine | **v2 vs. weakest (as many as v2)** | +0.07 (-0.07 to +0.22) | 12 / 8 |
+| MassBank against GNPS | cosine | v2 library only vs. weakest (as many as v2) | +0.07 (-0.10 to +0.23) | 16 / 12 |
+| MassBank against GNPS | cosine | v2 vs. v1 | +0.17 (-0.02 to +0.38) | 23 / 13 |
+| MassBank against GNPS | entropy | v1 vs. weakest (as many as v1) | +0.07 (-0.15 to +0.33) | 29 / 25 |
+| MassBank against GNPS | entropy | v1 library only vs. weakest (as many as v1) | +0.43 (+0.17 to +0.73) | 48 / 22 |
+| MassBank against GNPS | entropy | **v2 vs. weakest (as many as v2)** | +0.03 (-0.16 to +0.23) | 21 / 19 |
+| MassBank against GNPS | entropy | v2 library only vs. weakest (as many as v2) | +0.07 (-0.14 to +0.30) | 25 / 21 |
+| MassBank against GNPS | entropy | v2 vs. v1 | +0.37 (+0.10 to +0.67) | 49 / 27 |
+| MassBank against GNPS | binary | v1 vs. weakest (as many as v1) | -0.05 (-0.38 to +0.23) | 45 / 48 |
+| MassBank against GNPS | binary | v1 library only vs. weakest (as many as v1) | +0.18 (-0.21 to +0.53) | 72 / 61 |
+| MassBank against GNPS | binary | **v2 vs. weakest (as many as v2)** | +0.13 (-0.18 to +0.42) | 51 / 43 |
+| MassBank against GNPS | binary | v2 library only vs. weakest (as many as v2) | -0.17 (-0.56 to +0.17) | 57 / 67 |
+| MassBank against GNPS | binary | v2 vs. v1 | +1.02 (+0.58 to +1.48) | 132 / 71 |
+| MassBank across labs, open search | cosine | v1 vs. weakest (as many as v1) | -0.10 (-0.37 to +0.17) | 6 / 9 |
+| MassBank across labs, open search | cosine | v1 library only vs. weakest (as many as v1) | +0.23 (-0.03 to +0.52) | 13 / 6 |
+| MassBank across labs, open search | cosine | **v2 vs. weakest (as many as v2)** | -0.07 (-0.23 to +0.08) | 2 / 4 |
+| MassBank across labs, open search | cosine | v2 library only vs. weakest (as many as v2) | +0.00 (-0.18 to +0.17) | 4 / 4 |
+| MassBank across labs, open search | cosine | v2 vs. v1 | +0.33 (+0.00 to +0.67) | 18 / 8 |
+| MassBank across labs, open search | binary | v1 vs. weakest (as many as v1) | -0.87 (-1.45 to -0.30) | 27 / 53 |
+| MassBank across labs, open search | binary | v1 library only vs. weakest (as many as v1) | -0.60 (-1.43 to +0.13) | 64 / 82 |
+| MassBank across labs, open search | binary | **v2 vs. weakest (as many as v2)** | +0.20 (-0.23 to +0.60) | 23 / 17 |
+| MassBank across labs, open search | binary | v2 library only vs. weakest (as many as v2) | -0.67 (-1.20 to -0.10) | 30 / 50 |
+| MassBank across labs, open search | binary | v2 vs. v1 | +1.80 (+0.97 to +2.63) | 110 / 56 |
+| GNPS against MassBank, open search | cosine | v1 vs. weakest (as many as v1) | -0.13 (-0.53 to +0.28) | 17 / 21 |
+| GNPS against MassBank, open search | cosine | v1 library only vs. weakest (as many as v1) | +0.03 (-0.33 to +0.38) | 17 / 16 |
+| GNPS against MassBank, open search | cosine | **v2 vs. weakest (as many as v2)** | +0.27 (-0.07 to +0.58) | 16 / 8 |
+| GNPS against MassBank, open search | cosine | v2 library only vs. weakest (as many as v2) | +0.23 (-0.10 to +0.53) | 16 / 9 |
+| GNPS against MassBank, open search | cosine | v2 vs. v1 | +0.33 (-0.17 to +0.78) | 32 / 22 |
+| GNPS against MassBank, open search | binary | v1 vs. weakest (as many as v1) | -0.67 (-1.58 to +0.30) | 89 / 109 |
+| GNPS against MassBank, open search | binary | v1 library only vs. weakest (as many as v1) | -0.73 (-1.68 to +0.17) | 92 / 114 |
+| GNPS against MassBank, open search | binary | **v2 vs. weakest (as many as v2)** | -0.60 (-1.53 to +0.39) | 99 / 117 |
+| GNPS against MassBank, open search | binary | v2 library only vs. weakest (as many as v2) | -0.70 (-1.75 to +0.32) | 100 / 121 |
+| GNPS against MassBank, open search | binary | v2 vs. v1 | +1.80 (+0.87 to +2.93) | 152 / 98 |
+| MassBank against GNPS, open search | cosine | v1 vs. weakest (as many as v1) | -0.20 (-0.53 to +0.10) | 10 / 16 |
+| MassBank against GNPS, open search | cosine | v1 library only vs. weakest (as many as v1) | +0.07 (-0.23 to +0.40) | 14 / 12 |
+| MassBank against GNPS, open search | cosine | **v2 vs. weakest (as many as v2)** | +0.07 (-0.17 to +0.30) | 9 / 7 |
+| MassBank against GNPS, open search | cosine | v2 library only vs. weakest (as many as v2) | +0.13 (-0.10 to +0.40) | 10 / 6 |
+| MassBank against GNPS, open search | cosine | v2 vs. v1 | +0.40 (+0.00 to +0.83) | 26 / 14 |
+| MassBank against GNPS, open search | binary | v1 vs. weakest (as many as v1) | -0.20 (-0.87 to +0.52) | 51 / 57 |
+| MassBank against GNPS, open search | binary | v1 library only vs. weakest (as many as v1) | +0.43 (-0.37 to +1.40) | 98 / 85 |
+| MassBank against GNPS, open search | binary | **v2 vs. weakest (as many as v2)** | -0.30 (-0.90 to +0.37) | 45 / 54 |
+| MassBank against GNPS, open search | binary | v2 library only vs. weakest (as many as v2) | -0.10 (-0.82 to +0.72) | 64 / 67 |
+| MassBank against GNPS, open search | binary | v2 vs. v1 | +1.17 (+0.30 to +2.12) | 117 / 82 |
 
 ![Change in queries identified against raw spectra, per variant, with 95 % bootstrap intervals](figures/search.png)

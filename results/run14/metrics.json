@@ -2144,5 +2144,769 @@
       "v1_only": 64140,
       "v2_only": 118592
     }
+  },
+  "paired": {
+    "MassBank across labs": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0,
+        "ci": [
+          -0.0010875,
+          0.001
+        ],
+        "only_a": 5,
+        "only_b": 5
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.001,
+        "ci": [
+          -0.0003333333333333333,
+          0.0023333333333333335
+        ],
+        "only_a": 10,
+        "only_b": 4
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0008333333333333334,
+        "ci": [
+          7.91666666666669e-05,
+          0.001754166666666663
+        ],
+        "only_a": 6,
+        "only_b": 1
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0011666666666666668,
+        "ci": [
+          0.0003333333333333333,
+          0.002254166666666663
+        ],
+        "only_a": 8,
+        "only_b": 1
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.0011666666666666668,
+        "ci": [
+          -0.0005,
+          0.0026666666666666666
+        ],
+        "only_a": 18,
+        "only_b": 11
+      },
+      "entropy|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0013333333333333333,
+          0.0026666666666666666
+        ],
+        "only_a": 18,
+        "only_b": 14
+      },
+      "entropy|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0035,
+        "ci": [
+          0.0011666666666666668,
+          0.005666666666666667
+        ],
+        "only_a": 33,
+        "only_b": 12
+      },
+      "entropy|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0005,
+          0.002
+        ],
+        "only_a": 11,
+        "only_b": 7
+      },
+      "entropy|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0011666666666666668,
+        "ci": [
+          -0.0005,
+          0.0026666666666666666
+        ],
+        "only_a": 17,
+        "only_b": 10
+      },
+      "entropy|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.0025,
+        "ci": [
+          0.00016666666666666666,
+          0.0050874999999999965
+        ],
+        "only_a": 39,
+        "only_b": 24
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": -0.0018333333333333333,
+        "ci": [
+          -0.004166666666666667,
+          0.0005
+        ],
+        "only_a": 22,
+        "only_b": 33
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0005,
+        "ci": [
+          -0.0025,
+          0.003920833333333329
+        ],
+        "only_a": 51,
+        "only_b": 48
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": -0.0003333333333333333,
+        "ci": [
+          -0.0023333333333333335,
+          0.0016666666666666668
+        ],
+        "only_a": 19,
+        "only_b": 21
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": -0.0023333333333333335,
+        "ci": [
+          -0.004666666666666667,
+          0.0003333333333333333
+        ],
+        "only_a": 20,
+        "only_b": 34
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.004833333333333334,
+        "ci": [
+          0.0006666666666666666,
+          0.00842083333333333
+        ],
+        "only_a": 84,
+        "only_b": 55
+      }
+    },
+    "GNPS against MassBank": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": 0.0009345794392523365,
+        "ci": [
+          -0.0021806853582554517,
+          0.003738317757009346
+        ],
+        "only_a": 12,
+        "only_b": 9
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": 0.0009345794392523365,
+        "ci": [
+          -0.001869158878504673,
+          0.003426791277258567
+        ],
+        "only_a": 11,
+        "only_b": 8
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": 0.0,
+        "ci": [
+          -0.002655763239875389,
+          0.0024922118380062306
+        ],
+        "only_a": 9,
+        "only_b": 9
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": -0.00031152647975077883,
+        "ci": [
+          -0.002803738317757009,
+          0.0021806853582554517
+        ],
+        "only_a": 8,
+        "only_b": 9
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 3210,
+        "diff": 0.001869158878504673,
+        "ci": [
+          -0.001557632398753894,
+          0.00529595015576324
+        ],
+        "only_a": 18,
+        "only_b": 12
+      },
+      "entropy|clean|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": -0.0006230529595015577,
+        "ci": [
+          -0.004049844236760125,
+          0.003115264797507788
+        ],
+        "only_a": 17,
+        "only_b": 19
+      },
+      "entropy|raw|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": -0.0009345794392523365,
+        "ci": [
+          -0.004672897196261682,
+          0.0024922118380062306
+        ],
+        "only_a": 16,
+        "only_b": 19
+      },
+      "entropy|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": 0.007476635514018692,
+        "ci": [
+          0.0032632398753894083,
+          0.012313084112149526
+        ],
+        "only_a": 39,
+        "only_b": 15
+      },
+      "entropy|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": 0.00778816199376947,
+        "ci": [
+          0.003115264797507788,
+          0.012624610591900304
+        ],
+        "only_a": 41,
+        "only_b": 16
+      },
+      "entropy|clean2|clean2|vs|clean|clean": {
+        "queries": 3210,
+        "diff": 0.003115264797507788,
+        "ci": [
+          -0.001869158878504673,
+          0.008263239875389402
+        ],
+        "only_a": 42,
+        "only_b": 32
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": -0.008411214953271028,
+        "ci": [
+          -0.016822429906542057,
+          -0.0012461059190031153
+        ],
+        "only_a": 61,
+        "only_b": 88
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 3210,
+        "diff": -0.006230529595015576,
+        "ci": [
+          -0.014641744548286604,
+          0.001573208722741419
+        ],
+        "only_a": 64,
+        "only_b": 84
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": -0.004672897196261682,
+        "ci": [
+          -0.011838006230529595,
+          0.003115264797507788
+        ],
+        "only_a": 66,
+        "only_b": 81
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3210,
+        "diff": -0.009657320872274144,
+        "ci": [
+          -0.017133956386292833,
+          -0.0024922118380062306
+        ],
+        "only_a": 66,
+        "only_b": 97
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 3210,
+        "diff": 0.01588785046728972,
+        "ci": [
+          0.007476635514018692,
+          0.024610591900311528
+        ],
+        "only_a": 120,
+        "only_b": 69
+      }
+    },
+    "MassBank against GNPS": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0005,
+        "ci": [
+          -0.0010875,
+          0.002
+        ],
+        "only_a": 13,
+        "only_b": 10
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.002,
+        "ci": [
+          0.0,
+          0.003833333333333333
+        ],
+        "only_a": 23,
+        "only_b": 11
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0006666666666666666,
+          0.0021666666666666666
+        ],
+        "only_a": 12,
+        "only_b": 8
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.001,
+          0.0023333333333333335
+        ],
+        "only_a": 16,
+        "only_b": 12
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.0016666666666666668,
+        "ci": [
+          -0.00016666666666666666,
+          0.003833333333333333
+        ],
+        "only_a": 23,
+        "only_b": 13
+      },
+      "entropy|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0015,
+          0.0033333333333333335
+        ],
+        "only_a": 29,
+        "only_b": 25
+      },
+      "entropy|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.004333333333333333,
+        "ci": [
+          0.0016666666666666668,
+          0.007333333333333333
+        ],
+        "only_a": 48,
+        "only_b": 22
+      },
+      "entropy|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0003333333333333333,
+        "ci": [
+          -0.0015875,
+          0.0023333333333333335
+        ],
+        "only_a": 21,
+        "only_b": 19
+      },
+      "entropy|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0014208333333333332,
+          0.003
+        ],
+        "only_a": 25,
+        "only_b": 21
+      },
+      "entropy|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.0036666666666666666,
+        "ci": [
+          0.001,
+          0.006666666666666667
+        ],
+        "only_a": 49,
+        "only_b": 27
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": -0.0005,
+        "ci": [
+          -0.003754166666666666,
+          0.0023333333333333335
+        ],
+        "only_a": 45,
+        "only_b": 48
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 6000,
+        "diff": 0.0018333333333333333,
+        "ci": [
+          -0.0020875,
+          0.005333333333333333
+        ],
+        "only_a": 72,
+        "only_b": 61
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": 0.0013333333333333333,
+        "ci": [
+          -0.0018333333333333333,
+          0.004166666666666667
+        ],
+        "only_a": 51,
+        "only_b": 43
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 6000,
+        "diff": -0.0016666666666666668,
+        "ci": [
+          -0.0055875,
+          0.0016666666666666668
+        ],
+        "only_a": 57,
+        "only_b": 67
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 6000,
+        "diff": 0.010166666666666666,
+        "ci": [
+          0.005833333333333334,
+          0.014754166666666664
+        ],
+        "only_a": 132,
+        "only_b": 71
+      }
+    },
+    "MassBank across labs, open search": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.001,
+        "ci": [
+          -0.0036666666666666666,
+          0.0016666666666666668
+        ],
+        "only_a": 6,
+        "only_b": 9
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": 0.0023333333333333335,
+        "ci": [
+          -0.0003333333333333333,
+          0.005174999999999992
+        ],
+        "only_a": 13,
+        "only_b": 6
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.0006666666666666666,
+        "ci": [
+          -0.0023333333333333335,
+          0.0008416666666666591
+        ],
+        "only_a": 2,
+        "only_b": 4
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.0,
+        "ci": [
+          -0.0018416666666666664,
+          0.0016666666666666668
+        ],
+        "only_a": 4,
+        "only_b": 4
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.0033333333333333335,
+        "ci": [
+          0.0,
+          0.006666666666666667
+        ],
+        "only_a": 18,
+        "only_b": 8
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.008666666666666666,
+        "ci": [
+          -0.014508333333333333,
+          -0.003
+        ],
+        "only_a": 27,
+        "only_b": 53
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.006,
+        "ci": [
+          -0.014333333333333333,
+          0.0013333333333333333
+        ],
+        "only_a": 64,
+        "only_b": 82
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.002,
+        "ci": [
+          -0.0023333333333333335,
+          0.006
+        ],
+        "only_a": 23,
+        "only_b": 17
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.006666666666666667,
+        "ci": [
+          -0.012,
+          -0.001
+        ],
+        "only_a": 30,
+        "only_b": 50
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.018,
+        "ci": [
+          0.009666666666666667,
+          0.026349999999999985
+        ],
+        "only_a": 110,
+        "only_b": 56
+      }
+    },
+    "GNPS against MassBank, open search": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.0013333333333333333,
+        "ci": [
+          -0.005333333333333333,
+          0.002841666666666659
+        ],
+        "only_a": 17,
+        "only_b": 21
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": 0.0003333333333333333,
+        "ci": [
+          -0.0033333333333333335,
+          0.003841666666666659
+        ],
+        "only_a": 17,
+        "only_b": 16
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.0026666666666666666,
+        "ci": [
+          -0.0006666666666666666,
+          0.005841666666666659
+        ],
+        "only_a": 16,
+        "only_b": 8
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.0023333333333333335,
+        "ci": [
+          -0.001,
+          0.005333333333333333
+        ],
+        "only_a": 16,
+        "only_b": 9
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.0033333333333333335,
+        "ci": [
+          -0.0016666666666666668,
+          0.007841666666666658
+        ],
+        "only_a": 32,
+        "only_b": 22
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.006666666666666667,
+        "ci": [
+          -0.015841666666666667,
+          0.003
+        ],
+        "only_a": 89,
+        "only_b": 109
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.007333333333333333,
+        "ci": [
+          -0.016841666666666668,
+          0.0016666666666666668
+        ],
+        "only_a": 92,
+        "only_b": 114
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.006,
+        "ci": [
+          -0.015333333333333332,
+          0.0038583333333333104
+        ],
+        "only_a": 99,
+        "only_b": 117
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.007,
+        "ci": [
+          -0.017508333333333334,
+          0.0031749999999999925
+        ],
+        "only_a": 100,
+        "only_b": 121
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.018,
+        "ci": [
+          0.008666666666666666,
+          0.029333333333333333
+        ],
+        "only_a": 152,
+        "only_b": 98
+      }
+    },
+    "MassBank against GNPS, open search": {
+      "cosine|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.002,
+        "ci": [
+          -0.005333333333333333,
+          0.001
+        ],
+        "only_a": 10,
+        "only_b": 16
+      },
+      "cosine|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0023333333333333335,
+          0.004
+        ],
+        "only_a": 14,
+        "only_b": 12
+      },
+      "cosine|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.0006666666666666666,
+        "ci": [
+          -0.0016666666666666668,
+          0.003
+        ],
+        "only_a": 9,
+        "only_b": 7
+      },
+      "cosine|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": 0.0013333333333333333,
+        "ci": [
+          -0.001,
+          0.004
+        ],
+        "only_a": 10,
+        "only_b": 6
+      },
+      "cosine|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.004,
+        "ci": [
+          0.0,
+          0.008333333333333333
+        ],
+        "only_a": 26,
+        "only_b": 14
+      },
+      "binary|clean|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": -0.002,
+        "ci": [
+          -0.008666666666666666,
+          0.005174999999999992
+        ],
+        "only_a": 51,
+        "only_b": 57
+      },
+      "binary|raw|clean|vs|intensity|intensity": {
+        "queries": 3000,
+        "diff": 0.004333333333333333,
+        "ci": [
+          -0.0036666666666666666,
+          0.014
+        ],
+        "only_a": 98,
+        "only_b": 85
+      },
+      "binary|clean2|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.003,
+        "ci": [
+          -0.009,
+          0.0036666666666666666
+        ],
+        "only_a": 45,
+        "only_b": 54
+      },
+      "binary|raw|clean2|vs|intensity2|intensity2": {
+        "queries": 3000,
+        "diff": -0.001,
+        "ci": [
+          -0.008175,
+          0.007174999999999992
+        ],
+        "only_a": 64,
+        "only_b": 67
+      },
+      "binary|clean2|clean2|vs|clean|clean": {
+        "queries": 3000,
+        "diff": 0.011666666666666667,
+        "ci": [
+          0.003,
+          0.021174999999999992
+        ],
+        "only_a": 117,
+        "only_b": 82
+      }
+    }
   }
 }
