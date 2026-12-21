@@ -277,6 +277,30 @@ def summarize(results: dict) -> dict:
     return out
 
 
+PAIRS = [(("clean", "clean"), ("intensity", "intensity")), (("raw", "clean"), ("intensity", "intensity")),
+         (("clean2", "clean2"), ("intensity2", "intensity2")), (("raw", "clean2"), ("intensity2", "intensity2")),
+         (("clean2", "clean2"), ("clean", "clean"))]
+
+
+def paired(results: dict) -> dict:
+    """Does a rule pick better peaks than removing as many of the weakest? Difference in queries identified between
+    two variants on the same queries, with a 95 % bootstrap interval (queries resampled)."""
+    out = {}
+    for measure in MEASURES:
+        for a, b in PAIRS:
+            ra, rb = results.get((measure, a)), results.get((measure, b))
+            if not ra or not rb:
+                continue
+            qs = sorted(set(ra) & set(rb))
+            diff = np.array([float(ra[q]["rank"] == 1) - float(rb[q]["rank"] == 1) for q in qs])
+            boot = np.random.default_rng(0).integers(0, len(diff), (500, len(diff)))
+            lo, hi = np.percentile(diff[boot].mean(1), [2.5, 97.5])
+            out[f"{measure}|{a[0]}|{a[1]}|vs|{b[0]}|{b[1]}"] = {
+                "queries": len(qs), "diff": float(diff.mean()), "ci": [float(lo), float(hi)],
+                "only_a": int((diff > 0).sum()), "only_b": int((diff < 0).sum())}
+    return out
+
+
 def figure(all_metrics: dict, out: Path):
     """Change in identified queries against raw spectra, with 95 % bootstrap intervals; one panel per experiment."""
     import matplotlib
@@ -368,6 +392,7 @@ def main():
         experiments["MassBank against GNPS, open search"] = open_search(mb, gn, False, a.max_open, a.seed)
     metrics = {e: summarize(r) for e, r in experiments.items()}
     metrics = {e: m for e, m in metrics.items() if m}
+    pairs = {e: paired(r) for e, r in experiments.items()} if a.rule_v2 else {}
     a.out.mkdir(parents=True, exist_ok=True)
     removed = {lib: (sum(s["removed"] for s in d.values()), sum(s["peaks"] for s in d.values()))
                for lib, d in (("MassBank", mb), ("GNPS", gn)) if d}
@@ -380,7 +405,8 @@ def main():
             both = sum(int((~s["masks"]["clean"] & ~s["masks"]["clean2"]).sum()) for s in d.values())
             overlap[lib] = {"both": both, "v1_only": removed[lib][0] - both, "v2_only": removed2[lib][0] - both}
     (a.out / "metrics.json").write_text(json.dumps({"experiments": metrics, "removed": removed,
-                                                    "removed_v2": removed2, "v1_v2_overlap": overlap}, indent=2),
+                                                    "removed_v2": removed2, "v1_v2_overlap": overlap,
+                                                    "paired": pairs}, indent=2),
                                         encoding="utf-8")
     with gzip.open(a.out / "queries.csv.gz", "wt", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
@@ -428,6 +454,24 @@ def main():
                 md.append(f"| {LABEL[combo[0]]} | {LABEL[combo[1]]} | {v['queries']:,} | {100 * v['top1']:.2f} % | "
                           f"{ch} | {v['gained']} | {v['lost']} | {v['right_score']:.3f} / {v['wrong_score']:.3f} |")
             md.append("")
+    if pairs:
+        if a.rule_v2:
+            md[0] = "# Run 14: does clean v2 (no model) help library search?"
+        pair_label = {"clean|clean|vs|intensity|intensity": "v1 vs. weakest (as many as v1)",
+                      "raw|clean|vs|intensity|intensity": "v1 library only vs. weakest (as many as v1)",
+                      "clean2|clean2|vs|intensity2|intensity2": "**v2 vs. weakest (as many as v2)**",
+                      "raw|clean2|vs|intensity2|intensity2": "v2 library only vs. weakest (as many as v2)",
+                      "clean2|clean2|vs|clean|clean": "v2 vs. v1"}
+        md += ["## Does the rule pick better peaks than removing as many of the weakest?", "",
+               "Difference in queries identified on the same queries (percentage points, 95 % bootstrap interval); "
+               "*a* / *b*: queries identified only with the first / only with the second variant.", "",
+               "| Experiment | Measure | Comparison | Difference | a / b |", "|---|---|---|---|---|"]
+        for e, pm in pairs.items():
+            for k, v in pm.items():
+                measure, rest = k.split("|", 1)
+                md.append(f"| {e} | {measure} | {pair_label[rest]} | {100 * v['diff']:+.2f} ({100 * v['ci'][0]:+.2f} to "
+                          f"{100 * v['ci'][1]:+.2f}) | {v['only_a']} / {v['only_b']} |")
+        md.append("")
     md += ["![Change in queries identified against raw spectra, per variant, with 95 % bootstrap intervals]"
            "(figures/search.png)", ""]
     (a.out / "summary.md").write_text("\n".join(md), encoding="utf-8")
